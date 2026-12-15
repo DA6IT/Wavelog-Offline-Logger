@@ -329,8 +329,10 @@ def notify_qso_logged(
 
 # One worker shows notifications one after another.  Fast logging (contest,
 # UDP bursts) must not start a PowerShell per QSO in parallel; when the queue
-# is full the oldest pending notification is dropped, never the QSO.
-_queue: "queue.Queue[tuple[str, str, int]]" = queue.Queue(maxsize=3)
+# is full the oldest pending notification is dropped, never the QSO.  Five
+# slots leave room for one DX-alarm batch (2 alerts + summary) next to
+# pending QSO notifications.
+_queue: "queue.Queue[tuple[str, str, int]]" = queue.Queue(maxsize=5)
 _worker_lock = threading.Lock()
 _worker: threading.Thread | None = None
 
