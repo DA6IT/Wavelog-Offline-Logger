@@ -2967,6 +2967,9 @@ _REMOTE_TEXT_FIELDS: tuple[tuple[str, str, bool], ...] = (
 # the logger).  Up to 3.2.5 they only came from the ADIF export, and only
 # when non-empty.  They keep that meaning: a value fills/updates the local
 # QSO, an empty value never clears local data the logger cannot send back.
+# Single exception, decided in SyncEngine.sync(): TX power that was set in
+# Wavelog at the last sync against >= 3.2.6 (marked remote baseline) and is
+# empty now was cleared there and is cleared locally too.
 _REMOTE_FILL_FIELDS: tuple[tuple[str, str, bool], ...] = (
     ("operator_call", "operator", True), ("contest_id", "contest_id", True), ("tx_pwr", "tx_pwr", False),
 )
@@ -3074,8 +3077,49 @@ def remote_to_local(r: dict[str, Any], station: dict[str, Any] | None = None) ->
     return out
 
 
-def remote_hash(r: dict[str, Any]) -> str:
+# Remote baselines computed from a Wavelog >= 3.2.6 JSON object carry a
+# schema marker: "wl326p:<sha>" (TX power was set in Wavelog) or
+# "wl326-:<sha>" (TX power empty there).  With the marker an empty
+# tx_pwr/operator/contest_id in the baseline is known to be really empty in
+# Wavelog, so "empty -> value" and "value -> cleared" are real remote edits.
+# Unmarked baselines (stored against 3.2.5 or older, where the JSON object
+# lacked these keys) keep the tolerance of remote_hash_matches().
+_REMOTE_HASH_326_PREFIX = "wl326"
+
+
+def _is_wavelog_326_object(r: dict[str, Any]) -> bool:
+    """True for a JSON QSO object of Wavelog >= 3.2.6 (it always carries the tx_pwr key).
+
+    ``tx_pwr`` is the reliable indicator: up to 3.2.5 it was neither in the
+    JSON object nor added by the ADIF enrichment (operator/contest_id were).
+    """
+    return isinstance(r, dict) and "tx_pwr" in r
+
+
+def _remote_hash_body(r: dict[str, Any]) -> str:
     return qso_hash(remote_to_local(r, {}))
+
+
+def split_remote_hash(stored: str | None) -> tuple[bool, bool, str]:
+    """``stored`` -> (3.2.6 schema, TX power was set in Wavelog, plain hash)."""
+    text = str(stored or "")
+    if text.startswith(_REMOTE_HASH_326_PREFIX) and ":" in text:
+        flags, _, body = text[len(_REMOTE_HASH_326_PREFIX):].partition(":")
+        return True, "p" in flags, body
+    return False, False, text
+
+
+def remote_hash(r: dict[str, Any]) -> str:
+    body = _remote_hash_body(r)
+    if not _is_wavelog_326_object(r):
+        return body
+    has_power = bool(str(r.get("tx_pwr") if r.get("tx_pwr") is not None else "").strip())
+    return f"{_REMOTE_HASH_326_PREFIX}{'p' if has_power else '-'}:{body}"
+
+
+def remote_hash_unmarked(r: dict[str, Any]) -> str:
+    """Baseline without the 3.2.6 marker: the upgrade adoption is still pending."""
+    return _remote_hash_body(r)
 
 
 def legacy_remote_hash_v010(r: dict[str, Any]) -> str:
@@ -3090,13 +3134,21 @@ def remote_hash_matches(stored: str | None, r: dict[str, Any]) -> bool:
     A remote baseline stored against an older server lacks them; without this
     tolerance every linked QSO with a TX power would count as "changed in
     Wavelog" after the server upgrade (mass rewrite, conflicts for QSOs with
-    a pending local edit).  The next unchanged sync stores the current hash,
-    so later real edits of these fields are detected again.
+    a pending local edit).
+
+    The tolerance applies ONLY to unmarked baselines (see remote_hash()).  A
+    baseline stored from a 3.2.6 object is compared strictly, so a value
+    added or cleared in Wavelog is a remote change.  For an unmarked baseline
+    that matched, SyncEngine adopts Wavelog's tx_pwr/operator/contest_id once
+    (``_adopt_wavelog_326_fields``) before it stores the marked hash.
     """
-    if qso_hash_matches(stored, remote_to_local(r, {})):
-        return True
     if not stored:
         return False
+    marked, _had_power, body = split_remote_hash(stored)
+    if marked:
+        return qso_hash_matches(body, remote_to_local(r, {}))
+    if qso_hash_matches(stored, remote_to_local(r, {})):
+        return True
     without_power = {k: v for k, v in r.items() if k != "tx_pwr"}
     if qso_hash_matches(stored, remote_to_local(without_power, {})):
         return True
@@ -3804,6 +3856,54 @@ class SyncEngine:
             return None
         return merge_qso_records(q, patch)
 
+    @staticmethod
+    def _adopt_wavelog_326_fields(q: dict[str, Any], remote: dict[str, Any]) -> dict[str, Any] | None:
+        """Take tx_pwr/operator/contest_id from Wavelog once after its 3.2.6 upgrade.
+
+        Called for a QSO changed on neither side whose remote baseline
+        predates Wavelog 3.2.6 (unmarked hash, see ``remote_hash``).  Such a
+        baseline never saw these values, so a Wavelog edit between the last
+        sync against 3.2.5 and the first against 3.2.6 is invisible to the
+        hash comparison.  Wavelog wins here: up to 3.2.5 every local TX power
+        reached Wavelog (create and PATCH), so a different value in Wavelog
+        was changed there.  OPERATOR/CONTEST_ID only fill (the logger cannot
+        PATCH them, a local value may be deliberate).  An empty Wavelog value
+        never clears local data here, it is not provably a deletion.
+        Returns the changed record or None.
+        """
+        if not _is_wavelog_326_object(remote):
+            return None
+        rq = remote_to_local(remote, {})
+        patch: dict[str, Any] = {}
+        remote_power = str(rq.get("tx_pwr") or "").strip()
+        local_power = str(q.get("tx_pwr") or "").strip()
+        if remote_power and _compact_number(remote_power) != _compact_number(local_power):
+            patch["tx_pwr"] = remote_power
+        for key in ("operator_call", "contest_id"):
+            if str(rq.get(key) or "").strip() and not str(q.get(key) or "").strip():
+                patch[key] = rq[key]
+        if not patch:
+            return None
+        return merge_qso_records(q, patch)
+
+    @staticmethod
+    def _upgrade_power_conflict(m: dict[str, Any], q: dict[str, Any], remote: dict[str, Any]) -> bool:
+        """Local edit pending across the Wavelog 3.2.6 upgrade, TX power differs.
+
+        The unmarked baseline cannot tell whether Wavelog changed TX power.
+        PATCHing the local value is only safe when the local edit provably
+        changed TX power from Wavelog's current value (and nothing else);
+        otherwise the user decides (both_changed conflict) instead of the
+        PATCH silently overwriting a power edit made in Wavelog.
+        """
+        if not _is_wavelog_326_object(remote) or split_remote_hash(m.get("remote_hash"))[0]:
+            return False
+        remote_power = str(remote_to_local(remote, {}).get("tx_pwr") or "").strip()
+        local_power = str(q.get("tx_pwr") or "").strip()
+        if not remote_power or not local_power or _compact_number(remote_power) == _compact_number(local_power):
+            return False
+        return not qso_hash_matches(m.get("last_synced_hash"), dict(q, tx_pwr=remote_power))
+
     def sync(self, station_profile_id: int, station_map: dict[int, dict[str, Any]] | None = None,
              *, cancel_event: threading.Event | None = None, progress_callback=None,
              allow_mass_delete: bool = False) -> SyncSummary:
@@ -4005,9 +4105,11 @@ class SyncEngine:
                             m.get("remote_hash") == legacy_remote_hash_v010(remote) and
                             (m.get("last_synced_hash") != local_now_hash or
                              m.get("remote_hash") != remote_now_hash_for_migration)):
+                        # Unmarked: a following sync still adopts the values
+                        # Wavelog >= 3.2.6 returns (see _adopt_wavelog_326_fields).
                         writes.defer_status(lid, "synced", snapshot=sync_snapshot.get(lid), wavelog_id=wid,
                                             last_synced_hash=local_now_hash,
-                                            remote_hash=remote_now_hash_for_migration)
+                                            remote_hash=remote_hash_unmarked(remote))
                         continue
 
                 local_changed = bool(m.get("last_synced_hash") and not qso_hash_matches(m.get("last_synced_hash"), q))
@@ -4045,11 +4147,20 @@ class SyncEngine:
                 if local_changed and remote_changed:
                     self.db.set_status(lid, "conflict", wavelog_id=wid, error="both_changed")
                     summary.conflicts += 1
+                elif local_changed and self._upgrade_power_conflict(m, q, remote):
+                    self.db.set_status(lid, "conflict", wavelog_id=wid, error="both_changed")
+                    summary.conflicts += 1
                 elif local_changed:
                     target_station_id = self.db.xota_station_id_for_qso(lid) or station_profile_id
                     payload = local_patch_payload(q, target_station_id, remote)
                     patched = self.client.patch_qso(wid, payload)
                     rh = remote_hash(patched) if patched else local_now_hash
+                    if patched and not split_remote_hash(m.get("remote_hash"))[0]:
+                        # Baseline predates Wavelog 3.2.6: keep it unmarked so
+                        # the next unchanged sync still adopts Wavelog's
+                        # tx_pwr/operator/contest_id (the PATCH sends no empty
+                        # TX power and never operator/contest_id).
+                        rh = remote_hash_unmarked(patched)
                     self.db.set_status(lid, "synced", wavelog_id=wid,
                                        last_synced_hash=local_now_hash, remote_hash=rh)
                     summary.patched += 1
@@ -4058,8 +4169,17 @@ class SyncEngine:
                         self.db.set_status(lid, "conflict", wavelog_id=wid, error="local_changed_during_sync")
                         summary.conflicts += 1
                     else:
+                        record = remote_to_local(remote, self._station_for(remote, station_map))
+                        marked, had_power, _body = split_remote_hash(m.get("remote_hash"))
+                        if (marked and had_power and _is_wavelog_326_object(remote)
+                                and not str(record.get("tx_pwr") or "").strip()):
+                            # TX power was set in Wavelog at the last sync
+                            # (3.2.6 baseline) and is empty now: cleared there
+                            # deliberately.  Clear it locally too, or the next
+                            # local edit would PATCH the old value back.
+                            record["tx_pwr"] = ""
                         writes.upsert(
-                            lid, remote_to_local(remote, self._station_for(remote, station_map)),
+                            lid, record,
                             wavelog_id=wid, remote_hash=remote_now_hash, counter="remote_updated",
                             snapshot=sync_snapshot.get(lid), check_snapshot=True,
                         )
@@ -4071,7 +4191,17 @@ class SyncEngine:
                         or m.get("remote_hash") != remote_now_hash
                     )
                     healed = self._restore_missing_fields(q, remote) if legacy_baseline else None
-                    if healed is not None:
+                    # Remote baseline from before Wavelog 3.2.6: take the
+                    # values it could not see (tx_pwr/operator/contest_id) once.
+                    adopted = None
+                    if not split_remote_hash(m.get("remote_hash"))[0]:
+                        adopted = self._adopt_wavelog_326_fields(healed or q, remote)
+                    if adopted is not None:
+                        writes.upsert(
+                            lid, adopted, wavelog_id=wid, remote_hash=remote_now_hash, counter="remote_updated",
+                            snapshot=sync_snapshot.get(lid), check_snapshot=True, merge="replace",
+                        )
+                    elif healed is not None:
                         writes.upsert(
                             lid, healed, wavelog_id=wid, remote_hash=remote_now_hash, counter="fields_restored",
                             snapshot=sync_snapshot.get(lid), check_snapshot=True, merge="replace",
