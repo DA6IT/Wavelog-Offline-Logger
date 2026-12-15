@@ -34,6 +34,7 @@ from feature_wavelog_gate import WavelogGateFeatureMixin
 from feature_wavelog_online import WavelogOnlineFeatureMixin
 from feature_xota import XotaFeatureMixin
 from logger_core import APP_NAME, VERSION, app_data_dir
+from notifications import prepare_app_identity
 from ui_preferences import load_ui_preferences
 from ui_theme import set_theme, theme
 
@@ -177,6 +178,12 @@ class LoggerApp(
 def main() -> None:
     app: LoggerApp | None = None
     try:
+        try:
+            # Before the first window: Windows binds the app identity (name and
+            # icon of notifications and the taskbar group) at window creation.
+            prepare_app_identity(app_data_dir())
+        except Exception as exc:
+            write_startup_log("App-Identität konnte nicht gesetzt werden: " + repr(exc))
         app = LoggerApp()
         try:
             app.mainloop()
