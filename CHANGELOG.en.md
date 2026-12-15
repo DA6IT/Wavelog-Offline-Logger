@@ -2,6 +2,12 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 0.25.0 — unreleased
+
+### Changed
+
+- **Own notifications on Windows:** "New QSO logged" now appears as a Windows notification with the name and logo of the DA6IT.de Wavelog Offline Logger instead of "Python". At startup the logger registers its own app identity (AppUserModelID `DA6IT.WavelogOfflineLogger`) for the current user (no admin rights). If the notification cannot be shown, the balloon appears as before, now with the DA6IT icon. During fast logging notifications are shown one after another instead of all at once.
+
 ## 0.24.0 — 2026-11-21
 
 ### Added

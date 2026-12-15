@@ -2,6 +2,12 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## [0.25.0] - unveröffentlicht
+
+### Changed
+
+- **Eigene Benachrichtigungen unter Windows:** Die Meldung „Neues QSO geloggt“ erscheint jetzt als Windows-Benachrichtigung mit Namen und Logo des DA6IT.de Wavelog Offline Loggers statt als „Python“. Der Logger meldet dazu beim Start eine eigene App-Kennung (AppUserModelID `DA6IT.WavelogOfflineLogger`) für den aktuellen Benutzer an (ohne Adminrechte). Klappt die Benachrichtigung nicht, erscheint wie bisher die Sprechblase, jetzt mit DA6IT-Icon. Beim schnellen Loggen erscheinen die Meldungen nacheinander statt gleichzeitig.
+
 ## [0.24.0] - 2026-11-21
 
 ### Added
