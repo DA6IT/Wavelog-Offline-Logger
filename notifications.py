@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import base64
 import ctypes
 import os
 import queue
+import re
 import shutil
 import subprocess
 import sys
@@ -28,12 +28,20 @@ _identity_icon: Path | None = None
 _identity_ready = False
 
 
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _clean(value: object) -> str:
+    """Drop control characters (UDP data can carry them; XML forbids most)."""
+    return _CONTROL_CHARS.sub("", str(value or "")).strip()
+
+
 def qso_notification_text(qso: dict, language: str = "de") -> tuple[str, str]:
-    call = str(qso.get("call") or "—").strip().upper()
+    call = _clean(qso.get("call")).upper() or "—"
     details = " · ".join(
         value for value in (
-            str(qso.get("band") or "").strip(),
-            str(qso.get("mode") or "").strip().upper(),
+            _clean(qso.get("band")),
+            _clean(qso.get("mode")).upper(),
         ) if value
     )
     title = "New QSO logged" if str(language).lower() == "en" else "Neues QSO geloggt"
@@ -151,17 +159,24 @@ def _enqueue(item: tuple[str, str, int]) -> None:
             except queue.Empty:
                 pass
     with _worker_lock:
-        if _worker is None or not _worker.is_alive():
+        if _worker is None:
             _worker = threading.Thread(target=_notify_loop, name="qso-notification", daemon=True)
             _worker.start()
 
 
 def _notify_loop() -> None:
+    global _worker
     while True:
         try:
             title, message, window_id = _queue.get(timeout=30)
         except queue.Empty:
-            return
+            # Leave only under the lock and only with an empty queue, so an
+            # item enqueued right now always gets a worker.
+            with _worker_lock:
+                if _queue.empty():
+                    _worker = None
+                    return
+            continue
         _notify_worker(title, message, window_id)
 
 
@@ -170,7 +185,7 @@ def _notify_worker(title: str, message: str, window_id: int) -> None:
         if not _identity_ready:
             prepare_app_identity(None)
         if sys.platform == "win32":
-            if not _notify_windows_toast(title, message, _identity_icon):
+            if not _toast_usable() or not _notify_windows_toast(title, message, _identity_icon):
                 _notify_windows_balloon(title, message, window_id, _identity_icon)
         elif sys.platform == "darwin":
             subprocess.run(
@@ -217,8 +232,8 @@ def toast_xml(title: str, message: str, icon_png: Path | None) -> str:
     return (
         '<toast duration="short"><visual><binding template="ToastGeneric">'
         + logo
-        + "<text>" + _xml_escape(title[:120]) + "</text>"
-        + "<text>" + _xml_escape(message[:250]) + "</text>"
+        + "<text>" + _xml_escape(_clean(title)[:120]) + "</text>"
+        + "<text>" + _xml_escape(_clean(message)[:250]) + "</text>"
         + "</binding></visual></toast>"
     )
 
@@ -237,26 +252,50 @@ $toast.Group = 'da6it-wol'
 $toast.ExpirationTime = [DateTimeOffset]::Now.AddHours(1)
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($env:DA6IT_TOAST_AUMID).Show($toast)
 """
+_TOAST_COMMAND = "; ".join(line.strip() for line in _TOAST_SCRIPT.strip().splitlines() if line.strip())
+
+# After this many toast failures in a row (PowerShell blocked, Constrained
+# Language Mode, no notification platform) the session uses the balloon
+# directly instead of paying a PowerShell start before every balloon.
+_TOAST_MAX_FAILURES = 2
+_toast_failures = 0
+
+
+def _toast_usable() -> bool:
+    return _toast_failures < _TOAST_MAX_FAILURES
 
 
 def _powershell_exe() -> str | None:
-    root = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows"
-    candidate = Path(root) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
-    return str(candidate) if candidate.is_file() else None
+    root = Path(os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows")
+    # A 32-bit Python (x86 build) on 64-bit Windows sees SysWOW64 under
+    # System32; Sysnative reaches the native 64-bit PowerShell there.
+    for folder in ("Sysnative", "System32"):
+        candidate = root / folder / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+        if candidate.is_file():
+            return str(candidate)
+    return None
 
 
 def _notify_windows_toast(title: str, message: str, icon_png: Path | None) -> bool:
     """Real Windows 10/11 toast under our AUMID; False lets the caller fall back."""
+    global _toast_failures
+    ok = _run_toast(title, message, icon_png)
+    _toast_failures = 0 if ok else _toast_failures + 1
+    return ok
+
+
+def _run_toast(title: str, message: str, icon_png: Path | None) -> bool:
     powershell = _powershell_exe()
     if not powershell:
         return False
     env = dict(os.environ)
     env["DA6IT_TOAST_XML"] = toast_xml(title, message, icon_png)
     env["DA6IT_TOAST_AUMID"] = APP_USER_MODEL_ID
-    encoded = base64.b64encode(_TOAST_SCRIPT.encode("utf-16-le")).decode("ascii")
+    # Plain, constant script text (no -EncodedCommand: security tools flag
+    # hidden encoded PowerShell); the window is suppressed by CREATE_NO_WINDOW.
     try:
         result = subprocess.run(
-            [powershell, "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", encoded],
+            [powershell, "-NoProfile", "-NonInteractive", "-Command", _TOAST_COMMAND],
             env=env,
             check=False,
             timeout=20,
@@ -265,31 +304,46 @@ def _notify_windows_toast(title: str, message: str, icon_png: Path | None) -> bo
             stderr=subprocess.DEVNULL,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError):
         return False
     return result.returncode == 0
 
 
-def _balloon_icon(icon_png: Path | None):
-    """HICON of the DA6IT mark for the legacy balloon, or None."""
-    if icon_png is None:
-        return None
-    try:
-        ico = Path(icon_png).with_name(_NOTIFICATION_ICO_NAME)
-        if not ico.is_file() or ico.stat().st_mtime < Path(icon_png).stat().st_mtime:
-            from PIL import Image
+def _ensure_ico(icon_png: Path) -> Path:
+    """ICO next to the PNG, written atomically (a torn file would stick)."""
+    ico = Path(icon_png).with_name(_NOTIFICATION_ICO_NAME)
+    if not ico.is_file() or ico.stat().st_mtime < Path(icon_png).stat().st_mtime:
+        from PIL import Image
 
-            with Image.open(icon_png) as image:
-                image.save(ico, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64)])
+        tmp = ico.with_name(ico.name + ".tmp")
+        with Image.open(icon_png) as image:
+            image.save(tmp, format="ICO", sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64)])
+        os.replace(tmp, ico)
+    return ico
+
+
+def _balloon_icons(icon_png: Path | None) -> tuple[int | None, int | None]:
+    """(small tray HICON, large balloon HICON) of the DA6IT mark, or Nones."""
+    if icon_png is None:
+        return None, None
+    try:
+        ico = _ensure_ico(icon_png)
         user32 = ctypes.windll.user32
         user32.LoadImageW.argtypes = [
             wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT, ctypes.c_int, ctypes.c_int, wintypes.UINT,
         ]
         user32.LoadImageW.restype = wintypes.HANDLE
-        handle = user32.LoadImageW(None, str(ico), 1, 32, 32, 0x00000010)  # IMAGE_ICON, LR_LOADFROMFILE
-        return handle or None
+        user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+        user32.GetSystemMetrics.restype = ctypes.c_int
+        small = user32.GetSystemMetrics(49) or 16  # SM_CXSMICON
+        large = user32.GetSystemMetrics(11) or 32  # SM_CXICON
+        # 1 = IMAGE_ICON, 0x10 = LR_LOADFROMFILE
+        return (
+            user32.LoadImageW(None, str(ico), 1, small, small, 0x00000010) or None,
+            user32.LoadImageW(None, str(ico), 1, large, large, 0x00000010) or None,
+        )
     except Exception:
-        return None
+        return None, None
 
 
 def _notify_windows_balloon(title: str, message: str, window_id: int, icon_png: Path | None = None) -> None:
@@ -318,7 +372,7 @@ def _notify_windows_balloon(title: str, message: str, window_id: int, icon_png: 
     user32.DestroyIcon.argtypes = [wintypes.HICON]
     shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
     shell32.Shell_NotifyIconW.restype = wintypes.BOOL
-    own_icon = _balloon_icon(icon_png)
+    own_icon, own_large = _balloon_icons(icon_png)
     data = NOTIFYICONDATAW()
     data.cbSize = ctypes.sizeof(data)
     data.hWnd = wintypes.HWND(window_id)
@@ -328,8 +382,8 @@ def _notify_windows_balloon(title: str, message: str, window_id: int, icon_png: 
     data.szTip = APP_DISPLAY_NAME
     data.szInfo = message[:255]
     data.szInfoTitle = title[:63]
-    if own_icon:
-        data.hBalloonIcon = own_icon
+    if own_large:
+        data.hBalloonIcon = own_large
         data.dwInfoFlags = 0x00000004 | 0x00000020  # NIIF_USER | NIIF_LARGE_ICON
     else:
         data.dwInfoFlags = 0x00000001  # NIIF_INFO
@@ -340,5 +394,6 @@ def _notify_windows_balloon(title: str, message: str, window_id: int, icon_png: 
             finally:
                 shell32.Shell_NotifyIconW(0x00000002, ctypes.byref(data))  # NIM_DELETE
     finally:
-        if own_icon:
-            user32.DestroyIcon(own_icon)
+        for handle in (own_icon, own_large):
+            if handle:
+                user32.DestroyIcon(handle)
