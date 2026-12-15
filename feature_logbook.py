@@ -787,6 +787,11 @@ class LogbookFeatureMixin:
         }
 
     def _notify_qso_saved(self, qso: dict) -> None:
+        # Common end of every save path (QSO form, fast log, contest, UDP):
+        # the DX-Alarm treats the just-logged DXCC/band/mode as worked until
+        # the next logbook refresh delivers the new worked index.
+        if hasattr(self, "_dx_alarm_qso_saved"):
+            self._dx_alarm_qso_saved(qso)  # never raises
         try:
             notify_qso_logged(
                 qso,

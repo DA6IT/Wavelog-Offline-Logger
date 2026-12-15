@@ -210,13 +210,59 @@ def bandplan_spot_mode(frequency_hz: int) -> str:
     return ""
 
 
-def infer_spot_mode(comment: str, frequency_hz: int = 0) -> str:
+# Conventional FT4 dial frequencies (WSJT-X defaults, Region 1).
+_FT4_DIAL_FREQUENCIES_HZ = (
+    3_575_500, 7_047_500, 10_140_000, 14_080_000, 18_104_000,
+    21_140_000, 24_919_000, 28_180_000, 50_318_000, 144_170_000,
+)
+# FT8/FT4 signals sit up to ~3 kHz above the dial frequency (audio offset);
+# spotters often report dial + offset, e.g. 14075.3 kHz for FT8.
+_FT_WINDOW_BELOW_HZ = 1_000
+_FT_WINDOW_ABOVE_HZ = 3_000
+
+
+def ft_window_mode(frequency_hz: int) -> str:
+    """"FT8"/"FT4" when the frequency lies in a standard FT8/FT4 window, else "".
+
+    Window = dial − 1 kHz … dial + 3 kHz.  Where two windows overlap (80 m,
+    2 m) the closest dial at or below the frequency wins.  Used for spots
+    without a mode in the comment, like the da6it.de spot estimate.
+    """
+    try:
+        hz = int(frequency_hz)
+    except (TypeError, ValueError):
+        return ""
+    if hz <= 0:
+        return ""
+    matches = [
+        (dial_hz, mode)
+        for dials, mode in ((_FT8_DIAL_FREQUENCIES_HZ, "FT8"), (_FT4_DIAL_FREQUENCIES_HZ, "FT4"))
+        for dial_hz in dials
+        if dial_hz - _FT_WINDOW_BELOW_HZ <= hz < dial_hz + _FT_WINDOW_ABOVE_HZ
+    ]
+    if not matches:
+        return ""
+    below = [match for match in matches if match[0] <= hz]
+    if below:
+        return max(below)[1]
+    return min(matches)[1]
+
+
+def comment_spot_mode(comment: str, frequency_hz: int = 0) -> str:
+    """Mode named in the spot comment ("" when the comment names none)."""
     text = (comment or "").upper()
     for pattern, mode in _COMMENT_MODE_PATTERNS:
         if re.search(pattern, text):
             return mode
     if re.search(r"\bSSB\b", text):
         return ssb_sideband_for_frequency(frequency_hz)
+    return ""
+
+
+def infer_spot_mode(comment: str, frequency_hz: int = 0) -> str:
+    comment_mode = comment_spot_mode(comment, frequency_hz)
+    if comment_mode:
+        return comment_mode
     bandplan_mode = bandplan_spot_mode(frequency_hz)
     if bandplan_mode:
         return bandplan_mode

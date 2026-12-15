@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import atexit
 import sys
 import traceback
 import tkinter as tk
@@ -12,9 +13,17 @@ from app_common import (
     MIN_UI_WIDTH,
     write_startup_log,
 )
+from feature_app_instance import (
+    AppInstanceFeatureMixin,
+    active_instance_guard,
+    already_running_exit_code,
+    claim_single_instance,
+    show_second_start_message,
+)
 from feature_backup import BackupFeatureMixin
 from feature_cat import CatFeatureMixin
 from feature_contest import ContestFeatureMixin
+from feature_dxalarm import DxAlarmFeatureMixin
 from feature_dxcluster import DxClusterFeatureMixin
 from feature_dxpeditions import DxpeditionsFeatureMixin
 from feature_fastlog import FastLogFeatureMixin
@@ -34,6 +43,7 @@ from feature_wavelog_gate import WavelogGateFeatureMixin
 from feature_wavelog_online import WavelogOnlineFeatureMixin
 from feature_xota import XotaFeatureMixin
 from logger_core import APP_NAME, VERSION, app_data_dir
+from notifications import prepare_app_identity
 from ui_preferences import load_ui_preferences
 from ui_theme import set_theme, theme
 
@@ -57,9 +67,11 @@ class LoggerApp(
     WavelogGateFeatureMixin,
     DxClusterFeatureMixin,
     DxpeditionsFeatureMixin,
+    DxAlarmFeatureMixin,
     UdpFeatureMixin,
     BackupFeatureMixin,
     SettingsFeatureMixin,
+    AppInstanceFeatureMixin,
     tk.Tk,
 ):
     """Compose the desktop application from independent feature mixins."""
@@ -108,6 +120,7 @@ class LoggerApp(
         """Initialize feature-owned state before any widgets are built."""
         self._init_ui_shell_feature()
         self._init_lifecycle_feature()
+        self._init_app_instance_feature()
         self._init_usage_stats_feature()
         self._init_qso_sync_feature()
         self._init_qsl_feature()
@@ -119,6 +132,7 @@ class LoggerApp(
         self._init_udp_feature()
         self._init_dxcluster_feature()
         self._init_dxpeditions_feature()
+        self._init_dxalarm_feature()
         self._init_fastlog_feature()
         self._init_stats_feature()
         self._init_logbook_feature()
@@ -160,6 +174,9 @@ class LoggerApp(
         self.after(350, self._show_adif_migration_report)
         self.after(600, self._autostart_udp_log)
         self.after(1100, self._autostart_wavelog_gate)
+        # Busy-port notice: scheduled after both autostarts (Tk runs due
+        # timers in time order), so it always lists both of them.
+        self._schedule_startup_port_notice()
         self.after(700, self._localization_tick)
         self.after(950, self._show_startup_notices)
         self.after(1300, self._maybe_startup_wsjtx_sync)
@@ -174,9 +191,43 @@ class LoggerApp(
         )
 
 
+def _claim_or_hand_over() -> None:
+    """Exit when another logger process of this OS user is already running.
+
+    Runs before the app identity, any profile, store or database: a second
+    start only brings the running window to the front.
+    """
+    try:
+        data_dir = app_data_dir()
+        claim = claim_single_instance(data_dir)
+    except Exception as exc:
+        write_startup_log("Einzelinstanz-Prüfung fehlgeschlagen, Start ohne Sperre: " + repr(exc))
+        return
+    if claim.guard is not None:
+        # Released at interpreter exit. Worker threads are daemons, so this is
+        # not what protects the logbook: the close sequence waits for a running
+        # sync (sync_busy) before the window goes away.
+        atexit.register(claim.guard.release)
+        return
+    if claim.status == "unguarded":
+        write_startup_log("Einzelinstanz-Sperre nicht verfügbar, Start ohne Sperre: " + claim.detail)
+        return
+    write_startup_log(f"Zweiter Start beendet ({claim.status}, {claim.detail})")
+    if claim.status != "activated":
+        show_second_start_message(data_dir, claim.status)
+    raise SystemExit(already_running_exit_code())
+
+
 def main() -> None:
+    _claim_or_hand_over()
     app: LoggerApp | None = None
     try:
+        try:
+            # Before the first window: Windows binds the app identity (name and
+            # icon of notifications and the taskbar group) at window creation.
+            prepare_app_identity(app_data_dir())
+        except Exception as exc:
+            write_startup_log("App-Identität konnte nicht gesetzt werden: " + repr(exc))
         app = LoggerApp()
         try:
             app.mainloop()
@@ -185,6 +236,14 @@ def main() -> None:
     except Exception:
         error = traceback.format_exc()
         write_startup_log("FATAL:\n" + error)
+        try:
+            # No window exists any more: a second start must not be told
+            # "activated" while only this error box is open.
+            guard = active_instance_guard()
+            if guard is not None:
+                guard.release()
+        except Exception:
+            pass
         try:
             root = tk.Tk()
             root.withdraw()

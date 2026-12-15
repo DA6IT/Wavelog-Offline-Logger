@@ -2,6 +2,27 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 0.25.0 — 2026-12-15
+
+### Added
+
+- **DX alert (off by default):** desktop notification for a new DXCC, a new band or optionally a new mode – from your own DX Cluster spots and Live DXpeditions. Worked status from the local logbook via CTY.DAT, band (160–6 m) and mode filters, at most one alert per call/band/mode in 30 minutes; bursts are bundled (at most two alerts plus "N more"), FT8/FT4 spots without a comment are recognised by their frequency window; no error messages when offline, a quiet hint when the PC clock is far off. Switch under Settings → DX alert and directly on the DX Cluster and Live DXpeditions pages; while it is on, the logger fetches the DA6IT.de DXpedition spots every 5 minutes in the background. The Live DXpeditions page now says "New DXCC" instead of "New country".
+- **Only one logger at a time:** the logger now runs only once per user: a second start opens no second window and does not touch the logbook or database; it brings the running window to the front (restoring it if minimised). A lock left behind by a crash never blocks the start. Pinning the window to the Windows taskbar now relaunches the logger EXE instead of pythonw.exe.
+- **Busy ports at startup:** if e.g. port 2237 (UDP logging) or a Wavelog connection port (QSY 54321 / WebSocket 54322) is taken – usually by a second logger, JTAlert/GridTracker or WaveLogGate – a notice at the top names port, function and likely cause once, with "Try again". Ports reserved by Windows (e.g. by Hyper-V/WSL) are named as such, asking for a different port. CAT and rotor now report a busy local rigctld/rotctld port right away instead of accidentally connecting to another program.
+
+### Fixed
+
+- **Wavelog 3.2.6:** after the server update QSOs are no longer treated as "changed in Wavelog" en masse; pending local edits are uploaded instead of becoming conflicts.
+- **Wavelog 3.2.6:** an edit in Wavelog no longer clears the local operator, contest ID or TX power (except a TX power deliberately cleared in Wavelog after the update); the QSO end is stored correctly as QSO_DATE_OFF/TIME_OFF.
+- **Wavelog 3.2.6:** TX power, operator and contest ID added or changed in Wavelog are pulled, including QSOs downloaded under 3.2.5. A power change made in Wavelog is no longer overwritten by the next local edit; a power cleared in Wavelog is cleared locally too (also with "take Wavelog's version" in a conflict); if a local power differs at the first sync after the update, you decide in a conflict.
+- **Wavelog 3.2.6:** if the TX power differs between the logger and Wavelog (e.g. QSOs linked to an existing Wavelog QSO by older logger versions, where Wavelog holds the station location's default power), neither side is overwritten silently after the update; the QSO shows up as a conflict for you to decide. The one-time adoption of the new Wavelog fields is much faster on large logbooks and is counted separately in the sync result instead of as "updated from Wavelog". Switching back to a Wavelog version before 3.2.6 causes no mass updates or permanent conflicts.
+- **Station location on edits:** local edits send the station location ID only for a real location change; Wavelog 3.2.6 would otherwise overwrite the QSO's own locator and POTA/SOTA/WWFF references with the location's current values.
+- **Stricter checks in Wavelog 3.2.6:** invalid locator, propagation mode (PROP_MODE) and satellite mode (SAT_MODE) values are not sent to Wavelog, so uploads and edits are not rejected; they are kept locally.
+
+### Changed
+
+- **Own notifications on Windows:** "New QSO logged" now appears as a Windows notification with the name and logo of the DA6IT.de Wavelog Offline Logger instead of "Python". At startup the logger registers its own app identity (AppUserModelID `DA6IT.WavelogOfflineLogger`) for the current user (no admin rights). If the notification cannot be shown, the balloon appears as before, now with the DA6IT icon. During fast logging notifications are shown one after another instead of all at once.
+
 ## 0.24.0 — 2026-11-21
 
 ### Added

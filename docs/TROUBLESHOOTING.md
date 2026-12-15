@@ -113,6 +113,18 @@ Prüfe zuerst Breiten- und Längengrad sowie die angezeigte GPS-Genauigkeit. Akt
 
 Gelöschte oder bearbeitete QSOs werden im Hintergrund in das Logbuch geschrieben. Das Programm schließt erst, wenn dieser Vorgang abgeschlossen ist, damit keine Änderung verloren geht; die Statuszeile zeigt dann „Beenden wartet, bis die letzte Änderung gespeichert ist …“. Ein Profilwechsel ist bis dahin gesperrt und kann einen Augenblick später erneut ausgeführt werden.
 
+## Beim Start erscheint „Port … ist bereits belegt“
+
+Ein anderes Programm nutzt den Port schon – meist ein zweiter Logger, JTAlert/GridTracker (UDP 2237) oder WaveLogGate (54321/54322). Das andere Programm beenden oder in den Einstellungen einen anderen Port wählen und im Hinweis **Erneut versuchen** drücken. Meldet der Hinweis „von Windows reserviert“, hilft nur ein anderer Port (Liste: `netsh int ipv4 show excludedportrange protocol=tcp`).
+
+## Der Logger startet kein zweites Mal
+
+Seit v0.25.0 läuft der Logger pro Benutzer nur einmal. Ein zweiter Start holt das offene Fenster nach vorne. Kommt stattdessen „Der Logger läuft bereits“, ist das Fenster eventuell auf einem anderen Desktop oder hängt noch beim Beenden – kurz warten und erneut starten.
+
+## DX-Alarm meldet nichts
+
+Unter **Einstellungen → DX-Alarm** prüfen, ob der Alarm eingeschaltet ist und mindestens eine Quelle, ein Auslöser und passende Band-/Mode-Filter aktiv sind. Die Statuszeile dort zeigt, wann zuletzt geprüft wurde, ob DXpeditionen erreichbar sind und ob der DX Cluster verbunden ist. Offline gibt es bewusst keine Fehlermeldung. „PC-Uhr weicht ab?“ bedeutet, dass Cluster-Spots wegen falscher Uhrzeit verworfen werden. Dieselbe Station meldet sich auf gleichem Band und Mode höchstens alle 30 Minuten.
+
 ## Diagnoseinformationen für ein Issue
 
 - Programmversion

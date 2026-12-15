@@ -265,7 +265,7 @@ ENGLISH = {
     "Gearbeitet": "Worked", "✓ Land": "✓ Country",
     "Live DXpeditionen": "Live DXpeditions",
     "Gerade aktive DXpeditionen: wo, auf welchem Band und ob schon gearbeitet.": "DXpeditions on the air right now: where, on which band and whether already worked.",
-        "Nur DXpeditionen, die in den letzten 30 Minuten gespottet wurden – je Band und Mode eine Zeile. Quelle: DXpedition-Kalender und DX-Cluster-Spots von DA6IT.de, zusätzlich die eigene DX-Cluster-Verbindung. Abgerufen wird nur, solange diese Seite offen ist.": "Only DXpeditions spotted within the last 30 minutes – one line per band and mode. Source: DXpedition calendar and DX cluster spots from DA6IT.de, plus your own DX Cluster connection. Data is only fetched while this page is open.",
+        "Nur DXpeditionen, die in den letzten 30 Minuten gespottet wurden – je Band und Mode eine Zeile. Quelle: DXpedition-Kalender und DX-Cluster-Spots von DA6IT.de, zusätzlich die eigene DX-Cluster-Verbindung. Abgerufen wird nur, solange diese Seite offen ist – bei eingeschaltetem DX-Alarm zusätzlich alle 5 Minuten im Hintergrund.": "Only DXpeditions spotted within the last 30 minutes – one line per band and mode. Source: DXpedition calendar and DX cluster spots from DA6IT.de, plus your own DX Cluster connection. Data is only fetched while this page is open – with the DX alert switched on, also every 5 minutes in the background.",
     "Jetzt aktualisieren": "Refresh now",
     "Jede Minute automatisch aktualisieren": "Refresh automatically every minute",
     "Nur noch nicht gearbeitete": "Only not yet worked",
@@ -273,12 +273,12 @@ ENGLISH = {
     "Status": "Status",
     "Richtung": "Heading",
     "bis": "until",
-    "Neues Land!": "New country!",
+    "Neues DXCC!": "New DXCC!",
     "Neu auf Band/Mode": "New band/mode",
-    "Land ✓, Call neu": "Country ✓, new call",
+    "DXCC ✓, Call neu": "DXCC ✓, new call",
     "✓ gearbeitet": "✓ worked",
     "TRX abstimmen": "Tune radio",
-    "Doppelklick/Enter: TRX abstimmen · rot: neues Land · orange: neu auf Band/Mode · blau: Land schon, Call neu · grün: gearbeitet": "Double-click/Enter: tune radio · red: new country · orange: new band/mode · blue: country worked, new call · green: worked",
+    "Doppelklick/Enter: TRX abstimmen · rot: neues DXCC · orange: neu auf Band/Mode · blau: DXCC schon, Call neu · grün: gearbeitet": "Double-click/Enter: tune radio · red: new DXCC · orange: new band/mode · blue: DXCC worked, new call · green: worked",
     "Wird geladen …": "Loading …",
     "Stand": "As of",
     "aktive DXpeditionen": "active DXpeditions",
@@ -489,6 +489,50 @@ ENGLISH.update({
     "Ungültige Eingabe": "Invalid input",
 })
 
+# Single-instance guard (v0.25): message of a second start.
+ENGLISH.update({
+    "Der Logger läuft bereits. Bitte das geöffnete Logger-Fenster verwenden.": "The logger is already running. Please use its open window.",
+    "Der Logger wird gerade beendet. Bitte starte ihn danach erneut.": "The logger is closing. Please start it again afterwards.",
+})
+
+# DX-Alarm (v0.25.0)
+ENGLISH.update({
+    "DX-Alarm": "DX alert",
+    "Alarm-Einstellungen": "Alert settings",
+    "DX-Alarm einschalten": "Enable DX alert",
+    "Auslöser": "Triggers",
+    "Neues DXCC (noch nie gearbeitet)": "New DXCC (never worked)",
+    "Neues Band für ein gearbeitetes DXCC": "New band for a worked DXCC",
+    "Neuer Mode auf einem gearbeiteten Band": "New mode on a worked band",
+    "Quellen": "Sources",
+    "Eigener DX Cluster (wenn verbunden)": "Own DX cluster (when connected)",
+    "Live DXpeditionen (da6it.de, alle 5 Min.)": "Live DXpeditions (da6it.de, every 5 min)",
+    "Filter": "Filters",
+    "Betriebsarten": "Modes",
+    "andere Digi": "other digital",
+    "DX-Alarm ist aus.": "DX alert is off.",
+    "Logbuch wird geladen – noch keine Alarme": "Logbook is loading – no alerts yet",
+    "zuletzt geprüft": "last checked",
+    "noch nicht geprüft": "not checked yet",
+    "DXpeditionen: offline": "DXpeditions: offline",
+    "DXpeditionen: ok": "DXpeditions: ok",
+    "DX Cluster verbunden": "DX cluster connected",
+    "DX Cluster getrennt": "DX cluster disconnected",
+    "kein Auslöser gewählt": "no trigger selected",
+    "Filter lassen nichts durch": "filters let nothing through",
+    "keine Quelle gewählt": "no source selected",
+    "Letzter Alarm": "Last alert",
+    "Noch kein Alarm in dieser Sitzung.": "No alert in this session yet.",
+    "PC-Uhr weicht ab? Cluster-Spots werden ignoriert": "PC clock off? Cluster spots are ignored",
+    "neues DXCC": "new DXCC",
+    "neues Band": "new band",
+    "neuer Mode": "new mode",
+    "DX-Alarm eingeschaltet": "DX alert switched on",
+    "DX-Alarm ausgeschaltet": "DX alert switched off",
+    "Systemhinweis, wenn ein DX-Spot ein neues DXCC, ein neues Band oder einen neuen Mode für das Logbuch dieses Profils bringt (DXCC per CTY.DAT aus dem Rufzeichen). Gilt pro Profil und sofort.": "Desktop notification when a DX spot brings a new DXCC, a new band or a new mode for this profile's logbook (DXCC from the callsign via CTY.DAT). Per profile, applies immediately.",
+    "Gleicher Call auf gleichem Band und Mode höchstens alle 30 Minuten. Ignoriert werden Cluster-Spots älter als 10 Minuten, das eigene Rufzeichen und Spots, solange das Logbuch noch lädt. Offline gibt es keine Fehlermeldung, nur keine Alarme.": "Same call on the same band and mode at most every 30 minutes. Ignored: cluster spots older than 10 minutes, the own callsign and spots while the logbook is still loading. Offline there is no error message, just no alerts.",
+})
+
 
 PHRASES = (
     ("Die aktuell gestartete Programmdatei wird jetzt ersetzt und automatisch neu gestartet:", "The currently running program file will now be replaced and restarted automatically:"),
@@ -586,3 +630,39 @@ def translate_text(value: object, language: str) -> str:
         if german in text:
             text = text.replace(german, english)
     return text
+
+
+# Busy local ports (v0.25): startup notice and CAT/rotor start errors.
+ENGLISH.update({
+    'Port {port} ({function}) ist bereits belegt.': 'Port {port} ({function}) is already in use.',
+    'Diese lokalen Ports sind bereits belegt: {items}.': 'These local ports are already in use: {items}.',
+    'Läuft schon ein anderer Logger oder ein Programm wie {programs} auf diesem Port?': 'Is another logger or a program such as {programs} already using this port?',
+    'Läuft schon ein anderer Logger oder ein Programm wie {programs} auf diesen Ports?': 'Is another logger or a program such as {programs} already using these ports?',
+    'Die Funktion ist deaktiviert, bis der Port frei ist oder in den Einstellungen ein anderer Port gewählt wird.': 'The function stays off until the port is free or another port is chosen in the settings.',
+    'Diese Funktionen sind deaktiviert, bis die Ports frei sind oder in den Einstellungen andere Ports gewählt werden.': 'These functions stay off until the ports are free or other ports are chosen in the settings.',
+    'Port ändern auf der Seite {pages}.': 'Change the port on the {pages} page.',
+    'Der Schutz gegen einen zweiten gleichzeitig laufenden Logger war beim Start nicht verfügbar. Bitte prüfen, ob der Logger zweimal geöffnet ist.': 'The protection against a second logger running at the same time was not available at startup. Please check whether the logger is open twice.',
+    'Alle Ports sind wieder frei · Funktionen gestartet': 'All ports are free again · functions started',
+    'Erneut versuchen': 'Try again',
+    'Ausblenden': 'Dismiss',
+    'Weniger': 'Less',
+    'Port {port} ({function}) ist von Windows reserviert (z. B. Hyper-V/WSL) – bitte einen anderen Port wählen.': 'Port {port} ({function}) is reserved by Windows (e.g. Hyper-V/WSL) – please choose a different port.',
+    'Diese Ports sind von Windows reserviert (z. B. Hyper-V/WSL): {items} – bitte andere Ports wählen.': 'These ports are reserved by Windows (e.g. Hyper-V/WSL): {items} – please choose other ports.',
+    'Windows gibt reservierte Ports nicht frei (Liste: netsh int ipv4 show excludedportrange protocol=tcp).': 'Windows does not release reserved ports (list: netsh int ipv4 show excludedportrange protocol=tcp).',
+    'Nicht gestartet: {functions} · Details auf der Seite {pages}': 'Not started: {functions} · details on the {pages} page',
+    'Wavelog-Verbindung QSY': 'Wavelog connection QSY',
+    'Wavelog-Verbindung WebSocket': 'Wavelog connection WebSocket',
+})
+PHRASES = (
+    *PHRASES,
+    ("Der lokale rigctld-Port", "The local rigctld port"),
+    ("Der lokale rotctld-Port", "The local rotctld port"),
+    (" ist bereits belegt. Läuft noch ein anderer Logger oder ein eigenes rigctld? Bitte das Programm beenden "
+     "oder in den CAT-Einstellungen einen anderen lokalen rigctld-Port wählen.",
+     " is already in use. Is another logger or your own rigctld still running? Please close that program "
+     "or choose another local rigctld port in the CAT settings."),
+    (" ist bereits belegt. Läuft noch ein anderer Logger oder ein eigenes rotctld? Bitte das Programm beenden "
+     "oder in den Rotor-Einstellungen einen anderen lokalen Port wählen.",
+     " is already in use. Is another logger or your own rotctld still running? Please close that program "
+     "or choose another local port in the rotor settings."),
+)

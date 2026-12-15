@@ -30,6 +30,7 @@ Ein Offline-first Desktop-Logger für Funkamateure: unterwegs loggen, auch wenn 
 - CAT über mitgeliefertes Hamlib, inklusive TUNE/ATU und manuellem Windows-Hamlib-Updater mit Rückfallversion
 - Rotorsteuerung über Hamlib `rotctld` mit Live-Position, Kompass, Peilungsübernahme, STOP und Dummy-Test ohne Hardware
 - Telnet-DX-Cluster, Filter, Worked-Markierung und Spotversand
+- **DX-Alarm** (abschaltbar, standardmäßig aus): Systemhinweis bei neuem DXCC, neuem Band oder (optional) neuem Mode aus DX-Cluster-Spots und Live DXpeditionen, mit Band- und Mode-Filter
 - Seite **Live DXpeditionen**: nur in den letzten 30 Minuten gespottete DXpeditionen mit Band/Mode/Frequenz, Gearbeitet-Status je Band und Mode, Richtung und Entfernung (Daten vom DA6IT.de DXpedition-Kalender)
 - bidirektionaler WSJT-X-Dateisync über `wsjtx_log.adi` mit Backup, Dublettenschutz und optionalem Abgleich bei Start/Beenden
 - WSJT-X-Live-Status und geloggte QSOs weiterhin zusätzlich über UDP
@@ -73,6 +74,7 @@ Beim ersten Start werden vorhandene Tages-ADI-Dateien vor der Zusammenführung a
 | System | Release-Datei | Hinweis |
 |---|---|---|
 | Windows x64 | `*-windows-x64.exe` | private Python-Laufzeit; Hamlib enthalten |
+| Windows 32-Bit (x86) | `*-windows-x86.exe` | für ältere 32-Bit-Windows-Rechner; sonst wie x64 |
 | macOS Apple Silicon | `*-macos-arm64.zip` | `.app` nach Programme verschieben |
 | macOS Intel | `*-macos-x64.zip` | beim ersten Start Rechtsklick → Öffnen |
 | Debian/Ubuntu | `*.deb` | `sudo apt install ./DATEI.deb` |

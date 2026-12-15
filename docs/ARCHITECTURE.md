@@ -1,6 +1,6 @@
 # Wavelog Offline Logger – Architektur & Entwicklerhinweise
 
-> Stand: 0.24.0
+> Stand: 0.25.0
 > Ziel: große Funktionsbereiche getrennt entwickeln, ohne die zentrale `app.py` wieder wachsen zu lassen.
 
 ## Überblick
@@ -37,6 +37,7 @@ app.py
 ├── feature_stats.py
 ├── feature_cat.py
 ├── feature_rotor.py
+├── feature_dxalarm.py
 ├── feature_dxcluster.py
 ├── feature_dxpeditions.py
 ├── feature_udp.py
@@ -52,6 +53,7 @@ cat_control.py
 rotor_control.py
 dx_cluster.py
 external_logging.py
+local_ports.py
 callbook.py
 xota.py
 wsjtx_sync.py
@@ -92,6 +94,7 @@ usage_stats.py
 | `feature_stats.py` | Statistiken |
 | `feature_cat.py` | CAT/Hamlib/FLRig/TUNE-UI |
 | `feature_rotor.py` | Rotor-UI, `rotctld`-Lifecycle, Live-Position und QSO-Peilungssteuerung |
+| `feature_dxalarm.py` | DX-Alarm: Systemhinweis bei neuem DXCC/Band/Mode aus Cluster-Spots und Live DXpeditionen |
 | `feature_dxcluster.py` | DX-Cluster und Spots |
 | `feature_dxpeditions.py` | Aktive DXpeditionen (DA6IT.de-Kalender, Spots, Gearbeitet-Status) |
 | `feature_udp.py` | UDP-/WSJT-X-Live-Logging |
@@ -374,13 +377,13 @@ Der Verzeichnisname wird aus `appVersion` erzeugt.
 Beispiel:
 
 ```go
-appVersion = "0.24.0"
+appVersion = "0.25.0"
 ```
 
 ergibt:
 
 ```text
-app-v0240
+app-v0250
 ```
 
 Damit muss der Runtime-Pfad beim nächsten Release nicht mehr separat von Hand geändert werden.
@@ -414,13 +417,13 @@ Mindestens diese beiden Werte müssen übereinstimmen:
 `logger_core.py`:
 
 ```python
-VERSION = "0.24.0"
+VERSION = "0.25.0"
 ```
 
 `bootstrap_windows.go`:
 
 ```go
-appVersion = "0.24.0"
+appVersion = "0.25.0"
 ```
 
 Das Windows-Buildscript prüft diesen Zustand absichtlich und bricht bei einem Konflikt ab.

@@ -15,6 +15,7 @@ from dx_cluster import (
     DEFAULT_CLUSTER_HOST, DEFAULT_CLUSTER_PORT, DxClusterClient, DxClusterConfig, DxClusterError, DxSpot, DxSpotterConfig, LazyWorkedHistory, SPOTTER_REGION_OPTIONS, normalize_worked_mode, select_dx_spot_candidate, spot_comment_with_mode, spot_sort_value, spotter_region_for_continent, worked_flags,
 )
 from logger_core import BANDS, MODES, band_from_mhz
+from feature_dxalarm import build_alarm_index
 from qso_tree_view import apply_row_diff, insert_row, plan_row_diff
 from ui_theme import theme
 
@@ -338,7 +339,7 @@ class DxClusterFeatureMixin:
 
         actions = ttk.Frame(table, style="Card.TFrame")
         actions.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(10, 0))
-        actions.columnconfigure(2, weight=1)
+        actions.columnconfigure(3, weight=1)
         ttk.Button(actions, text="QSO übernehmen", style="Primary.TButton", command=self._use_selected_dx_spot).grid(row=0, column=0, sticky="w")
         self.dx_cluster_qrz_button = ttk.Button(
             actions,
@@ -348,10 +349,12 @@ class DxClusterFeatureMixin:
             state="disabled",
         )
         self.dx_cluster_qrz_button.grid(row=0, column=1, sticky="w", padx=(8, 0))
+        if hasattr(self, "_build_dx_alarm_quick_toggle"):
+            self._build_dx_alarm_quick_toggle(actions).grid(row=0, column=2, sticky="w", padx=(16, 0))
         self.dx_cluster_count_label = tk.Label(
             actions, text="", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 9), anchor="e",
         )
-        self.dx_cluster_count_label.grid(row=0, column=2, sticky="e", padx=(12, 0))
+        self.dx_cluster_count_label.grid(row=0, column=3, sticky="e", padx=(12, 0))
         self.dx_cluster_filter_job = self.after(10_000, self._dx_cluster_filter_tick)
 
     def _active_station_callsign(self) -> str:
@@ -496,6 +499,8 @@ class DxClusterFeatureMixin:
         if generation != self.dx_cluster_generation or self.closing:
             return
         active = "aktiv" in message.lower()
+        if active and hasattr(self, "_dx_alarm_cluster_connected"):
+            self._dx_alarm_cluster_connected()  # DX-Alarm: spots from before the login are backlog
         if active:
             self._update_dx_cluster_live_status()
         else:
@@ -554,6 +559,8 @@ class DxClusterFeatureMixin:
         # table rebuild instead of re-rendering for every single spot.
         self._schedule_dx_cluster_refresh()
         self.status_var.set(f"Neuer Live-DX-Spot: {spot.call} · {spot.frequency_mhz} MHz")
+        if hasattr(self, "_dx_alarm_cluster_spot"):
+            self._dx_alarm_cluster_spot(spot)  # DX-Alarm: O(1) per spot, never raises
 
     def _schedule_dx_cluster_refresh(self, delay_ms: int = 300):
         if self.closing or self.dx_cluster_refresh_job is not None:
@@ -613,6 +620,9 @@ class DxClusterFeatureMixin:
         worked_counts: Counter[tuple[str, str, str]] = Counter()
         call_totals: Counter[str] = Counter()
         history_refs: dict[str, list[tuple[str, str, str, str]]] = {}
+        # DX-Alarm: entities (and entity+band) also of QSOs without mode/band.
+        alarm_entities: set[str] = set()
+        alarm_entity_bands: set[tuple[str, str]] = set()
         # Per-run memos: large logs repeat the same calls and mode/band pairs.
         country_memo: dict[str, str] = {}
         mode_memo: dict[tuple[str, str], str] = {}
@@ -654,6 +664,10 @@ class DxClusterFeatureMixin:
                     band = band_from_mhz(frequency_hz / 1_000_000) or ""
                 mode = normalize_worked_mode(raw_mode, frequency_hz, band)
             if not band or not mode:
+                if country:  # build_alarm_index adds the complete QSOs itself
+                    alarm_entities.add(country)
+                    if band:
+                        alarm_entity_bands.add((country, band))
                 continue
             if call:
                 calls.add((call, band, mode))
@@ -664,6 +678,7 @@ class DxClusterFeatureMixin:
         return {
             "calls": calls, "countries": countries, "worked_counts": worked_counts,
             "call_totals": call_totals, "worked_history": worked_history,
+            "alarm_index": build_alarm_index(countries, alarm_entities, alarm_entity_bands),
         }
 
     def _apply_dx_cluster_worked_cache(self, data: dict):
@@ -672,6 +687,8 @@ class DxClusterFeatureMixin:
         self.qso_worked_counts = data["worked_counts"]
         self.qso_worked_call_totals = data["call_totals"]
         self.qso_worked_history = data["worked_history"]
+        if hasattr(self, "_dx_alarm_worked_ready"):
+            self._dx_alarm_worked_ready(data.get("alarm_index"))
         self._update_qso_worked_status()
         if hasattr(self, "dx_cluster_tree"):
             self._refresh_dx_cluster_spots()

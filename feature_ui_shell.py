@@ -530,6 +530,8 @@ class UiShellFeatureMixin:
         header = ttk.Frame(self.main)
         header.grid(row=0, column=0, sticky="ew", pady=(0, 14))
         header.columnconfigure(0, weight=1)
+        # Row 1 of the header hosts app-wide notices (e.g. busy local ports).
+        self.shell_header = header
         title_block = ttk.Frame(header)
         title_block.grid(row=0, column=0, sticky="w")
         self.page_title = ttk.Label(title_block, text="QSO loggen", style="Title.TLabel")

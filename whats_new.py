@@ -6,6 +6,12 @@ from __future__ import annotations
 
 WHATS_NEW: dict[str, tuple[str, ...]] = {
 
+    "0.25.0": (
+        "DX-Alarm (standardmäßig aus): Systemhinweis bei neuem DXCC, neuem Band oder optional neuem Mode – aus deinem DX Cluster und den Live DXpeditionen, geprüft gegen dein Logbuch. Schalter unter Einstellungen → DX-Alarm und direkt auf den Seiten DX Cluster und Live DXpeditionen; offline gibt es keine Fehlermeldungen.",
+        "Nur noch ein Logger gleichzeitig: Ein zweiter Start holt das offene Fenster nach vorne. Ist beim Start ein Port belegt (z. B. 2237 für UDP Logging), zeigt ein Hinweis oben, welcher und warum. Ein an die Taskleiste angeheftetes Fenster startet den Logger jetzt richtig.",
+        "Bereit für Wavelog 3.2.6: Der Abgleich übernimmt die neuen Wavelog-Felder ohne Massen-Änderungen (nur abweichende Sendeleistungen landen zur Entscheidung im Konflikt), löscht keine lokalen Operator-, Contest- oder Leistungsangaben mehr und überschreibt beim Bearbeiten keine eigenen Referenzen (POTA/SOTA/WWFF, Locator) des QSOs in Wavelog.",
+        "Benachrichtigungen über ein neu geloggtes QSO tragen unter Windows jetzt den Namen und das Logo des DA6IT.de Wavelog Offline Loggers statt „Python“.",
+    ),
     "0.24.0": (
         "Neue Seite „Live DXpeditionen“: Sie zeigt nur DXpeditionen, die gerade aktiv sind (in den letzten 30 Minuten gespottet) – mit Band, Mode, Frequenz, Richtung und Entfernung und ob du sie auf diesem Band schon gearbeitet hast. Der aktuellste Spot steht oben, jede Spalte ist sortierbar; Doppelklick stimmt den TRX ab.",
         "WS (früher WSJT-X Improved) wird beim Datei-Abgleich automatisch gefunden, auch mehrere Instanzen wie „WS - DA6IT“. Abgleichen geht jetzt mit dem Knopf „WSJT-X / WS abgleichen“ unter Logbuch & Sync.",
@@ -114,6 +120,12 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
 
 WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 
+    "0.25.0": (
+        "DX alert (off by default): desktop notification for a new DXCC, a new band or optionally a new mode – from your DX cluster and Live DXpeditions, checked against your logbook. Switch under Settings → DX alert and directly on the DX Cluster and Live DXpeditions pages; no error messages when offline.",
+        "Only one logger at a time: starting it again brings the open window to the front. If a port is busy at startup (e.g. 2237 for UDP logging), a notice at the top says which one and why. A window pinned to the taskbar now starts the logger correctly.",
+        "Ready for Wavelog 3.2.6: sync handles the new Wavelog fields without mass changes (only differing TX power values become a conflict for you to decide), no longer clears local operator, contest or power values, and editing no longer overwrites the QSO's own references (POTA/SOTA/WWFF, locator) in Wavelog.",
+        "On Windows, notifications about a newly logged QSO now show the name and logo of the DA6IT.de Wavelog Offline Logger instead of \"Python\".",
+    ),
     "0.24.0": (
         "New \"Live DXpeditions\" page: it shows only DXpeditions that are active right now (spotted in the last 30 minutes) with band, mode, frequency, heading and distance, and whether you have already worked them on that band. The newest spot is on top and every column can be sorted; double-click tunes the radio.",
         "WS (formerly WSJT-X Improved) is found automatically for the file sync, including several instances such as \"WS - DA6IT\". Sync now with the \"Sync WSJT-X / WS\" button on Logbook & Sync.",

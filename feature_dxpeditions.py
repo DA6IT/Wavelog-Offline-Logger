@@ -14,7 +14,9 @@ Sources:
 * The logger's own DX Cluster connection, when it is running.
 
 Network access happens only while this page is open (and can be switched
-off); nothing is sent except the HTTP request itself.
+off); nothing is sent except the HTTP request itself.  Exception: while the
+DX-Alarm (``feature_dxalarm``) is switched on, it reuses ``_dxped_fetch`` in
+the background every 5 minutes.
 """
 from __future__ import annotations
 
@@ -50,9 +52,9 @@ SETTING_DXPED_AUTO = "dxped_auto_refresh"
 
 # Status keys in priority order (most interesting first) with German labels.
 DXPED_STATUS_LABELS = {
-    "new_country": "Neues Land!",
+    "new_country": "Neues DXCC!",
     "new_slot": "Neu auf Band/Mode",
-    "new_call": "Land ✓, Call neu",
+    "new_call": "DXCC ✓, Call neu",
     "worked": "✓ gearbeitet",
 }
 DXPED_STATUS_ORDER = {key: index for index, key in enumerate(DXPED_STATUS_LABELS)}
@@ -489,7 +491,8 @@ class DxpeditionsFeatureMixin:
             text=(
                 "Nur DXpeditionen, die in den letzten 30 Minuten gespottet wurden – je Band und Mode eine Zeile. "
                 "Quelle: DXpedition-Kalender und DX-Cluster-Spots von DA6IT.de, zusätzlich die eigene "
-                "DX-Cluster-Verbindung. Abgerufen wird nur, solange diese Seite offen ist."
+                "DX-Cluster-Verbindung. Abgerufen wird nur, solange diese Seite offen ist – bei eingeschaltetem "
+                "DX-Alarm zusätzlich alle 5 Minuten im Hintergrund."
             ),
             style="Muted.Card.TLabel", wraplength=900,
         ).grid(row=1, column=0, columnspan=3, sticky="ew", pady=(3, 8))
@@ -566,9 +569,11 @@ class DxpeditionsFeatureMixin:
         ]
         for column, button in enumerate(self.dxped_buttons):
             button.grid(row=0, column=column, sticky="w", padx=(0 if column == 0 else 8, 0))
+        if hasattr(self, "_build_dx_alarm_quick_toggle"):
+            self._build_dx_alarm_quick_toggle(actions).grid(row=0, column=3, sticky="w", padx=(16, 0))
         legend = tk.Label(
             table,
-            text="Doppelklick/Enter: TRX abstimmen · rot: neues Land · orange: neu auf Band/Mode · blau: Land schon, Call neu · grün: gearbeitet",
+            text="Doppelklick/Enter: TRX abstimmen · rot: neues DXCC · orange: neu auf Band/Mode · blau: DXCC schon, Call neu · grün: gearbeitet",
             bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8), anchor="w", justify="left",
         )
         legend.grid(row=3, column=0, sticky="ew", pady=(6, 0))
@@ -739,6 +744,8 @@ class DxpeditionsFeatureMixin:
             write_startup_log("DXpeditionen konnten nicht geladen werden: " + error)
         self.dxped_last_error = error
         self._dxped_render()
+        if hasattr(self, "_dx_alarm_dxped_updated"):
+            self._dx_alarm_dxped_updated(error)  # DX-Alarm: check the new data
 
     # -- rendering ---------------------------------------------------------------
     def _dxped_worked_index(self):

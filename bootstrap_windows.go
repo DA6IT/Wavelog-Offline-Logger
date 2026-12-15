@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -22,7 +23,7 @@ import (
 )
 
 const (
-	appVersion      = "0.24.0"
+	appVersion      = "0.25.0"
 	pythonURLx64    = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe"
 	pythonSHA256x64 = "67b5635e80ea51072b87941312d00ec8927c4db9ba18938f7ad2d27b328b95fb" // pragma: allowlist secret (public installer SHA-256)
 	// Official 32-bit installer; signature checked with the python.org Sigstore bundle
@@ -35,6 +36,9 @@ const (
 	JobObjectExtendedLimitInformation  = 9
 	PROCESS_SET_QUOTA                  = 0x0100
 	PROCESS_TERMINATE                  = 0x0001
+
+	// Keep in sync with ALREADY_RUNNING_EXIT_CODE in feature_app_instance.py.
+	alreadyRunningExitCode = 75
 )
 
 //go:embed app.py
@@ -60,6 +64,9 @@ var externalLoggingSource []byte
 
 //go:embed qso_duplicates.py
 var qsoDuplicatesSource []byte
+
+//go:embed local_ports.py
+var localPortsSource []byte
 
 //go:embed sync_write_buffer.py
 var syncWriteBufferSource []byte
@@ -393,6 +400,9 @@ func writeAppFiles(appDir string) error {
 	if err := os.WriteFile(filepath.Join(appDir, "qso_duplicates.py"), qsoDuplicatesSource, 0644); err != nil {
 		return err
 	}
+	if err := os.WriteFile(filepath.Join(appDir, "local_ports.py"), localPortsSource, 0644); err != nil {
+		return err
+	}
 	if err := os.WriteFile(filepath.Join(appDir, "sync_write_buffer.py"), syncWriteBufferSource, 0644); err != nil {
 		return err
 	}
@@ -551,6 +561,7 @@ func appFilesComplete(appDir, hamlibDir string) bool {
 		filepath.Join(appDir, "update_check.py"),
 		filepath.Join(appDir, "external_logging.py"),
 		filepath.Join(appDir, "qso_duplicates.py"),
+		filepath.Join(appDir, "local_ports.py"),
 		filepath.Join(appDir, "sync_write_buffer.py"),
 		filepath.Join(appDir, "qso_tree_view.py"),
 		filepath.Join(appDir, "dx_cluster.py"),
@@ -611,6 +622,7 @@ func embeddedAppFilesMatch(appDir string) bool {
 		"update_check.py":     updateCheckSource,
 		"external_logging.py": externalLoggingSource,
 		"qso_duplicates.py":  qsoDuplicatesSource,
+		"local_ports.py":      localPortsSource,
 		"sync_write_buffer.py": syncWriteBufferSource,
 		"qso_tree_view.py":     qsoTreeViewSource,
 		"wavelog_gate.py":      wavelogGateSource,
@@ -779,6 +791,15 @@ func main() {
 	if job != 0 {
 		procCloseHandle.Call(job)
 		job = 0
+	}
+
+	// app.py exits with this code when another logger process of the same
+	// Windows user is already running and was asked to show its window. A
+	// pending update hand-off belongs to that instance's launcher, so this
+	// second launcher must neither consume it nor report a failed start.
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && exitErr.ExitCode() == alreadyRunningExitCode {
+		return
 	}
 
 	updatesDir := filepath.Join(base, "updates")

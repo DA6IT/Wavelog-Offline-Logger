@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from app_common import write_startup_log
+from local_ports import busy_ports_of
 from logger_core import WavelogClient
 from ui_theme import theme
 from wavelog_gate import (
@@ -163,12 +164,15 @@ class WavelogGateFeatureMixin:
             return
         self._start_wavelog_gate(config, show_error=True)
 
-    def _start_wavelog_gate(self, config: GateConfig, *, show_error: bool):
+    def _start_wavelog_gate(self, config: GateConfig, *, show_error: bool) -> GateError | None:
+        """Start the local servers; returns the start error (None on success)."""
         settings = self._wavelog_online_settings()
         self.gate_client_settings = (settings.base_url, settings.token) if settings.base_url and settings.token else None
+        start_error: GateError | None = None
         try:
             self.wavelog_gate.start(config)
         except GateError as exc:
+            start_error = exc
             write_startup_log("Wavelog-Verbindung: " + str(exc))
             if show_error:
                 messagebox.showerror("Wavelog-Verbindung", str(exc), parent=self)
@@ -183,6 +187,7 @@ class WavelogGateFeatureMixin:
             self.status_var.set("Wavelog-Verbindung aktiv · CAT starten, damit Wavelog das Funkgerät sieht")
         else:
             self.status_var.set("Wavelog-Verbindung aktiv")
+        return start_error
 
     def _autostart_wavelog_gate(self):
         if self.closing or self.wavelog_gate.running:
@@ -196,7 +201,9 @@ class WavelogGateFeatureMixin:
         except GateError as exc:
             write_startup_log("Wavelog-Verbindung nicht gestartet: " + str(exc))
             return
-        self._start_wavelog_gate(config, show_error=False)
+        error = self._start_wavelog_gate(config, show_error=False)
+        if error is not None and hasattr(self, "_report_autostart_port_conflicts"):
+            self._report_autostart_port_conflicts(busy_ports_of(error))
 
     def stop_wavelog_gate(self):
         self._stop_wavelog_gate_runtime()
@@ -226,7 +233,7 @@ class WavelogGateFeatureMixin:
             if status.get("push_error"):
                 lines.append("Fehler: " + str(status.get("push_error"))[:240])
             text = "\n".join(lines)
-            colour = theme.WARN if status.get("push_error") or "belegt" in text else theme.OK
+            colour = theme.WARN if status.get("push_error") or "belegt" in text or "nicht verfügbar" in text else theme.OK
         try:
             self.gate_status_label.configure(text=text, fg=colour)
         except tk.TclError:

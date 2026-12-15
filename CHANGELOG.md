@@ -2,6 +2,27 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## [0.25.0] - 2026-12-15
+
+### Added
+
+- **DX-Alarm (standardmäßig aus):** Systemhinweis bei neuem DXCC, neuem Band oder optional neuem Mode – aus den Spots der eigenen DX-Cluster-Verbindung und den Live DXpeditionen. Gearbeitet-Status aus dem lokalen Logbuch per CTY.DAT, Filter für Bänder (160–6 m) und Betriebsarten, höchstens ein Hinweis je Call/Band/Mode in 30 Minuten; viele Treffer auf einmal werden gebündelt (höchstens zwei Hinweise plus „N weitere“), FT8/FT4-Spots ohne Kommentar werden am Frequenzfenster erkannt; offline ohne Fehlermeldung, bei stark abweichender PC-Uhr ein stiller Hinweis. Schalter unter Einstellungen → DX-Alarm sowie direkt auf den Seiten DX Cluster und Live DXpeditionen; bei eingeschaltetem Alarm lädt der Logger die DXpedition-Spots von DA6IT.de alle 5 Minuten im Hintergrund. Die Seite Live DXpeditionen spricht jetzt von „Neues DXCC“ statt „Neues Land“.
+- **Nur ein Logger gleichzeitig:** Der Logger läuft pro Benutzer nur noch einmal. Ein zweiter Start öffnet kein zweites Fenster und fasst Logbuch und Datenbank nicht an, sondern holt das laufende Fenster nach vorne (auch aus der Minimierung). Eine nach einem Absturz liegengebliebene Sperre blockiert nicht. Wird das Fenster in der Windows-Taskleiste angeheftet, startet der Pin jetzt die Logger-EXE statt pythonw.exe.
+- **Belegte Ports beim Start:** Ist z. B. Port 2237 (UDP Logging) oder ein Port der Wavelog-Verbindung (QSY 54321 / WebSocket 54322) schon belegt – meist durch einen zweiten Logger, JTAlert/GridTracker oder WaveLogGate –, erscheint oben einmal ein Hinweis mit Port, Funktion und Ursache, inklusive „Erneut versuchen“. Von Windows reservierte Ports (z. B. durch Hyper-V/WSL) werden als solche benannt, mit der Bitte, einen anderen Port zu wählen. CAT und Rotor melden einen bereits belegten lokalen rigctld/rotctld-Port jetzt sofort, statt sich versehentlich mit einem fremden Programm zu verbinden.
+
+### Fixed
+
+- **Wavelog 3.2.6:** Nach dem Server-Update werden QSOs nicht mehr massenhaft als „in Wavelog geändert“ behandelt; offene lokale Änderungen werden normal übertragen statt zum Konflikt.
+- **Wavelog 3.2.6:** Eine Änderung in Wavelog löscht lokal keinen Operator, keine Contest-ID und keine Sendeleistung mehr (außer einer Sendeleistung, die nach dem Update bewusst in Wavelog gelöscht wurde); das QSO-Ende wird korrekt als QSO_DATE_OFF/TIME_OFF gespeichert.
+- **Wavelog 3.2.6:** In Wavelog nachgetragene oder geänderte Sendeleistung (TX_PWR), Operator und Contest-ID werden übernommen, auch für QSOs, die unter 3.2.5 aus Wavelog geholt wurden. Eine in Wavelog geänderte Leistung wird nicht mehr von der nächsten lokalen Änderung überschrieben; eine in Wavelog gelöschte Leistung wird auch lokal gelöscht (ebenso bei „Wavelog-Version übernehmen“ im Konflikt); weicht eine lokal eingetragene Leistung beim ersten Abgleich nach dem Update ab, entscheidest du im Konflikt.
+- **Wavelog 3.2.6:** Ist eine Sendeleistung lokal und in Wavelog unterschiedlich eingetragen (z. B. bei QSOs, die ältere Logger-Versionen mit einem vorhandenen Wavelog-QSO verknüpft haben und bei denen Wavelog die Standardleistung des Stationsprofils hat), wird nach dem Update keine Seite still überschrieben; das QSO erscheint als Konflikt und du entscheidest. Die einmalige Übernahme der neuen Wavelog-Felder läuft bei großen Logbüchern deutlich schneller und wird im Sync-Ergebnis separat gezählt statt als „aus Wavelog aktualisiert“. Ein Wechsel zurück auf eine Wavelog-Version vor 3.2.6 erzeugt keine Massen-Änderungen oder Dauerkonflikte.
+- **Stationsprofil beim Bearbeiten:** Lokale Änderungen schicken die Stationsprofil-ID nur noch bei einem echten Profilwechsel; Wavelog 3.2.6 hätte sonst eigene Locator- und POTA/SOTA/WWFF-Referenzen des QSOs mit den aktuellen Profilwerten überschrieben.
+- **Strengere Prüfung in Wavelog 3.2.6:** Ungültige Locator-, Ausbreitungs- (PROP_MODE) und Satellitenmodus-Werte (SAT_MODE) werden nicht an Wavelog gesendet, damit Upload und Änderungen nicht abgelehnt werden; lokal bleiben sie erhalten.
+
+### Changed
+
+- **Eigene Benachrichtigungen unter Windows:** Die Meldung „Neues QSO geloggt“ erscheint jetzt als Windows-Benachrichtigung mit Namen und Logo des DA6IT.de Wavelog Offline Loggers statt als „Python“. Der Logger meldet dazu beim Start eine eigene App-Kennung (AppUserModelID `DA6IT.WavelogOfflineLogger`) für den aktuellen Benutzer an (ohne Adminrechte). Klappt die Benachrichtigung nicht, erscheint wie bisher die Sprechblase, jetzt mit DA6IT-Icon. Beim schnellen Loggen erscheinen die Meldungen nacheinander statt gleichzeitig.
+
 ## [0.24.0] - 2026-11-21
 
 ### Added
