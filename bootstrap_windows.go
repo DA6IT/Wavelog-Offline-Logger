@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -35,6 +36,9 @@ const (
 	JobObjectExtendedLimitInformation  = 9
 	PROCESS_SET_QUOTA                  = 0x0100
 	PROCESS_TERMINATE                  = 0x0001
+
+	// Keep in sync with ALREADY_RUNNING_EXIT_CODE in feature_app_instance.py.
+	alreadyRunningExitCode = 75
 )
 
 //go:embed app.py
@@ -779,6 +783,15 @@ func main() {
 	if job != 0 {
 		procCloseHandle.Call(job)
 		job = 0
+	}
+
+	// app.py exits with this code when another logger process of the same
+	// Windows user is already running and was asked to show its window. A
+	// pending update hand-off belongs to that instance's launcher, so this
+	// second launcher must neither consume it nor report a failed start.
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && exitErr.ExitCode() == alreadyRunningExitCode {
+		return
 	}
 
 	updatesDir := filepath.Join(base, "updates")

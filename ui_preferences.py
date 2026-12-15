@@ -489,6 +489,12 @@ ENGLISH.update({
     "Ungültige Eingabe": "Invalid input",
 })
 
+# Single-instance guard (v0.25): message of a second start.
+ENGLISH.update({
+    "Der Logger läuft bereits. Bitte das geöffnete Logger-Fenster verwenden.": "The logger is already running. Please use its open window.",
+    "Der Logger wird gerade beendet. Bitte starte ihn danach erneut.": "The logger is closing. Please start it again afterwards.",
+})
+
 
 PHRASES = (
     ("Die aktuell gestartete Programmdatei wird jetzt ersetzt und automatisch neu gestartet:", "The currently running program file will now be replaced and restarted automatically:"),

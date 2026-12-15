@@ -16,6 +16,12 @@ class LifecycleFeatureMixin:
     def _begin_close_sequence(self):
         if self.closing:
             return
+        # A second start during the close sequence gets "closing" instead of
+        # reviving a window that is about to disappear.  (getattr: light test
+        # probes compose this mixin without the single-instance feature.)
+        mark_closing = getattr(self, "_mark_instance_closing", None)
+        if mark_closing is not None:
+            mark_closing()
         if getattr(self, "_qso_write_running", False):
             # A delete/edit is still being written; finish it before the
             # shutdown sync and before the metadata database is closed.
@@ -77,6 +83,12 @@ class LifecycleFeatureMixin:
             return
         self.shutdown_started = True
         self.closing = True
+        mark_closing = getattr(self, "_mark_instance_closing", None)
+        if mark_closing is not None:
+            mark_closing()
+        clear_taskbar = getattr(self, "_clear_taskbar_relaunch_properties", None)
+        if clear_taskbar is not None:
+            clear_taskbar()
         self.wavelog_check_generation += 1
         for job_name in ("wavelog_check_job", "auto_sync_job", "dx_cluster_refresh_job"):
             job = getattr(self, job_name, None)

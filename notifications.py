@@ -129,6 +129,194 @@ def register_windows_app_identity(icon_png: Path | None) -> bool:
     return True
 
 
+# --- Taskbar pin / relaunch identity of the main window (Windows) -----------
+# With an explicit AUMID, pinning the running window would pin pythonw.exe
+# without the script.  These per-window properties tell the taskbar to start
+# the user's launcher EXE instead (Microsoft Learn: "System.AppUserModel.
+# RelaunchCommand"; set via SHGetPropertyStoreForWindow).
+_PKEY_APPUSERMODEL_FMTID = "9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"
+PID_RELAUNCH_COMMAND = 2
+PID_RELAUNCH_ICON_RESOURCE = 3
+PID_RELAUNCH_DISPLAY_NAME_RESOURCE = 4
+PID_APP_USER_MODEL_ID = 5
+_IID_IPROPERTYSTORE = "886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"
+_VT_EMPTY = 0
+_VT_LPWSTR = 31
+
+
+class _ComGuid(ctypes.Structure):
+    _fields_ = [
+        ("Data1", ctypes.c_uint32), ("Data2", ctypes.c_uint16), ("Data3", ctypes.c_uint16),
+        ("Data4", ctypes.c_ubyte * 8),
+    ]
+
+    @classmethod
+    def parse(cls, text: str) -> "_ComGuid":
+        import uuid
+
+        return cls.from_buffer_copy(uuid.UUID(text).bytes_le)
+
+
+class _PropertyKey(ctypes.Structure):
+    _fields_ = [("fmtid", _ComGuid), ("pid", ctypes.c_uint32)]
+
+
+class _PropVariantVector(ctypes.Structure):
+    _fields_ = [("cElems", ctypes.c_uint32), ("pElems", ctypes.c_void_p)]
+
+
+class _PropVariantData(ctypes.Union):
+    # The largest members decide the size: 16 bytes on 64-bit, 8 on 32-bit.
+    _fields_ = [
+        ("pwszVal", ctypes.c_void_p), ("uhVal", ctypes.c_uint64), ("ca", _PropVariantVector),
+    ]
+
+
+class _PropVariant(ctypes.Structure):
+    _fields_ = [
+        ("vt", ctypes.c_uint16), ("wReserved1", ctypes.c_uint16),
+        ("wReserved2", ctypes.c_uint16), ("wReserved3", ctypes.c_uint16),
+        ("data", _PropVariantData),
+    ]
+
+
+def window_relaunch_properties(launcher: Path) -> list[tuple[int, str]]:
+    """Values in set order: relaunch data first, the window's AUMID last."""
+    path = str(launcher)
+    return [
+        (PID_RELAUNCH_COMMAND, f'"{path}"'),
+        (PID_RELAUNCH_DISPLAY_NAME_RESOURCE, APP_DISPLAY_NAME),
+        (PID_RELAUNCH_ICON_RESOURCE, f"{path},0"),
+        (PID_APP_USER_MODEL_ID, APP_USER_MODEL_ID),
+    ]
+
+
+def _com_method(pointer: int, index: int, restype, *argtypes):
+    vtable = ctypes.cast(ctypes.c_void_p(pointer), ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+    prototype = ctypes.WINFUNCTYPE(restype, ctypes.c_void_p, *argtypes)
+    function = prototype(vtable[index])
+    return lambda *args: function(pointer, *args)
+
+
+def _with_window_property_store(hwnd: int, action) -> object:
+    """Run action(get_value, set_value) on the window's IPropertyStore."""
+    ole32 = ctypes.windll.ole32
+    shell32 = ctypes.windll.shell32
+    ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    ole32.CoInitializeEx.restype = ctypes.c_long
+    ole32.CoUninitialize.argtypes = []
+    ole32.CoUninitialize.restype = None
+    shell32.SHGetPropertyStoreForWindow.argtypes = [
+        ctypes.c_void_p, ctypes.POINTER(_ComGuid), ctypes.POINTER(ctypes.c_void_p),
+    ]
+    shell32.SHGetPropertyStoreForWindow.restype = ctypes.c_long
+    hr_init = ole32.CoInitializeEx(None, 0x2)  # COINIT_APARTMENTTHREADED, Tk thread
+    try:
+        store = ctypes.c_void_p()
+        iid = _ComGuid.parse(_IID_IPROPERTYSTORE)
+        hr = shell32.SHGetPropertyStoreForWindow(ctypes.c_void_p(hwnd), ctypes.byref(iid), ctypes.byref(store))
+        if hr < 0 or not store.value:
+            raise OSError(f"SHGetPropertyStoreForWindow HRESULT 0x{hr & 0xFFFFFFFF:08X}")
+        pointer = store.value
+        release = _com_method(pointer, 2, ctypes.c_uint32)
+        try:
+            get_value = _com_method(
+                pointer, 5, ctypes.c_long, ctypes.POINTER(_PropertyKey), ctypes.POINTER(_PropVariant),
+            )
+            set_value = _com_method(
+                pointer, 6, ctypes.c_long, ctypes.POINTER(_PropertyKey), ctypes.POINTER(_PropVariant),
+            )
+            commit = _com_method(pointer, 7, ctypes.c_long)
+            return action(get_value, set_value, commit)
+        finally:
+            release()
+    finally:
+        if hr_init in (0, 1):  # S_OK / S_FALSE: balance our CoInitializeEx
+            ole32.CoUninitialize()
+
+
+def _app_model_key(pid: int) -> _PropertyKey:
+    return _PropertyKey(_ComGuid.parse(_PKEY_APPUSERMODEL_FMTID), pid)
+
+
+def _set_window_properties(hwnd: int, values: list[tuple[int, str | None]]) -> bool:
+    def action(_get_value, set_value, commit) -> bool:
+        for pid, text in values:
+            variant = _PropVariant()
+            buffer = None
+            if text is None:
+                variant.vt = _VT_EMPTY
+            else:
+                # SetValue copies the value, so a Python-owned buffer is fine
+                # and must not be freed with PropVariantClear.
+                buffer = ctypes.create_unicode_buffer(text)
+                variant.vt = _VT_LPWSTR
+                variant.data.pwszVal = ctypes.cast(buffer, ctypes.c_void_p).value
+            key = _app_model_key(pid)
+            hr = set_value(ctypes.byref(key), ctypes.byref(variant))
+            del buffer
+            if hr < 0:
+                raise OSError(f"IPropertyStore::SetValue({pid}) HRESULT 0x{hr & 0xFFFFFFFF:08X}")
+        hr = commit()
+        if hr < 0:
+            raise OSError(f"IPropertyStore::Commit HRESULT 0x{hr & 0xFFFFFFFF:08X}")
+        return True
+
+    return bool(_with_window_property_store(hwnd, action))
+
+
+def set_window_relaunch_properties(hwnd: int, launcher: Path | None) -> bool:
+    """Best effort; False (nothing set) without a usable launcher EXE."""
+    if sys.platform != "win32" or not hwnd or launcher is None:
+        return False
+    if not Path(launcher).is_file():
+        return False
+    return _set_window_properties(int(hwnd), list(window_relaunch_properties(Path(launcher))))
+
+
+def clear_window_relaunch_properties(hwnd: int) -> bool:
+    """Remove the properties again before the window is destroyed."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    return _set_window_properties(int(hwnd), [
+        (PID_RELAUNCH_COMMAND, None),
+        (PID_RELAUNCH_DISPLAY_NAME_RESOURCE, None),
+        (PID_RELAUNCH_ICON_RESOURCE, None),
+        (PID_APP_USER_MODEL_ID, None),
+    ])
+
+
+def read_window_app_properties(hwnd: int) -> dict[int, str | None]:
+    """Read the four AppUserModel window properties back (diagnostics/tests)."""
+    if sys.platform != "win32" or not hwnd:
+        return {}
+    ole32 = ctypes.windll.ole32
+    ole32.PropVariantClear.argtypes = [ctypes.POINTER(_PropVariant)]
+    ole32.PropVariantClear.restype = ctypes.c_long
+
+    def action(get_value, _set_value, _commit) -> dict[int, str | None]:
+        result: dict[int, str | None] = {}
+        for pid in (
+            PID_RELAUNCH_COMMAND, PID_RELAUNCH_ICON_RESOURCE,
+            PID_RELAUNCH_DISPLAY_NAME_RESOURCE, PID_APP_USER_MODEL_ID,
+        ):
+            variant = _PropVariant()
+            key = _app_model_key(pid)
+            if get_value(ctypes.byref(key), ctypes.byref(variant)) < 0:
+                result[pid] = None
+                continue
+            try:
+                if variant.vt == _VT_LPWSTR and variant.data.pwszVal:
+                    result[pid] = ctypes.wstring_at(variant.data.pwszVal)
+                else:
+                    result[pid] = None
+            finally:
+                ole32.PropVariantClear(ctypes.byref(variant))
+        return result
+
+    return _with_window_property_store(int(hwnd), action)
+
+
 def notify_qso_logged(
     qso: dict, *, enabled: bool = True, window_id: int = 0, language: str = "de",
 ) -> None:

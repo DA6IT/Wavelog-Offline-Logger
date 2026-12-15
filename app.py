@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import atexit
 import sys
 import traceback
 import tkinter as tk
@@ -11,6 +12,12 @@ from app_common import (
     MIN_UI_HEIGHT,
     MIN_UI_WIDTH,
     write_startup_log,
+)
+from feature_app_instance import (
+    AppInstanceFeatureMixin,
+    already_running_exit_code,
+    claim_single_instance,
+    show_second_start_message,
 )
 from feature_backup import BackupFeatureMixin
 from feature_cat import CatFeatureMixin
@@ -61,6 +68,7 @@ class LoggerApp(
     UdpFeatureMixin,
     BackupFeatureMixin,
     SettingsFeatureMixin,
+    AppInstanceFeatureMixin,
     tk.Tk,
 ):
     """Compose the desktop application from independent feature mixins."""
@@ -109,6 +117,7 @@ class LoggerApp(
         """Initialize feature-owned state before any widgets are built."""
         self._init_ui_shell_feature()
         self._init_lifecycle_feature()
+        self._init_app_instance_feature()
         self._init_usage_stats_feature()
         self._init_qso_sync_feature()
         self._init_qsl_feature()
@@ -175,7 +184,34 @@ class LoggerApp(
         )
 
 
+def _claim_or_hand_over() -> None:
+    """Exit when another logger process of this OS user is already running.
+
+    Runs before the app identity, any profile, store or database: a second
+    start only brings the running window to the front.
+    """
+    try:
+        data_dir = app_data_dir()
+        claim = claim_single_instance(data_dir)
+    except Exception as exc:
+        write_startup_log("Einzelinstanz-Prüfung fehlgeschlagen, Start ohne Sperre: " + repr(exc))
+        return
+    if claim.guard is not None:
+        # atexit runs after the interpreter joined all non-daemon threads, so
+        # a sync worker that outlives the window still finishes under the lock.
+        atexit.register(claim.guard.release)
+        return
+    if claim.status == "unguarded":
+        write_startup_log("Einzelinstanz-Sperre nicht verfügbar, Start ohne Sperre: " + claim.detail)
+        return
+    write_startup_log(f"Zweiter Start beendet ({claim.status}, {claim.detail})")
+    if claim.status != "activated":
+        show_second_start_message(data_dir, claim.status)
+    raise SystemExit(already_running_exit_code())
+
+
 def main() -> None:
+    _claim_or_hand_over()
     app: LoggerApp | None = None
     try:
         try:
