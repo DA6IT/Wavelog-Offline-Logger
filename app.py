@@ -15,6 +15,7 @@ from app_common import (
 )
 from feature_app_instance import (
     AppInstanceFeatureMixin,
+    active_instance_guard,
     already_running_exit_code,
     claim_single_instance,
     show_second_start_message,
@@ -197,8 +198,9 @@ def _claim_or_hand_over() -> None:
         write_startup_log("Einzelinstanz-Prüfung fehlgeschlagen, Start ohne Sperre: " + repr(exc))
         return
     if claim.guard is not None:
-        # atexit runs after the interpreter joined all non-daemon threads, so
-        # a sync worker that outlives the window still finishes under the lock.
+        # Released at interpreter exit. Worker threads are daemons, so this is
+        # not what protects the logbook: the close sequence waits for a running
+        # sync (sync_busy) before the window goes away.
         atexit.register(claim.guard.release)
         return
     if claim.status == "unguarded":
@@ -228,6 +230,14 @@ def main() -> None:
     except Exception:
         error = traceback.format_exc()
         write_startup_log("FATAL:\n" + error)
+        try:
+            # No window exists any more: a second start must not be told
+            # "activated" while only this error box is open.
+            guard = active_instance_guard()
+            if guard is not None:
+                guard.release()
+        except Exception:
+            pass
         try:
             root = tk.Tk()
             root.withdraw()

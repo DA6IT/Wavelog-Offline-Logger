@@ -168,11 +168,13 @@ class InstanceGuard:
             raise
         self._server = server
         self.port = int(server.getsockname()[1])
+        # Info file first: a second start that already sees it can connect as
+        # soon as the server thread runs (the listening socket queues it).
+        self._write_info()
         self._thread = threading.Thread(
             target=self._serve, name="single-instance-ipc", daemon=True,
         )
         self._thread.start()
-        self._write_info()
 
     def _write_info(self) -> None:
         payload = {
@@ -182,10 +184,25 @@ class InstanceGuard:
             "token": self.token,
         }
         tmp = self.info_path.with_name(f"{self.info_path.name}.{os.getpid()}.tmp")
-        fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle)
-        os.replace(tmp, self.info_path)
+        try:
+            fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(payload, handle)
+            # Windows refuses to replace a file another process is reading
+            # (a second start racing a double click): retry briefly.
+            for attempt in range(6):
+                try:
+                    os.replace(tmp, self.info_path)
+                    break
+                except PermissionError:
+                    if attempt == 5:
+                        raise
+                    time.sleep(0.05)
+        finally:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
 
     def _serve(self) -> None:
         server = self._server
@@ -269,9 +286,19 @@ class InstanceGuard:
         self.lock.release()
 
 
-def _read_line(conn: socket.socket) -> bytes:
+def _read_line(conn: socket.socket, total_timeout: float = 2.0) -> bytes:
+    """One request/answer line with an overall deadline.
+
+    A per-recv timeout alone lets a client that trickles one byte at a time
+    hold the (serial) server for minutes; the deadline caps the whole line.
+    """
+    deadline = time.monotonic() + total_timeout
     data = b""
     while b"\n" not in data and len(data) < _MAX_MESSAGE_BYTES:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise socket.timeout("request line too slow")
+        conn.settimeout(remaining)
         chunk = conn.recv(_MAX_MESSAGE_BYTES - len(data))
         if not chunk:
             break
@@ -307,7 +334,7 @@ def request_activation(info: dict, timeout: float = 2.0) -> str:
         with socket.create_connection(("127.0.0.1", int(info["port"])), timeout=timeout) as conn:
             conn.settimeout(timeout)
             conn.sendall(message)
-            answer = _read_line(conn).decode("ascii", "replace").strip()
+            answer = _read_line(conn, timeout).decode("ascii", "replace").strip()
     except (OSError, ValueError, KeyError):
         return ""
     return answer if answer in (_ANSWER_OK, _ANSWER_CLOSING, _ANSWER_DENIED) else ""

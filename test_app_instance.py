@@ -184,6 +184,77 @@ class InstanceIpcTests(unittest.TestCase):
             self.assertLess(time.monotonic(), deadline)
             time.sleep(0.02)
 
+    def test_trickling_client_cannot_block_the_server(self):
+        """One byte per interval must hit the overall deadline, not hold the server."""
+        import socket
+        self.assertTrue(self.guard.lock.acquire())
+        self.guard.start_server()
+        info = fai.read_instance_info(self.guard.info_path)
+        slow = socket.create_connection(("127.0.0.1", info["port"]), timeout=5)
+        try:
+            started = time.monotonic()
+            # Keep trickling; the server must drop us after ~2 s overall.
+            closed = False
+            for _ in range(12):
+                try:
+                    slow.sendall(b"{")
+                except OSError:
+                    closed = True
+                    break
+                time.sleep(0.5)
+                slow.settimeout(0.01)
+                try:
+                    if slow.recv(16) == b"":
+                        closed = True
+                        break
+                except socket.timeout:
+                    pass
+                except OSError:
+                    closed = True
+                    break
+            self.assertTrue(closed, "server kept a trickling client open")
+            self.assertLess(time.monotonic() - started, 5)
+        finally:
+            slow.close()
+        self.assertEqual(fai.request_activation(info), "ok")
+
+    def test_read_line_has_an_overall_deadline(self):
+        class Trickle:
+            def __init__(self):
+                self.timeouts = []
+
+            def settimeout(self, value):
+                self.timeouts.append(value)
+
+            def recv(self, _size):
+                time.sleep(0.05)
+                return b"x"
+
+        conn = Trickle()
+        import socket
+        with self.assertRaises(socket.timeout):
+            fai._read_line(conn, total_timeout=0.2)
+        self.assertTrue(all(value <= 0.2 for value in conn.timeouts))
+
+    def test_info_replace_retries_on_sharing_violation(self):
+        self.assertTrue(self.guard.lock.acquire())
+        real_replace = os.replace
+        calls = []
+
+        def flaky(src, dst):
+            calls.append(1)
+            if len(calls) < 3:
+                raise PermissionError(32, "sharing violation")
+            return real_replace(src, dst)
+
+        from unittest import mock
+        with mock.patch.object(fai.os, "replace", flaky):
+            self.guard.start_server()
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(fai.read_instance_info(self.guard.info_path)["port"], self.guard.port)
+        leftovers = [p.name for p in Path(self.tmp.name).iterdir() if p.name.endswith(".tmp")]
+        self.assertEqual(leftovers, [])
+
     def test_info_file_validation(self):
         path = Path(self.tmp.name) / "info.json"
         good = {"protocol": "wol-instance-1", "pid": 12, "port": 4000, "token": "abc"}

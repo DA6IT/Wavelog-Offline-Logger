@@ -110,6 +110,9 @@ class BackupFeatureMixin:
             if storage_closed:
                 self.shutdown_started = True
                 self.closing = True
+                clear_taskbar = getattr(self, "_clear_taskbar_relaunch_properties", None)
+                if callable(clear_taskbar):
+                    clear_taskbar()
                 self.destroy()
             return
         try:
@@ -126,4 +129,7 @@ class BackupFeatureMixin:
         )
         self.shutdown_started = True
         self.closing = True
+        clear_taskbar = getattr(self, "_clear_taskbar_relaunch_properties", None)
+        if callable(clear_taskbar):
+            clear_taskbar()
         self.destroy()
