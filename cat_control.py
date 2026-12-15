@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from local_ports import local_tcp_port_answers
+
 # Hamlib folder of the running build: 32-bit Python -> windows-x86, else windows-x64.
 _WINDOWS_ARCH_DIR = "windows-x64" if sys.maxsize > 2**32 else "windows-x86"
 
@@ -669,6 +671,17 @@ class HamlibManager:
             self._process = None
             self._config = None
         self._terminate_process(previous)
+
+        # Our previous rigctld is gone now. Anything still answering on the
+        # local port belongs to another program (second logger, own rigctld,
+        # WaveLogGate/flrig bridge); without this check the readiness probe
+        # below would connect to it and report a foreign rigctld as ours.
+        if local_tcp_port_answers(config.port):
+            raise CatError(
+                f"Der lokale rigctld-Port {config.port} ist bereits belegt. Läuft noch ein anderer Logger "
+                "oder ein eigenes rigctld? Bitte das Programm beenden oder in den CAT-Einstellungen einen "
+                "anderen lokalen rigctld-Port wählen."
+            )
 
         executable = self.rigctld or find_rigctld()
         args = build_rigctld_args(config)

@@ -65,6 +65,9 @@ var externalLoggingSource []byte
 //go:embed qso_duplicates.py
 var qsoDuplicatesSource []byte
 
+//go:embed local_ports.py
+var localPortsSource []byte
+
 //go:embed sync_write_buffer.py
 var syncWriteBufferSource []byte
 
@@ -397,6 +400,9 @@ func writeAppFiles(appDir string) error {
 	if err := os.WriteFile(filepath.Join(appDir, "qso_duplicates.py"), qsoDuplicatesSource, 0644); err != nil {
 		return err
 	}
+	if err := os.WriteFile(filepath.Join(appDir, "local_ports.py"), localPortsSource, 0644); err != nil {
+		return err
+	}
 	if err := os.WriteFile(filepath.Join(appDir, "sync_write_buffer.py"), syncWriteBufferSource, 0644); err != nil {
 		return err
 	}
@@ -555,6 +561,7 @@ func appFilesComplete(appDir, hamlibDir string) bool {
 		filepath.Join(appDir, "update_check.py"),
 		filepath.Join(appDir, "external_logging.py"),
 		filepath.Join(appDir, "qso_duplicates.py"),
+		filepath.Join(appDir, "local_ports.py"),
 		filepath.Join(appDir, "sync_write_buffer.py"),
 		filepath.Join(appDir, "qso_tree_view.py"),
 		filepath.Join(appDir, "dx_cluster.py"),
@@ -615,6 +622,7 @@ func embeddedAppFilesMatch(appDir string) bool {
 		"update_check.py":     updateCheckSource,
 		"external_logging.py": externalLoggingSource,
 		"qso_duplicates.py":  qsoDuplicatesSource,
+		"local_ports.py":      localPortsSource,
 		"sync_write_buffer.py": syncWriteBufferSource,
 		"qso_tree_view.py":     qsoTreeViewSource,
 		"wavelog_gate.py":      wavelogGateSource,

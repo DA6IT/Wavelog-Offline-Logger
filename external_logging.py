@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, Iterable
 
+from local_ports import PortConflict, is_address_in_use
 from logger_core import adif_fields_to_qso, parse_adif
 from qso_duplicates import find_duplicate_qso as _find_duplicate_qso
 
@@ -373,10 +374,12 @@ class UdpLogReceiver:
                 sock.settimeout(0.25)
             except OSError as exc:
                 sock.close()
-                if getattr(exc, "winerror", None) == 10048 or exc.errno in (48, 98, 10048):
-                    raise ExternalLogError(
+                if is_address_in_use(exc):
+                    error = ExternalLogError(
                         f"UDP-Port {config.port} ist bereits belegt. Bitte einen anderen Port wählen."
-                    ) from exc
+                    )
+                    error.busy_ports = (PortConflict(config.port, "UDP", "UDP Logging", "udp"),)
+                    raise error from exc
                 raise ExternalLogError(
                     f"UDP-Listener auf {config.bind_host}:{config.port} konnte nicht gestartet werden: {exc}"
                 ) from exc

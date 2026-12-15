@@ -35,6 +35,7 @@ from pathlib import Path
 from tkinter import messagebox
 
 from app_common import write_startup_log
+from feature_port_conflicts import PortConflictNoticeFeatureMixin
 from notifications import (
     APP_DISPLAY_NAME,
     clear_window_relaunch_properties,
@@ -61,6 +62,9 @@ ALREADY_RUNNING_TEXT = (
 CLOSING_TEXT = "Der Logger wird gerade beendet. Bitte starte ihn danach erneut."
 
 _active_guard: "InstanceGuard | None" = None
+# Set when this process started without the lock (it could not be taken):
+# the startup port notice then also hints at a possible second logger.
+_unguarded_detail = ""
 
 
 class InstanceLock:
@@ -381,7 +385,7 @@ def claim_single_instance(
     ``wait_for_owner`` covers the few milliseconds between the owner taking the
     lock and publishing its port, and an owner that is just exiting.
     """
-    global _active_guard
+    global _active_guard, _unguarded_detail
     guard = InstanceGuard(data_dir)
     deadline = clock() + max(0.0, wait_for_owner)
     last_answer = ""
@@ -389,6 +393,7 @@ def claim_single_instance(
         try:
             acquired = guard.lock.acquire()
         except OSError as exc:
+            _unguarded_detail = repr(exc) or "lock unavailable"
             return InstanceClaim("unguarded", detail=repr(exc))
         if acquired:
             try:
@@ -414,6 +419,11 @@ def claim_single_instance(
 
 def active_instance_guard() -> InstanceGuard | None:
     return _active_guard
+
+
+def instance_guard_unavailable() -> str:
+    """Why this process runs without the single-instance lock ("" = guarded or not claimed)."""
+    return _unguarded_detail
 
 
 def already_running_exit_code(environ: dict | None = None) -> int:
@@ -445,10 +455,15 @@ def show_second_start_message(data_dir: Path, status: str) -> None:
                 pass
 
 
-class AppInstanceFeatureMixin:
-    """Tk side: answer activation requests and set the taskbar relaunch data."""
+class AppInstanceFeatureMixin(PortConflictNoticeFeatureMixin):
+    """Tk side: answer activation requests and set the taskbar relaunch data.
+
+    Also carries the startup notice for busy local ports (feature_port_conflicts),
+    the visible symptom when a second logger runs despite the guard.
+    """
 
     def _init_app_instance_feature(self) -> None:
+        self._init_port_conflict_feature()
         self._instance_guard = active_instance_guard()
         self._taskbar_relaunch_attempts = 0
         self._taskbar_relaunch_hwnd = 0

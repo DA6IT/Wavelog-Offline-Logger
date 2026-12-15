@@ -40,6 +40,7 @@ cat_control.py
 rotor_control.py
 dx_cluster.py
 external_logging.py
+local_ports.py
 callbook.py
 xota.py
 wsjtx_sync.py

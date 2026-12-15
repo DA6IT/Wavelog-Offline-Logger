@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from local_ports import local_tcp_port_answers
+
 # Hamlib folder of the running build: 32-bit Python -> windows-x86, else windows-x64.
 _WINDOWS_ARCH_DIR = "windows-x64" if sys.maxsize > 2**32 else "windows-x86"
 
@@ -306,6 +308,15 @@ class RotatorManager:
             self._process = None
             self._config = None
         self._terminate_process(previous)
+
+        # Same reason as for rigctld: a foreign program on the local port would
+        # otherwise pass the readiness probe below.
+        if local_tcp_port_answers(config.port):
+            raise RotorError(
+                f"Der lokale rotctld-Port {config.port} ist bereits belegt. Läuft noch ein anderer Logger "
+                "oder ein eigenes rotctld? Bitte das Programm beenden oder in den Rotor-Einstellungen einen "
+                "anderen lokalen Port wählen."
+            )
 
         executable = self.rotctld or find_rotctld()
         try:

@@ -592,3 +592,34 @@ def translate_text(value: object, language: str) -> str:
         if german in text:
             text = text.replace(german, english)
     return text
+
+
+# Busy local ports (v0.25): startup notice and CAT/rotor start errors.
+ENGLISH.update({
+    'Port {port} ({function}) ist bereits belegt.': 'Port {port} ({function}) is already in use.',
+    'Diese lokalen Ports sind bereits belegt: {items}.': 'These local ports are already in use: {items}.',
+    'Läuft schon ein anderer Logger oder ein Programm wie {programs} auf diesem Port?': 'Is another logger or a program such as {programs} already using this port?',
+    'Läuft schon ein anderer Logger oder ein Programm wie {programs} auf diesen Ports?': 'Is another logger or a program such as {programs} already using these ports?',
+    'Die Funktion ist deaktiviert, bis der Port frei ist oder in den Einstellungen ein anderer Port gewählt wird.': 'The function stays off until the port is free or another port is chosen in the settings.',
+    'Diese Funktionen sind deaktiviert, bis die Ports frei sind oder in den Einstellungen andere Ports gewählt werden.': 'These functions stay off until the ports are free or other ports are chosen in the settings.',
+    'Port ändern auf der Seite {pages}.': 'Change the port on the {pages} page.',
+    'Der Schutz gegen einen zweiten gleichzeitig laufenden Logger war beim Start nicht verfügbar. Bitte prüfen, ob der Logger zweimal geöffnet ist.': 'The protection against a second logger running at the same time was not available at startup. Please check whether the logger is open twice.',
+    'Alle Ports sind wieder frei · Funktionen gestartet': 'All ports are free again · functions started',
+    'Erneut versuchen': 'Try again',
+    'Ausblenden': 'Dismiss',
+    'Wavelog-Verbindung QSY': 'Wavelog connection QSY',
+    'Wavelog-Verbindung WebSocket': 'Wavelog connection WebSocket',
+})
+PHRASES = (
+    *PHRASES,
+    ("Der lokale rigctld-Port", "The local rigctld port"),
+    ("Der lokale rotctld-Port", "The local rotctld port"),
+    (" ist bereits belegt. Läuft noch ein anderer Logger oder ein eigenes rigctld? Bitte das Programm beenden "
+     "oder in den CAT-Einstellungen einen anderen lokalen rigctld-Port wählen.",
+     " is already in use. Is another logger or your own rigctld still running? Please close that program "
+     "or choose another local rigctld port in the CAT settings."),
+    (" ist bereits belegt. Läuft noch ein anderer Logger oder ein eigenes rotctld? Bitte das Programm beenden "
+     "oder in den Rotor-Einstellungen einen anderen lokalen Port wählen.",
+     " is already in use. Is another logger or your own rotctld still running? Please close that program "
+     "or choose another local port in the rotor settings."),
+)

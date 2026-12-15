@@ -38,6 +38,8 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Iterable
 
+from local_ports import PortConflict, is_address_in_use
+
 DEFAULT_QSY_PORT = 54321
 DEFAULT_WS_PORT = 54322
 DEFAULT_RADIO_NAME = "Offline Logger"
@@ -543,6 +545,7 @@ class WavelogGate:
         config.validate()
         self.stop()
         errors: list[str] = []
+        busy: list[PortConflict] = []
         with self._lock:
             self.config = config
             if config.qsy:
@@ -552,9 +555,14 @@ class WavelogGate:
                     self._spawn(server.serve_forever, "gate-qsy")
                     self.status["qsy"] = f"aktiv auf http://{LOOPBACK}:{config.qsy_port}"
                 except OSError as exc:
-                    self.status["qsy"] = f"Port {config.qsy_port} belegt"
-                    errors.append(f"QSY-Port {config.qsy_port} ist belegt ({exc.strerror or exc}). "
-                                  "Läuft noch WaveLogGate? Bitte beenden.")
+                    if is_address_in_use(exc):
+                        self.status["qsy"] = f"Port {config.qsy_port} belegt"
+                        errors.append(f"QSY-Port {config.qsy_port} ist belegt ({exc.strerror or exc}). "
+                                      "Läuft noch WaveLogGate? Bitte beenden.")
+                        busy.append(PortConflict(int(config.qsy_port), "TCP", "Wavelog-Verbindung QSY", "gate"))
+                    else:
+                        self.status["qsy"] = f"Port {config.qsy_port} nicht verfügbar"
+                        errors.append(f"QSY-Port {config.qsy_port} konnte nicht geöffnet werden: {exc.strerror or exc}")
             if config.websocket:
                 try:
                     server = _WsTCPServer((LOOPBACK, int(config.ws_port)), _WsHandler, self)
@@ -562,9 +570,16 @@ class WavelogGate:
                     self._spawn(server.serve_forever, "gate-ws")
                     self.status["websocket"] = f"aktiv auf ws://{LOOPBACK}:{config.ws_port}"
                 except OSError as exc:
-                    self.status["websocket"] = f"Port {config.ws_port} belegt"
-                    errors.append(f"WebSocket-Port {config.ws_port} ist belegt ({exc.strerror or exc}). "
-                                  "Läuft noch WaveLogGate? Bitte beenden.")
+                    if is_address_in_use(exc):
+                        self.status["websocket"] = f"Port {config.ws_port} belegt"
+                        errors.append(f"WebSocket-Port {config.ws_port} ist belegt ({exc.strerror or exc}). "
+                                      "Läuft noch WaveLogGate? Bitte beenden.")
+                        busy.append(PortConflict(int(config.ws_port), "TCP", "Wavelog-Verbindung WebSocket", "gate"))
+                    else:
+                        self.status["websocket"] = f"Port {config.ws_port} nicht verfügbar"
+                        errors.append(
+                            f"WebSocket-Port {config.ws_port} konnte nicht geöffnet werden: {exc.strerror or exc}"
+                        )
             if config.radio_push:
                 # Fresh stop event and queue per run: a previous push thread
                 # still waiting for an HTTP timeout can never read this run's queue.
@@ -577,7 +592,9 @@ class WavelogGate:
                 self.status["push_error"] = ""
         self._emit_status()
         if errors:
-            raise GateError("\n".join(errors))
+            error = GateError("\n".join(errors))
+            error.busy_ports = tuple(busy)
+            raise error
 
     def stop(self) -> None:
         with self._lock:

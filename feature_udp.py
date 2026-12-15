@@ -9,6 +9,7 @@ from app_common import write_startup_log
 from callbook import CALLBOOK_SOURCE_DISABLED, enrich_qso_from_callbook, lookup_candidate
 from cat_control import format_frequency_mhz
 from external_logging import ExternalLogError, UdpLogConfig, UdpLogReceiver, find_duplicate_qso
+from local_ports import busy_ports_of
 from logger_core import VERSION, band_from_mhz, qso_hash
 from ui_theme import theme
 
@@ -201,6 +202,7 @@ class UdpFeatureMixin:
             messagebox.showerror("UDP Logging", str(exc), parent=self)
 
     def start_udp_log(self, *, show_error: bool = True):
+        """Start the receiver; returns the start error (None on success)."""
         try:
             config = self._udp_log_config_from_ui()
             for key, value in config.settings().items():
@@ -220,7 +222,7 @@ class UdpFeatureMixin:
             write_startup_log("UDP Logging konnte nicht gestartet werden: " + repr(exc))
             if show_error:
                 messagebox.showerror("UDP Logging", str(exc), parent=self)
-            return
+            return exc
         self.udp_log_start_button.configure(state="disabled")
         self.udp_log_stop_button.configure(state="normal")
         self.udp_log_status_label.configure(
@@ -233,7 +235,11 @@ class UdpFeatureMixin:
             return
         if self.db.get_setting("udp_log_autostart", "0") != "1":
             return
-        self.start_udp_log(show_error=False)
+        error = self.start_udp_log(show_error=False)
+        if error is not None and hasattr(self, "_report_autostart_port_conflicts"):
+            # Autostart has no dialog of its own: a busy port goes into the
+            # one combined notice (startup or profile switch).
+            self._report_autostart_port_conflicts(busy_ports_of(error))
 
     def stop_udp_log(self):
         self._stop_udp_log_runtime()
