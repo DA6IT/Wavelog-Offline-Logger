@@ -585,3 +585,20 @@ def _notify_windows_balloon(title: str, message: str, window_id: int, icon_png: 
         for handle in (own_icon, own_large):
             if handle:
                 user32.DestroyIcon(handle)
+
+
+def notify(title: str, message: str, *, enabled: bool = True, window_id: int = 0) -> None:
+    """Best-effort desktop notification with any title/text (e.g. DX-Alarm).
+
+    Uses the same single worker and small drop-oldest queue as the QSO
+    notification, so a burst never starts several PowerShells in parallel.
+    Never raises: callers run on the Tk thread.
+    """
+    if not enabled:
+        return
+    try:
+        clean_title = _clean(title)[:120] or APP_DISPLAY_NAME
+        clean_message = _clean(message)[:250]
+        _enqueue((clean_title, clean_message, int(window_id or 0)))
+    except Exception:
+        pass

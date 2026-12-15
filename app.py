@@ -23,6 +23,7 @@ from feature_app_instance import (
 from feature_backup import BackupFeatureMixin
 from feature_cat import CatFeatureMixin
 from feature_contest import ContestFeatureMixin
+from feature_dxalarm import DxAlarmFeatureMixin
 from feature_dxcluster import DxClusterFeatureMixin
 from feature_dxpeditions import DxpeditionsFeatureMixin
 from feature_fastlog import FastLogFeatureMixin
@@ -66,6 +67,7 @@ class LoggerApp(
     WavelogGateFeatureMixin,
     DxClusterFeatureMixin,
     DxpeditionsFeatureMixin,
+    DxAlarmFeatureMixin,
     UdpFeatureMixin,
     BackupFeatureMixin,
     SettingsFeatureMixin,
@@ -130,6 +132,7 @@ class LoggerApp(
         self._init_udp_feature()
         self._init_dxcluster_feature()
         self._init_dxpeditions_feature()
+        self._init_dxalarm_feature()
         self._init_fastlog_feature()
         self._init_stats_feature()
         self._init_logbook_feature()

@@ -37,6 +37,7 @@ app.py
 ├── feature_stats.py
 ├── feature_cat.py
 ├── feature_rotor.py
+├── feature_dxalarm.py
 ├── feature_dxcluster.py
 ├── feature_dxpeditions.py
 ├── feature_udp.py
@@ -93,6 +94,7 @@ usage_stats.py
 | `feature_stats.py` | Statistiken |
 | `feature_cat.py` | CAT/Hamlib/FLRig/TUNE-UI |
 | `feature_rotor.py` | Rotor-UI, `rotctld`-Lifecycle, Live-Position und QSO-Peilungssteuerung |
+| `feature_dxalarm.py` | DX-Alarm: Systemhinweis bei neuem DXCC/Band/Mode aus Cluster-Spots und Live DXpeditionen |
 | `feature_dxcluster.py` | DX-Cluster und Spots |
 | `feature_dxpeditions.py` | Aktive DXpeditionen (DA6IT.de-Kalender, Spots, Gearbeitet-Status) |
 | `feature_udp.py` | UDP-/WSJT-X-Live-Logging |
