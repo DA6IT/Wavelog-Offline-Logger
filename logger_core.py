@@ -2805,6 +2805,43 @@ def _adif_status_key(fields: dict[str, str]) -> tuple[str, str, str, str]:
         str(fields.get("BAND") or "").upper(),
     )
 
+# ADIF 3.1.8 PROP_MODE enumeration; Wavelog 3.2.6 rejects any other value
+# (config adif_propmodes + input_validation_helper::valid_prop_mode).
+ADIF_PROP_MODES = frozenset({
+    "AS", "AUE", "AUR", "BS", "ECH", "EME", "ES", "F2", "FAI", "GWAVE", "INTERNET", "ION", "IRL",
+    "LOS", "MS", "RPT", "RS", "SAT", "TEP", "TR",
+})
+_WAVELOG_GRID_RE = {
+    2: re.compile(r"[A-R]{2}"), 4: re.compile(r"[A-R]{2}[0-9]{2}"),
+    6: re.compile(r"[A-R]{2}[0-9]{2}[A-X]{2}"), 8: re.compile(r"[A-R]{2}[0-9]{2}[A-X]{2}[0-9]{2}"),
+    10: re.compile(r"[A-R]{2}[0-9]{2}[A-X]{2}[0-9]{2}[A-X]{2}"),
+}
+_WAVELOG_SAT_MODE_RE = re.compile(r"[A-Z](?:/?[A-Z])?")
+
+
+def wavelog_single_grid_ok(value: Any) -> bool:
+    """One Maidenhead locator as Wavelog 3.2.6 ``valid_grid()`` accepts it for PATCH."""
+    grid = re.sub(r"\s+", "", str(value or "")).upper()
+    pattern = _WAVELOG_GRID_RE.get(len(grid))
+    return bool(pattern and pattern.fullmatch(grid))
+
+
+def wavelog_sat_mode_ok(value: Any) -> bool:
+    """SAT_MODE as Wavelog 3.2.6 ``valid_sat_mode()`` accepts it (``U/V``, ``VU``, ``B``)."""
+    return bool(_WAVELOG_SAT_MODE_RE.fullmatch(str(value or "").strip().upper()))
+
+
+def wavelog_prop_mode(value: Any) -> str:
+    """Upper-case PROP_MODE if it is an ADIF enumeration value, else ``""``.
+
+    Wavelog 3.2.6 rejects a QSO (create) or PATCH with any other value with
+    HTTP 400; the logger cannot edit PROP_MODE, so such a QSO could never be
+    uploaded.  The local value is kept, it is only not sent.
+    """
+    mode = str(value or "").strip().upper()
+    return mode if mode in ADIF_PROP_MODES else ""
+
+
 def local_to_wavelog(q: dict[str, Any], station_profile_id: int, *, include_operator: bool = False) -> dict[str, Any]:
     freq_hz = None
     if q.get("freq") not in (None, ""):
@@ -2835,13 +2872,16 @@ def local_to_wavelog(q: dict[str, Any], station_profile_id: int, *, include_oper
         "stx": int(q["stx"]) if str(q.get("stx") or "").strip().isdigit() else None,
         "srx_string": q.get("srx_string") or None,
         "stx_string": q.get("stx_string") or None,
-        "prop_mode": str(q.get("prop_mode") or "").strip().upper() or None,
+        "prop_mode": wavelog_prop_mode(q.get("prop_mode")) or None,
         # Wavelog derives the end date itself (next day when time_off < time_on).
         "time_off": str(q.get("time_off") or "").replace(":", "")[:6] or None,
     }
     extra = _clean_adif_extra(q.get("adif_extra"))
     for name in WAVELOG_EXTRA_FIELDS:
         value = str(extra.get(name) or "").strip()
+        if name == "SAT_MODE" and value and not wavelog_sat_mode_ok(value):
+            # Wavelog 3.2.6 rejects the whole QSO/PATCH for it; keep it local only.
+            continue
         if value:
             p[name.lower()] = value
     # OPERATOR is especially important for club/special callsigns. Wavelog
@@ -2881,6 +2921,21 @@ def local_patch_payload(q: dict[str, Any], station_profile_id: int,
     for key in PATCH_CLEARABLE_FIELDS:
         if key not in payload and key in q:
             payload[key] = ""
+    # Wavelog 3.2.6 rejects the whole PATCH (HTTP 400) for a gridsquare that
+    # is not one single locator (2-10 chars).  Such a value (typo, VUCC list)
+    # cannot be stored there anyway; leave it out so the rest of the edit
+    # still arrives.  The local value stays untouched.
+    grid = str(payload.get("gridsquare") or "").strip()
+    if grid and not wavelog_single_grid_ok(grid):
+        payload.pop("gridsquare", None)
+    # Sending station_profile_id moves the QSO.  Since Wavelog 3.2.6 a move
+    # also rewrites MY_GRIDSQUARE, MY_*_REF, MY_SIG, MY_CITY, STATION_CALLSIGN,
+    # DXCC/zones of the QSO with the location's CURRENT values, even when the
+    # id is unchanged.  Only send it for a real move to another location.
+    target = payload.pop("station_profile_id", None)
+    remote_station = remote_station_profile_id(remote) if remote is not None else None
+    if target is not None and remote_station is not None and remote_station != int(target):
+        payload["station_profile_id"] = int(target)
     if remote is not None and not str(q.get("time_off") or "").strip():
         rq = remote_to_local(remote, {})
         same_start = (
