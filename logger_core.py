@@ -3109,6 +3109,17 @@ def split_remote_hash(stored: str | None) -> tuple[bool, bool, str]:
     return False, False, text
 
 
+def wavelog_power_cleared(r: dict[str, Any]) -> bool:
+    """True when a Wavelog >= 3.2.6 JSON QSO says TX power is empty.
+
+    Older servers do not send the key at all; their silence means "unknown",
+    never "cleared".
+    """
+    return isinstance(r, dict) and "tx_pwr" in r and not str(
+        r.get("tx_pwr") if r.get("tx_pwr") is not None else ""
+    ).strip()
+
+
 def remote_hash(r: dict[str, Any]) -> str:
     body = _remote_hash_body(r)
     if not _is_wavelog_326_object(r):

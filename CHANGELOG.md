@@ -7,7 +7,8 @@
 ### Fixed
 
 - **Wavelog 3.2.6:** Nach dem Server-Update werden QSOs nicht mehr massenhaft als „in Wavelog geändert“ behandelt; offene lokale Änderungen werden normal übertragen statt zum Konflikt.
-- **Wavelog 3.2.6:** Eine Änderung in Wavelog löscht lokal keinen Operator, keine Contest-ID und keine Sendeleistung mehr; das QSO-Ende wird korrekt als QSO_DATE_OFF/TIME_OFF gespeichert.
+- **Wavelog 3.2.6:** Eine Änderung in Wavelog löscht lokal keinen Operator, keine Contest-ID und keine Sendeleistung mehr (außer einer Sendeleistung, die nach dem Update bewusst in Wavelog gelöscht wurde); das QSO-Ende wird korrekt als QSO_DATE_OFF/TIME_OFF gespeichert.
+- **Wavelog 3.2.6:** In Wavelog nachgetragene oder geänderte Sendeleistung (TX_PWR), Operator und Contest-ID werden übernommen, auch für QSOs, die unter 3.2.5 aus Wavelog geholt wurden. Eine in Wavelog geänderte Leistung wird nicht mehr von der nächsten lokalen Änderung überschrieben; eine in Wavelog gelöschte Leistung wird auch lokal gelöscht (ebenso bei „Wavelog-Version übernehmen“ im Konflikt).
 - **Stationsprofil beim Bearbeiten:** Lokale Änderungen schicken die Stationsprofil-ID nur noch bei einem echten Profilwechsel; Wavelog 3.2.6 hätte sonst eigene Locator- und POTA/SOTA/WWFF-Referenzen des QSOs mit den aktuellen Profilwerten überschrieben.
 - **Strengere Prüfung in Wavelog 3.2.6:** Ungültige Locator-, Ausbreitungs- (PROP_MODE) und Satellitenmodus-Werte (SAT_MODE) werden nicht an Wavelog gesendet, damit Upload und Änderungen nicht abgelehnt werden; lokal bleiben sie erhalten.
 

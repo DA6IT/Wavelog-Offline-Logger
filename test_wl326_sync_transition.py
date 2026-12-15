@@ -212,5 +212,16 @@ class UpgradeWindowTests(_Fixture):
         self.assertEqual(sorted(set(re.findall(r"<TX_PWR:\d+>[^<]*", before))), ["<TX_PWR:3>100"])
 
 
+class WavelogPowerClearedTests(TestCase):
+    def test_only_326_payloads_with_empty_power_count_as_cleared(self):
+        from logger_core import wavelog_power_cleared
+        self.assertTrue(wavelog_power_cleared({"id": 1, "tx_pwr": None}))
+        self.assertTrue(wavelog_power_cleared({"id": 1, "tx_pwr": " "}))
+        self.assertFalse(wavelog_power_cleared({"id": 1, "tx_pwr": 5}))
+        self.assertFalse(wavelog_power_cleared({"id": 1, "tx_pwr": "0.5"}))
+        self.assertFalse(wavelog_power_cleared({"id": 1}))  # Wavelog <= 3.2.5
+        self.assertFalse(wavelog_power_cleared(None))
+
+
 if __name__ == "__main__":
     main()

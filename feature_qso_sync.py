@@ -1745,14 +1745,19 @@ class QsoSyncFeatureMixin:
                 remote = client.patch_qso(wid, local_patch_payload(q, sid, client.get_qso(wid)))
                 self.db.set_status(lid, "synced", last_synced_hash=qso_hash(q), remote_hash=remote_hash(remote))
             else:
-                from logger_core import remote_to_local, remote_hash
+                from logger_core import remote_to_local, remote_hash, wavelog_power_cleared
                 remote = client.get_qso(wid)
                 stations = client.stations()
                 smap = {int(s["id"]): s for s in stations if s.get("id") is not None}
                 rq = remote_to_local(remote, smap.get(int(remote.get("station_id") or 0), {}))
                 rq["local_id"] = lid
                 current = self.store.find(lid)
-                stored = self.store.update(lid, merge_remote_into_local(current, rq))
+                merged = merge_remote_into_local(current, rq)
+                if wavelog_power_cleared(remote):
+                    # "Take Wavelog's version" is an explicit choice: a TX power
+                    # cleared in Wavelog (3.2.6+ sends the key) is cleared here too.
+                    merged["tx_pwr"] = ""
+                stored = self.store.update(lid, merged)
                 self.db.set_status(lid, "synced", last_synced_hash=qso_hash(stored), remote_hash=remote_hash(remote))
             self.refresh_qsos()
         except Exception as e:
