@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Iterable
 
-from local_ports import PortConflict, is_address_in_use
+from local_ports import PortConflict, tcp_port_conflict
 
 DEFAULT_QSY_PORT = 54321
 DEFAULT_WS_PORT = 54322
@@ -555,11 +555,17 @@ class WavelogGate:
                     self._spawn(server.serve_forever, "gate-qsy")
                     self.status["qsy"] = f"aktiv auf http://{LOOPBACK}:{config.qsy_port}"
                 except OSError as exc:
-                    if is_address_in_use(exc):
+                    conflict = tcp_port_conflict(exc, int(config.qsy_port), "Wavelog-Verbindung QSY", "gate", LOOPBACK)
+                    if conflict is not None and conflict.reason == "reserved":
+                        self.status["qsy"] = f"Port {config.qsy_port} nicht verfügbar (von Windows reserviert)"
+                        errors.append(f"QSY-Port {config.qsy_port} ist von Windows reserviert (z. B. Hyper-V/WSL). "
+                                      "Bitte einen anderen Port wählen.")
+                        busy.append(conflict)
+                    elif conflict is not None:
                         self.status["qsy"] = f"Port {config.qsy_port} belegt"
                         errors.append(f"QSY-Port {config.qsy_port} ist belegt ({exc.strerror or exc}). "
                                       "Läuft noch WaveLogGate? Bitte beenden.")
-                        busy.append(PortConflict(int(config.qsy_port), "TCP", "Wavelog-Verbindung QSY", "gate"))
+                        busy.append(conflict)
                     else:
                         self.status["qsy"] = f"Port {config.qsy_port} nicht verfügbar"
                         errors.append(f"QSY-Port {config.qsy_port} konnte nicht geöffnet werden: {exc.strerror or exc}")
@@ -570,11 +576,19 @@ class WavelogGate:
                     self._spawn(server.serve_forever, "gate-ws")
                     self.status["websocket"] = f"aktiv auf ws://{LOOPBACK}:{config.ws_port}"
                 except OSError as exc:
-                    if is_address_in_use(exc):
+                    conflict = tcp_port_conflict(
+                        exc, int(config.ws_port), "Wavelog-Verbindung WebSocket", "gate", LOOPBACK,
+                    )
+                    if conflict is not None and conflict.reason == "reserved":
+                        self.status["websocket"] = f"Port {config.ws_port} nicht verfügbar (von Windows reserviert)"
+                        errors.append(f"WebSocket-Port {config.ws_port} ist von Windows reserviert "
+                                      "(z. B. Hyper-V/WSL). Bitte einen anderen Port wählen.")
+                        busy.append(conflict)
+                    elif conflict is not None:
                         self.status["websocket"] = f"Port {config.ws_port} belegt"
                         errors.append(f"WebSocket-Port {config.ws_port} ist belegt ({exc.strerror or exc}). "
                                       "Läuft noch WaveLogGate? Bitte beenden.")
-                        busy.append(PortConflict(int(config.ws_port), "TCP", "Wavelog-Verbindung WebSocket", "gate"))
+                        busy.append(conflict)
                     else:
                         self.status["websocket"] = f"Port {config.ws_port} nicht verfügbar"
                         errors.append(
