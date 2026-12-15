@@ -9,12 +9,14 @@ from types import SimpleNamespace
 from unittest import mock
 
 import feature_dxpeditions
-from dx_cluster import DxSpot
+from dx_cluster import DxSpot, ft_window_mode, infer_spot_mode
 from feature_dxalarm import (
+    ALARM_BATCH_MS,
     ALARM_NEW_BAND,
     ALARM_NEW_DXCC,
     ALARM_NEW_MODE,
     ALARM_BANDS,
+    CLOCK_HINT_TEXT,
     AlarmCandidate,
     AlarmRateLimiter,
     DxAlarmConfig,
@@ -25,9 +27,11 @@ from feature_dxalarm import (
     alarm_text,
     build_alarm_index,
     classify_alarm,
+    cluster_alarm_mode,
     decide_alarm,
     mode_group,
     own_call_set,
+    rate_key,
 )
 from feature_dxpeditions import DxpeditionsFeatureMixin
 from logger_core import CountryDB
@@ -148,6 +152,49 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual(DxAlarmConfig.from_getter(lambda key, default: stored.get(key, default)), cfg)
         empty = DxAlarmConfig(bands=frozenset()).settings()
         self.assertEqual(DxAlarmConfig.from_getter(lambda key, default: empty.get(key, default)).bands, frozenset())
+
+    def test_unknown_or_guessed_mode_is_never_a_new_mode(self):
+        cfg = DxAlarmConfig(enabled=True, new_mode=True)
+        # Tanzania 20m is worked (FT8); an unknown mode must not count as "new mode".
+        for mode in ("", "?"):
+            self.assertIsNone(classify(cand(mode=mode, khz=14025), cfg), mode)
+        self.assertIsNone(classify(cand(mode="MFSK", khz=14090, mode_estimated=True), cfg))
+        self.assertEqual(classify(cand(mode="RTTY", khz=14085), cfg), ALARM_NEW_MODE)
+        # A guessed mode still passes the mode filter as "andere Digi" and can be a new DXCC.
+        digi_only = DxAlarmConfig(enabled=True, mode_groups=frozenset({"digi"}))
+        self.assertEqual(classify(cand("3X4U", "Guinea", mode="MFSK", khz=14090, mode_estimated=True), digi_only),
+                         ALARM_NEW_DXCC)
+
+    def test_cluster_mode_inside_ft_windows_matches_da6it_estimate(self):
+        # 14075.3 kHz without comment: the table keeps its band-plan estimate ...
+        self.assertEqual(infer_spot_mode("", 14_075_300), "MFSK")
+        # ... the alarm counts it as FT8 like da6it.de.
+        self.assertEqual(cluster_alarm_mode("MFSK", "", 14_075_300), ("FT8", False))
+        self.assertEqual(cluster_alarm_mode("LSB", "", 7_075_300), ("FT8", False))
+        self.assertEqual(cluster_alarm_mode("MFSK", "", 14_081_200), ("FT4", False))
+        self.assertEqual(cluster_alarm_mode("MFSK", "", 14_090_000), ("MFSK", True))
+        self.assertEqual(cluster_alarm_mode("RTTY", "RTTY 45 bd", 14_075_300), ("RTTY", False))  # comment wins
+        self.assertEqual(cluster_alarm_mode("CW", "", 14_025_000), ("CW", False))
+        self.assertEqual([ft_window_mode(hz) for hz in (14_073_500, 14_076_900, 14_077_100, 3_574_000, 3_576_000, 0)],
+                         ["FT8", "FT8", "", "FT8", "FT4", ""])
+        # "andere Digi" off: the FT8 cluster spot still alarms (group FT8/FT4).
+        no_digi = DxAlarmConfig(enabled=True, mode_groups=frozenset({"cw", "ssb", "ft"}))
+        mode, estimated = cluster_alarm_mode("MFSK", "", 14_075_300)
+        cluster_spot = cand("3X4U", "Guinea", mode=mode, khz=14075.3, mode_estimated=estimated)
+        self.assertEqual(classify(cluster_spot, no_digi), ALARM_NEW_DXCC)
+        # Worked FT8 on 20m: no false "neuer Mode MFSK".
+        cfg = DxAlarmConfig(enabled=True, new_mode=True)
+        self.assertIsNone(classify(cand(mode=mode, khz=14075.3, mode_estimated=estimated), cfg))
+
+    def test_rate_limit_key_is_call_band_and_mode_group(self):
+        limiter = AlarmRateLimiter()
+        mode, _estimated = cluster_alarm_mode("MFSK", "", 14_075_300)
+        cluster_spot = cand("3X4U", "Guinea", mode=mode, khz=14075.3)
+        dxped_spot = cand("3X4U", "Guinea", mode="FT8", khz=14074, source=SOURCE_DXPED)
+        self.assertEqual(rate_key(cluster_spot), ("3X4U", "20m", "ft"))
+        self.assertEqual(decide_alarm(dxped_spot, ON, INDEX, limiter, now=NOW), ALARM_NEW_DXCC)
+        self.assertIsNone(decide_alarm(cluster_spot, ON, INDEX, limiter, now=NOW + 60))  # no duplicate alarm
+        self.assertEqual(decide_alarm(cand("3X4U", "Guinea", mode="CW"), ON, INDEX, limiter, now=NOW), ALARM_NEW_DXCC)
 
     def test_notification_text(self):
         title, line = alarm_text(ALARM_NEW_DXCC, cand())
@@ -272,10 +319,17 @@ class FakeApp(DxAlarmFeatureMixin, DxpeditionsFeatureMixin):
         pass
 
     def run_after_zero(self):
-        pending = [job for job in self.jobs if job[0] == 0]
-        self.jobs = [job for job in self.jobs if job[0] != 0]
+        self.run_jobs(0)
+
+    def run_jobs(self, delay_ms):
+        pending = [job for job in self.jobs if job[0] == delay_ms]
+        self.jobs = [job for job in self.jobs if job[0] != delay_ms]
         for _ms, callback in pending:
             callback()
+
+    def flush_alarms(self):
+        """The 1.5 s batch timer fires."""
+        self.run_jobs(ALARM_BATCH_MS)
 
     # minimal tk-variable shim for the settings loader
     def _dx_alarm_vars(self):
@@ -342,6 +396,7 @@ class FeatureWiringTests(unittest.TestCase):
             app._dx_alarm_tick()  # page not visible, alarm on -> background download
             app.run_after_zero()
         self.assertEqual(len(calls), 2)  # calendar + spots, nothing else
+        app.flush_alarms()
         lines = sorted((c.args[0], c.args[1]) for c in self.notify.call_args_list)
         self.assertEqual(lines, [
             ("DX-Alarm: neues Band", "5H1LM · 20m FT8 · 14.074 MHz · Tanzania · DXpedition"),
@@ -412,6 +467,77 @@ class FeatureWiringTests(unittest.TestCase):
         self.assertIsNone(app.dx_alarm_job)
         self.assertEqual(app.db.values["dx_alarm_enabled"], "0")
 
+    def load_dxpedition_data(self, app):
+        """DXpedition data as the visible page would have downloaded it."""
+        app.dxped_calendar = feature_dxpeditions.parse_calendar(CALENDAR)
+        app.dxped_spots_payload = spots_payload(time.time())
+        app.dxped_spots_skew = 0.0
+
+    def test_switching_on_checks_existing_dxpedition_data_at_once(self):
+        fetch = mock.Mock(side_effect=AssertionError("no download needed"))
+        for setting in ("enabled", "source_dxped"):
+            self.notify.reset_mock()
+            if setting == "enabled":
+                app = self.make_app(enabled=False)
+            else:
+                app = self.make_app(dx_alarm_source_dxped="0")
+            app._dx_alarm_worked_ready(build_alarm_index({("Tanzania", "40m", "CW")}))
+            self.load_dxpedition_data(app)
+            with mock.patch.object(feature_dxpeditions, "fetch_json", fetch):
+                if setting == "enabled":
+                    app.dx_alarm_enabled_var.set(True)
+                else:
+                    app.dx_alarm_flag_vars["source_dxped"].set(True)
+                app._dx_alarm_changed()
+                app.flush_alarms()  # no tick / 5-minute download in between
+            titles = sorted(c.args[0] for c in self.notify.call_args_list)
+            self.assertEqual(titles, ["DX-Alarm: neues Band", "DX-Alarm: neues DXCC"], setting)
+        fetch.assert_not_called()
+
+    def test_burst_is_batched_two_alarms_plus_summary(self):
+        app = self.make_app()
+        hits = [(ALARM_NEW_MODE, cand(f"5H{n}AA", mode="RTTY", khz=14085)) for n in range(3)]
+        hits.append((ALARM_NEW_BAND, cand("5H1LM", band="17m", khz=18080)))
+        hits.append((ALARM_NEW_DXCC, cand("3X4U", "Guinea")))  # arrives last, shown first
+        for hit in hits:
+            app._dx_alarm_queue([hit])
+        self.notify.assert_not_called()  # collected for 1.5 s
+        self.assertEqual([ms for ms, _cb in app.jobs].count(ALARM_BATCH_MS), 1)  # one flush timer
+        app.flush_alarms()
+        lines = [(c.args[0], c.args[1]) for c in self.notify.call_args_list]
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(lines[0][0], "DX-Alarm: neues DXCC")
+        self.assertEqual(lines[1][0], "DX-Alarm: neues Band")
+        self.assertEqual(lines[2], ("DX-Alarm: 3 weitere", "5H0AA 20m, 5H1AA 20m, 5H2AA 20m"))
+        self.assertEqual(app.dx_alarm_count, 5)
+        # Three hits: still two alarms + "1 weitere".
+        self.notify.reset_mock()
+        app._dx_alarm_queue(hits[:3])
+        app.flush_alarms()
+        self.assertEqual([c.args[0] for c in self.notify.call_args_list][-1], "DX-Alarm: 1 weitere")
+        self.assertEqual(self.notify.call_count, 3)
+
+    def test_alarm_off_drops_waiting_batch(self):
+        app = self.make_app()
+        app._dx_alarm_queue([(ALARM_NEW_DXCC, cand("3X4U", "Guinea"))])
+        app.dx_alarm_enabled_var.set(False)
+        app._dx_alarm_changed()
+        app.flush_alarms()
+        self.notify.assert_not_called()
+
+    def test_profile_switch_keeps_the_rate_limiter(self):
+        app = self.make_app()
+        app._dx_alarm_worked_ready(build_alarm_index({("Tanzania", "40m", "CW")}))
+        self.load_dxpedition_data(app)
+        app._dx_alarm_check_dxpeditions()
+        app.flush_alarms()
+        self.assertEqual(self.notify.call_count, 2)
+        self.notify.reset_mock()
+        app._load_dx_alarm_settings_to_ui()  # profile switch
+        app._dx_alarm_worked_ready(build_alarm_index({("Tanzania", "40m", "CW")}))  # checks the DXpeditions again
+        app.flush_alarms()
+        self.notify.assert_not_called()
+
     def test_profile_reload_waits_for_new_worked_cache(self):
         app = self.make_app()
         app._dx_alarm_worked_ready(build_alarm_index(set()))
@@ -463,12 +589,111 @@ class ClusterHookTests(unittest.TestCase):
         app._accept_dx_cluster_spot(app.dx_cluster_generation, self.spot("3X4U", comment="again", spotter="OK2LI"))
         app._accept_dx_cluster_spot(app.dx_cluster_generation, self.spot("5H1LM", khz=18080.0))
         app._accept_dx_cluster_spot(app.dx_cluster_generation, self.spot("5H1LM", khz=14074.0, mode="FT8"))
+        app.flush_alarms()
         lines = [(c.args[0], c.args[1]) for c in self.notify.call_args_list]
         self.assertEqual(lines, [
             ("DX-Alarm: neues DXCC", "3X4U · 20m CW · 14.025 MHz · Guinea"),
             ("DX-Alarm: neues Band", "5H1LM · 17m CW · 18.080 MHz · Tanzania"),
         ])
         self.assertEqual(len(app.dx_cluster_spots), 7)  # every spot still reaches the list
+
+    def apply_index(self, app, worked):
+        app._apply_dx_cluster_worked_cache({
+            "calls": set(), "countries": set(worked), "worked_counts": {}, "call_totals": {},
+            "worked_history": None, "alarm_index": build_alarm_index(worked),
+        })
+
+    def accept(self, app, *args, **kwargs):
+        app._accept_dx_cluster_spot(app.dx_cluster_generation, self.spot(*args, **kwargs))
+
+    def test_cluster_hits_are_batched_by_priority(self):
+        app = self.make_app()
+        self.apply_index(app, {("Tanzania", "20m", "FT8")})
+        app.dx_alarm_config = DxAlarmConfig(enabled=True, new_mode=True)
+        self.accept(app, "5H1LM", khz=14025.0, mode="CW", comment="CW 20 dB")  # new mode
+        self.accept(app, "5H1LM", khz=18080.0, comment="b")  # new band
+        self.accept(app, "3X4U", khz=14026.0, comment="c")  # new DXCC
+        self.notify.assert_not_called()
+        app.flush_alarms()
+        self.assertEqual([c.args[0] for c in self.notify.call_args_list],
+                         ["DX-Alarm: neues DXCC", "DX-Alarm: neues Band", "DX-Alarm: 1 weitere"])
+
+    def test_reconnect_backlog_is_ignored(self):
+        app = self.make_app()
+        self.apply_index(app, {("Tanzania", "20m", "FT8")})
+        app._dx_alarm_cluster_connected()
+        self.accept(app, "3X4U", minutes_ago=3, comment="backlog")  # < 10 min, but before the login
+        app.flush_alarms()
+        self.notify.assert_not_called()
+        self.accept(app, "3X4U", minutes_ago=0, comment="live")
+        app.flush_alarms()
+        self.assertEqual(self.notify.call_count, 1)
+
+    def test_cluster_ft8_spot_without_comment_counts_as_ft8(self):
+        app = self.make_app()
+        self.apply_index(app, {("Tanzania", "20m", "FT8")})
+        app.dx_alarm_config = DxAlarmConfig(enabled=True, new_mode=True,
+                                            mode_groups=frozenset({"cw", "ssb", "ft"}))  # "andere Digi" off
+        self.accept(app, "5H1LM", khz=14075.3, mode=infer_spot_mode("", 14_075_300))  # worked FT8: nothing
+        self.accept(app, "3X4U", khz=14075.3, mode=infer_spot_mode("", 14_075_300))
+        app.flush_alarms()
+        self.assertEqual([(c.args[0], c.args[1]) for c in self.notify.call_args_list],
+                         [("DX-Alarm: neues DXCC", "3X4U · 20m FT8 · 14.075 MHz · Guinea")])
+        self.assertEqual(app.dx_cluster_spots[0][1].mode, "MFSK")  # the table keeps its estimate
+
+    def test_just_logged_qso_counts_as_worked_until_next_index(self):
+        from feature_logbook import LogbookFeatureMixin
+
+        app = self.make_app()
+        app.ui_preferences = SimpleNamespace(qso_notifications=False)
+        self.apply_index(app, {("Tanzania", "20m", "FT8")})
+        with mock.patch("feature_logbook.notify_qso_logged"):
+            LogbookFeatureMixin._notify_qso_saved(app, {"call": "3X4U", "band": "20M", "mode": "CW"})
+            LogbookFeatureMixin._notify_qso_saved(app, {"call": "5H1LM", "band": "", "freq": "18.080", "mode": "CW"})
+        self.accept(app, "3X4U", comment="just worked")
+        self.accept(app, "5H1LM", khz=18080.0, comment="just worked")
+        app.flush_alarms()
+        self.notify.assert_not_called()
+        self.accept(app, "3X4U", khz=18081.0, comment="other band")
+        app.flush_alarms()
+        self.assertEqual([c.args[0] for c in self.notify.call_args_list], ["DX-Alarm: neues Band"])
+        # An index built before the save does not contain the QSO: still pending.
+        self.apply_index(app, {("Tanzania", "20m", "FT8")})
+        self.assertEqual(len(app.dx_alarm_pending_worked), 2)
+        # The index with the new QSOs replaces the pending entries.
+        self.apply_index(app, {("Tanzania", "20m", "FT8"), ("Guinea", "20m", "CW"), ("Tanzania", "17m", "CW")})
+        self.assertEqual(app.dx_alarm_pending_worked, {})
+
+    def test_wrong_pc_clock_gives_a_quiet_status_hint(self):
+        app = self.make_app()
+        self.apply_index(app, {("Tanzania", "20m", "FT8")})
+        with mock.patch("feature_dxalarm.write_startup_log"), no_error_ui():
+            # Login backlog (inside the grace period) never counts.
+            app._dx_alarm_cluster_connected()
+            for number in range(6):
+                self.accept(app, f"3X{number}AA", minutes_ago=20, comment="backlog")
+            self.assertFalse(app.dx_alarm_clock_hint)
+            app.dx_alarm_cluster_connected_ts -= 120  # two minutes after the login
+            # Old spots with different ages (a late backlog) do not count either.
+            for number, minutes in enumerate((15, 40, 25, 90, 12, 33)):
+                self.accept(app, f"3X{number}BB", minutes_ago=minutes, comment="old")
+            self.assertFalse(app.dx_alarm_clock_hint)
+            # Live spots that all look 20 minutes old: the PC clock is ahead.
+            for number in range(5):
+                self.accept(app, f"3X{number}CC", minutes_ago=20, comment="live")
+            self.assertTrue(app.dx_alarm_clock_hint)
+            text, _color = app._dx_alarm_status_text()
+            self.assertIn(CLOCK_HINT_TEXT, text)
+            # Day rollback (PC clock behind): ages of ~1 day, also consistent.
+            app.dx_alarm_clock_hint, app.dx_alarm_clock_drops = False, []
+            for number in range(5):
+                self.accept(app, f"3X{number}DD", minutes_ago=24 * 60 - 12, comment="live")
+            self.assertTrue(app.dx_alarm_clock_hint)
+            # A fresh spot clears the hint.
+            self.accept(app, "3X4U", minutes_ago=0, comment="fresh")
+            self.assertFalse(app.dx_alarm_clock_hint)
+            self.assertNotIn(CLOCK_HINT_TEXT, app._dx_alarm_status_text()[0])
+        self.assertEqual(len(app.dx_cluster_spots), 23)  # every spot still reaches the list
 
     def test_alarm_exception_never_breaks_the_spot_list(self):
         app = self.make_app()

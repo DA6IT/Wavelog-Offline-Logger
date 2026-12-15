@@ -499,6 +499,8 @@ class DxClusterFeatureMixin:
         if generation != self.dx_cluster_generation or self.closing:
             return
         active = "aktiv" in message.lower()
+        if active and hasattr(self, "_dx_alarm_cluster_connected"):
+            self._dx_alarm_cluster_connected()  # DX-Alarm: spots from before the login are backlog
         if active:
             self._update_dx_cluster_live_status()
         else:

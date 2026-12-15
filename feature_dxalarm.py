@@ -32,15 +32,16 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Callable, Iterable
+from typing import Callable, Collection, Iterable
 
 import tkinter as tk
 from tkinter import ttk
 
 import notifications
 from app_common import write_startup_log
-from dx_cluster import normalize_worked_mode
+from dx_cluster import comment_spot_mode, ft_window_mode, normalize_worked_mode
 from feature_dxpeditions import active_slots
+from logger_core import band_from_mhz
 from ui_theme import theme
 
 
@@ -85,9 +86,22 @@ RATE_LIMIT_SECONDS = 30 * 60
 RATE_LIMIT_MAX_KEYS = 1000
 DXPED_BACKGROUND_SECONDS = 5 * 60
 ALARM_TICK_MS = 30_000
-# The notification queue keeps 3 items; a burst (first DXpedition download)
-# shows the most important alarms and one summary for the rest.
-MAX_NOTIFICATIONS_PER_BATCH = 3
+# The notification queue keeps 3 items (shared with the QSO notification); a
+# burst (cluster backlog, first DXpedition download) shows at most the two most
+# important alarms and one summary for the rest.  Hits of both sources are
+# collected for ALARM_BATCH_MS and leave in one batch.
+MAX_INDIVIDUAL_PER_BATCH = 2
+ALARM_BATCH_MS = 1500
+# A (re)connect may replay older spots: ignore spots from before the login.
+CLUSTER_CONNECT_SLACK_SECONDS = 60
+# Just-logged QSOs count as worked until the next worked index contains them.
+PENDING_WORKED_MAX_SECONDS = 15 * 60
+# Several consecutive cluster spots dropped for age with (nearly) the same age
+# point to a wrong PC clock (spot times are cluster UTC, age uses the PC clock).
+CLOCK_HINT_MIN_DROPS = 5
+CLOCK_HINT_MAX_SPREAD_SECONDS = 120
+CLOCK_HINT_CONNECT_GRACE_SECONDS = 60
+CLOCK_HINT_TEXT = "PC-Uhr weicht ab? Cluster-Spots werden ignoriert"
 
 SETTING_PREFIX = "dx_alarm_"
 _MISSING = "\u0000missing"  # get_setting default: tells "never saved" from "saved empty"
@@ -160,6 +174,9 @@ class AlarmCandidate:
     spotted_ts: float  # epoch seconds
     source: str = SOURCE_CLUSTER
     dxpedition: bool = False
+    # Mode only guessed from a generic digital band-plan segment ("MFSK"):
+    # good enough for the mode filter, never a "new mode" on its own.
+    mode_estimated: bool = False
 
 
 @dataclass
@@ -209,6 +226,52 @@ def mode_group(mode: str) -> str:
     return "digi"
 
 
+def cluster_alarm_mode(mode: str, comment: str, frequency_hz: int) -> tuple[str, bool]:
+    """Mode of a cluster spot for the alarm: ``(mode, estimated)``.
+
+    A mode named in the comment wins.  Without one, the standard FT8/FT4
+    windows decide (14075.3 kHz = FT8, as da6it.de estimates it), so both
+    sources agree on band + mode.  A remaining band-plan "MFSK" guess is only
+    "some digital mode" and is marked as estimated.
+    """
+    value = (mode or "").strip().upper()
+    if comment_spot_mode(comment, frequency_hz):
+        return value, False
+    window = ft_window_mode(frequency_hz)
+    if window:
+        return window, False
+    return value, value == "MFSK"
+
+
+def worked_key(qso: dict, lookup: Callable[[str], object] | None = None) -> tuple[str, str, str] | None:
+    """(entity, band, alarm mode) of a saved QSO – same rules as the worked index."""
+    call = str(qso.get("call") or "").strip().upper()
+    entity = ""
+    if call and lookup is not None:
+        try:
+            info = lookup(call)
+        except Exception:
+            info = None
+        entity = getattr(info, "country", "") or "" if info else ""
+    if not entity:
+        entity = str(qso.get("country") or "").strip()
+    if not entity:
+        return None
+    band = str(qso.get("band") or "").strip().lower()
+    frequency_hz = 0
+    if not band:
+        try:
+            frequency_hz = int(round(float(str(qso.get("freq") or "0").replace(",", ".")) * 1_000_000))
+        except (TypeError, ValueError):
+            frequency_hz = 0
+        if frequency_hz:
+            band = band_from_mhz(frequency_hz / 1_000_000) or ""
+    mode = normalize_worked_mode(str(qso.get("mode") or ""), frequency_hz, band) if band else ""
+    if mode in {"USB", "LSB"}:
+        mode = "SSB"
+    return entity, band, mode
+
+
 def build_alarm_index(
     worked_countries: Iterable[tuple[str, str, str]],
     entities: Iterable[str] = (),
@@ -254,11 +317,12 @@ def own_call_set(*calls: str) -> frozenset:
 
 
 def rate_key(candidate: AlarmCandidate) -> tuple[str, str, str]:
-    band = (candidate.band or "").strip().lower()
+    """(call, band, mode group): FT8 from da6it.de and an FT8/digital cluster
+    spot of the same call and band are one alarm, not two."""
     return (
         (candidate.call or "").strip().upper(),
-        band,
-        alarm_mode(candidate.mode, candidate.frequency_hz, band) or "?",
+        (candidate.band or "").strip().lower(),
+        mode_group(candidate.mode) or "?",
     )
 
 
@@ -269,8 +333,13 @@ def classify_alarm(
     *,
     now: float,
     own_calls: frozenset = frozenset(),
+    pending: Collection = (),
 ) -> str | None:
-    """Alarm kind for one spot, or ``None`` (pure; no rate limit)."""
+    """Alarm kind for one spot, or ``None`` (pure; no rate limit).
+
+    ``pending`` holds (entity, band, mode) of QSOs saved after the index was
+    built; they count as worked until the next index contains them.
+    """
     if not config.enabled or not config.source_enabled(candidate.source) or index is None:
         return None
     call = (candidate.call or "").strip().upper()
@@ -292,12 +361,14 @@ def classify_alarm(
     entity = (candidate.entity or "").strip()
     if not entity or entity == "—":
         return None
-    if entity not in index.entities:
+    if entity not in index.entities and not any(item[0] == entity for item in pending):
         return ALARM_NEW_DXCC if config.new_dxcc else None
-    if (entity, band) not in index.entity_bands:
+    if (entity, band) not in index.entity_bands and not any(item[:2] == (entity, band) for item in pending):
         return ALARM_NEW_BAND if config.new_band else None
     mode = alarm_mode(candidate.mode, candidate.frequency_hz, band)
-    if mode and (entity, band, mode) not in index.entity_band_modes:
+    if candidate.mode_estimated or not mode:
+        return None  # an unknown or guessed mode is never "new"
+    if (entity, band, mode) not in index.entity_band_modes and (entity, band, mode) not in pending:
         return ALARM_NEW_MODE if config.new_mode else None
     return None
 
@@ -310,9 +381,10 @@ def decide_alarm(
     *,
     now: float,
     own_calls: frozenset = frozenset(),
+    pending: Collection = (),
 ) -> str | None:
     """:func:`classify_alarm` plus the 30-minute rate limit (records a hit)."""
-    kind = classify_alarm(candidate, config, index, now=now, own_calls=own_calls)
+    kind = classify_alarm(candidate, config, index, now=now, own_calls=own_calls, pending=pending)
     if kind is None:
         return None
     key = rate_key(candidate)
@@ -374,6 +446,12 @@ class DxAlarmFeatureMixin:
         self.dx_alarm_status_labels: list[tk.Label] = []
         self.dx_alarm_loading = False
         self.dx_alarm_own_calls_cache: frozenset = frozenset()
+        self.dx_alarm_batch: list[tuple[str, AlarmCandidate]] = []  # hits waiting for the batch flush
+        self.dx_alarm_flush_job = None
+        self.dx_alarm_pending_worked: dict[tuple[str, str, str], float] = {}  # just logged -> saved at
+        self.dx_alarm_cluster_connected_ts = 0.0  # login of the current cluster connection (PC clock)
+        self.dx_alarm_clock_drops: list[float] = []  # ages of consecutive age-dropped cluster spots
+        self.dx_alarm_clock_hint = False
 
     # -- settings ----------------------------------------------------------------
     def _dx_alarm_settings_ready(self) -> bool:
@@ -401,9 +479,12 @@ class DxAlarmFeatureMixin:
         else:
             self.dx_alarm_config = DxAlarmConfig()
         # The worked sets belong to the previous profile until the next
-        # logbook refresh delivers the new ones: no alarms until then.
+        # logbook refresh delivers the new ones: no alarms until then.  The
+        # rate limiter stays: a profile switch must not repeat the alarms of
+        # the last 30 minutes (same call, band and mode).
         self.dx_alarm_index = None
-        self.dx_alarm_limiter = AlarmRateLimiter()
+        self.dx_alarm_pending_worked.clear()
+        self._dx_alarm_drop_batch()
         self.dx_alarm_last = None
         self.dx_alarm_count = 0
         self._dx_alarm_vars()
@@ -448,8 +529,14 @@ class DxAlarmFeatureMixin:
                     break
         if config.enabled != old.enabled or config.source_dxped != old.source_dxped:
             self._dx_alarm_schedule(immediate=True)
-            if hasattr(self, "status_var"):
+            if not config.enabled:
+                self._dx_alarm_drop_batch()
+            if config.enabled != old.enabled and hasattr(self, "status_var"):
                 self.status_var.set(self._tr("DX-Alarm eingeschaltet" if config.enabled else "DX-Alarm ausgeschaltet"))
+            if config.enabled:
+                # Already downloaded DXpedition data counts at once, not only
+                # after the next background download (up to 5 minutes).
+                self._dx_alarm_check_dxpeditions()
         elif config.enabled:
             # New triggers/filters apply to the current DXpedition data too.
             self._dx_alarm_check_dxpeditions()
@@ -581,6 +668,9 @@ class DxAlarmFeatureMixin:
             cluster = getattr(self, "dx_cluster", None)
             connected = bool(getattr(cluster, "connected", False))
             parts.append(self._tr("DX Cluster verbunden" if connected else "DX Cluster getrennt"))
+            if self.dx_alarm_clock_hint:
+                parts.append(self._tr(CLOCK_HINT_TEXT))
+                color = theme.WARN
         if not config.new_dxcc and not config.new_band and not config.new_mode:
             parts.append(self._tr("kein Auslöser gewählt"))
             color = theme.WARN
@@ -615,10 +705,39 @@ class DxAlarmFeatureMixin:
         """Called on the Tk thread with the index from the refresh worker."""
         first = self.dx_alarm_index is None
         self.dx_alarm_index = index
+        self._dx_alarm_prune_pending(index)
         if first and index is not None and self.dx_alarm_config.enabled:
             # DXpedition data that arrived while the logbook was loading.
             self._dx_alarm_check_dxpeditions()
         self._dx_alarm_update_status()
+
+    def _dx_alarm_qso_saved(self, qso: dict) -> None:
+        """Hook of every save path (``_notify_qso_saved``): until the next worked
+        index arrives, the just-logged entity/band/mode counts as worked."""
+        try:
+            country_db = getattr(self, "country_db", None)
+            key = worked_key(qso, getattr(country_db, "lookup", None))
+            if key is None:
+                return
+            now = time.time()
+            self._dx_alarm_prune_pending(None, now)
+            self.dx_alarm_pending_worked[key] = now
+        except Exception as exc:  # the saved QSO must never suffer from the alarm
+            self._dx_alarm_log("DX-Alarm: gespeichertes QSO nicht vorgemerkt: " + repr(exc))
+
+    def _dx_alarm_prune_pending(self, index: DxAlarmIndex | None, now: float | None = None) -> None:
+        """Forget just-logged entries the index now contains, and stale ones."""
+        pending = self.dx_alarm_pending_worked
+        if not pending:
+            return
+        now = time.time() if now is None else now
+        for key, saved in list(pending.items()):
+            entity, band, mode = key
+            covered = index is not None and entity in index.entities and (
+                not band or (entity, band) in index.entity_bands
+            ) and (not band or not mode or (entity, band, mode) in index.entity_band_modes)
+            if covered or now - saved > PENDING_WORKED_MAX_SECONDS or saved - now > PENDING_WORKED_MAX_SECONDS:
+                del pending[key]
 
     # -- background schedule -----------------------------------------------------
     def _dx_alarm_schedule(self, *, immediate: bool = False) -> None:
@@ -694,6 +813,34 @@ class DxAlarmFeatureMixin:
             self._dx_alarm_dxped_calls_source = calendar
         return self._dx_alarm_dxped_calls
 
+    def _dx_alarm_cluster_connected(self) -> None:
+        """Hook: the DX Cluster login just happened (Tk thread)."""
+        self.dx_alarm_cluster_connected_ts = time.time()
+        self.dx_alarm_clock_drops = []
+
+    def _dx_alarm_cluster_age_ok(self, age: float, now: float) -> bool:
+        """Age check of a cluster spot plus the wrong-PC-clock detection."""
+        if -FUTURE_TOLERANCE_SECONDS <= age <= CLUSTER_MAX_AGE_SECONDS:
+            if self.dx_alarm_clock_drops or self.dx_alarm_clock_hint:
+                self.dx_alarm_clock_drops = []
+                if self.dx_alarm_clock_hint:
+                    self.dx_alarm_clock_hint = False
+                    self._dx_alarm_update_status()
+            return True
+        connected = self.dx_alarm_cluster_connected_ts
+        if connected and 0 <= now - connected < CLOCK_HINT_CONNECT_GRACE_SECONDS:
+            return False  # login backlog: old spots are expected here
+        drops = (self.dx_alarm_clock_drops + [age])[-CLOCK_HINT_MIN_DROPS:]
+        self.dx_alarm_clock_drops = drops
+        if (not self.dx_alarm_clock_hint and len(drops) >= CLOCK_HINT_MIN_DROPS
+                and max(drops) - min(drops) <= CLOCK_HINT_MAX_SPREAD_SECONDS):
+            # Live spots all arrive "N minutes old" (or a day old after the
+            # HHMM day rollback): the PC clock is off, not the cluster.
+            self.dx_alarm_clock_hint = True
+            self._dx_alarm_log(f"DX-Alarm: Cluster-Spots wirken {int(age // 60)} Min. alt – PC-Uhr prüfen")
+            self._dx_alarm_update_status()
+        return False
+
     def _dx_alarm_cluster_spot(self, spot) -> None:
         """Hook of the DX Cluster accept path (Tk thread, O(1) per spot)."""
         try:
@@ -702,28 +849,36 @@ class DxAlarmFeatureMixin:
                 return
             now = time.time()
             self.dx_alarm_cluster_checked = now
-            if self.dx_alarm_index is None:
-                return
             call = (spot.call or "").strip().upper()
             try:
                 spotted_ts = spot.spotted_at_utc.timestamp()
             except (AttributeError, OverflowError, OSError, ValueError):
                 return
+            if not self._dx_alarm_cluster_age_ok(now - spotted_ts, now):
+                return
+            connected = self.dx_alarm_cluster_connected_ts
+            if connected and spotted_ts < connected - CLUSTER_CONNECT_SLACK_SECONDS:
+                return  # backlog replayed by a (re)connect
+            if self.dx_alarm_index is None:
+                return
             # Cheap rejects before the (cached) CTY.DAT lookup.
             band = (spot.band or "").strip().lower()
-            if band not in config.bands or now - spotted_ts > CLUSTER_MAX_AGE_SECONDS:
+            if band not in config.bands:
                 return
+            frequency_hz = int(spot.frequency_hz or 0)
+            mode, estimated = cluster_alarm_mode(spot.mode or "", getattr(spot, "comment", "") or "", frequency_hz)
             entity = self._dx_cluster_country(call) if hasattr(self, "_dx_cluster_country") else ""
             candidate = AlarmCandidate(
-                call=call, entity=entity, band=band, mode=spot.mode or "", frequency_hz=int(spot.frequency_hz or 0),
+                call=call, entity=entity, band=band, mode=mode, frequency_hz=frequency_hz,
                 spotted_ts=spotted_ts, source=SOURCE_CLUSTER, dxpedition=call in self._dx_alarm_dxpedition_calls(),
+                mode_estimated=estimated,
             )
             kind = decide_alarm(
                 candidate, config, self.dx_alarm_index, self.dx_alarm_limiter,
-                now=now, own_calls=self._dx_alarm_own_calls(),
+                now=now, own_calls=self._dx_alarm_own_calls(), pending=self.dx_alarm_pending_worked,
             )
             if kind:
-                self._dx_alarm_emit([(kind, candidate)])
+                self._dx_alarm_queue([(kind, candidate)])
         except Exception as exc:  # the spot list must never suffer from the alarm
             self._dx_alarm_log("DX-Alarm: Spot konnte nicht geprüft werden: " + repr(exc))
 
@@ -758,18 +913,49 @@ class DxAlarmFeatureMixin:
                 call=slot.call, entity=info.country if info else "", band=slot.band, mode=slot.mode,
                 frequency_hz=slot.frequency_hz, spotted_ts=slot.spotted_ts, source=SOURCE_DXPED, dxpedition=True,
             )
-            kind = decide_alarm(candidate, config, self.dx_alarm_index, self.dx_alarm_limiter, now=now, own_calls=own_calls)
+            kind = decide_alarm(candidate, config, self.dx_alarm_index, self.dx_alarm_limiter, now=now,
+                                own_calls=own_calls, pending=self.dx_alarm_pending_worked)
             if kind:
                 hits.append((kind, candidate))
         if hits:
-            self._dx_alarm_emit(hits)
+            self._dx_alarm_queue(hits)
 
     # -- output ------------------------------------------------------------------
+    def _dx_alarm_queue(self, hits: list[tuple[str, AlarmCandidate]]) -> None:
+        """Collect hits of both sources; one flush after ALARM_BATCH_MS."""
+        self.dx_alarm_batch.extend(hits)
+        if self.dx_alarm_flush_job is None and not getattr(self, "closing", False):
+            self.dx_alarm_flush_job = self.after(ALARM_BATCH_MS, self._dx_alarm_flush)
+
+    def _dx_alarm_flush(self) -> None:
+        self.dx_alarm_flush_job = None
+        hits, self.dx_alarm_batch = self.dx_alarm_batch, []
+        if not hits or getattr(self, "closing", False) or not self.dx_alarm_config.enabled:
+            return
+        try:
+            self._dx_alarm_emit(hits)
+        except Exception as exc:
+            self._dx_alarm_log("DX-Alarm: Hinweis nicht möglich: " + repr(exc))
+
+    def _dx_alarm_drop_batch(self) -> None:
+        """Alarm off / profile switch: waiting hits belong to the old state."""
+        self.dx_alarm_batch = []
+        job = self.dx_alarm_flush_job
+        self.dx_alarm_flush_job = None
+        if job is not None:
+            try:
+                self.after_cancel(job)
+            except (tk.TclError, ValueError):
+                pass
+
     def _dx_alarm_emit(self, hits: list[tuple[str, AlarmCandidate]]) -> None:
+        """At most MAX_INDIVIDUAL_PER_BATCH alarms (new DXCC > band > mode) plus
+        one "N weitere" summary, so a burst cannot push a "new DXCC" or a QSO
+        notification out of the small shared notification queue."""
         language = getattr(self, "language", "de")
         hits = sorted(hits, key=lambda item: ALARM_PRIORITY.get(item[0], 9))
-        if len(hits) > MAX_NOTIFICATIONS_PER_BATCH:
-            shown, rest = hits[: MAX_NOTIFICATIONS_PER_BATCH - 1], hits[MAX_NOTIFICATIONS_PER_BATCH - 1:]
+        if len(hits) > MAX_INDIVIDUAL_PER_BATCH:
+            shown, rest = hits[:MAX_INDIVIDUAL_PER_BATCH], hits[MAX_INDIVIDUAL_PER_BATCH:]
         else:
             shown, rest = hits, []
         messages = [alarm_text(kind, candidate, language) for kind, candidate in shown]

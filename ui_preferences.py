@@ -523,6 +523,7 @@ ENGLISH.update({
     "keine Quelle gewählt": "no source selected",
     "Letzter Alarm": "Last alert",
     "Noch kein Alarm in dieser Sitzung.": "No alert in this session yet.",
+    "PC-Uhr weicht ab? Cluster-Spots werden ignoriert": "PC clock off? Cluster spots are ignored",
     "neues DXCC": "new DXCC",
     "neues Band": "new band",
     "neuer Mode": "new mode",
