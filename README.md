@@ -74,6 +74,7 @@ Beim ersten Start werden vorhandene Tages-ADI-Dateien vor der Zusammenführung a
 | System | Release-Datei | Hinweis |
 |---|---|---|
 | Windows x64 | `*-windows-x64.exe` | private Python-Laufzeit; Hamlib enthalten |
+| Windows 32-Bit (x86) | `*-windows-x86.exe` | für ältere 32-Bit-Windows-Rechner; sonst wie x64 |
 | macOS Apple Silicon | `*-macos-arm64.zip` | `.app` nach Programme verschieben |
 | macOS Intel | `*-macos-x64.zip` | beim ersten Start Rechtsklick → Öffnen |
 | Debian/Ubuntu | `*.deb` | `sudo apt install ./DATEI.deb` |

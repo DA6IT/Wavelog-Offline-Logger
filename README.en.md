@@ -38,7 +38,7 @@ An offline-first desktop logger for amateur radio: log contacts in the field eve
 - ZIP backup and restore for profiles, settings, ADI logs and metadata
 - fast even with large logbooks of many thousands of QSOs: loading, editing, deleting and complete Wavelog synchronization stay responsive
 - responsive layouts with scrollable long device settings on small windows and release checks at several window sizes
-- Windows x64, macOS Apple Silicon/Intel, Debian/Ubuntu, AppImage and Arch packages
+- Windows x64 and 32-bit (x86), macOS Apple Silicon/Intel, Debian/Ubuntu, AppImage and Arch packages
 
 
 ### QSL Card Manager in v0.21.0
@@ -66,6 +66,7 @@ Open **Settings → General → Language**, select **English** or **German**, sa
 | System | Release file | Installation |
 |---|---|---|
 | Windows x64 | `*-windows-x64.exe` | Run directly; the verified private Python runtime is prepared on first start |
+| Windows 32-bit (x86) | `*-windows-x86.exe` | For older 32-bit Windows PCs; otherwise like x64 |
 | macOS Apple Silicon | `*-macos-arm64.zip` | Unzip and move the `.app` to Applications |
 | macOS Intel | `*-macos-x64.zip` | Unzip; on first launch use Control-click → Open |
 | Debian/Ubuntu | `*.deb` | `sudo apt install ./FILE.deb` |

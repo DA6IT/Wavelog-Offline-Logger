@@ -46,6 +46,18 @@ Save language/theme under **Settings → General**, close the app normally and r
 
 Deleted or edited QSOs are written to the logbook in the background. The app closes only after that write has finished so that no change is lost. Switching profiles is locked until then and can be repeated a moment later.
 
+## "Port … is already in use" at startup
+
+Another program uses the port – usually a second logger, JTAlert/GridTracker (UDP 2237) or WaveLogGate (54321/54322). Close it or choose another port in the settings and press **Try again** in the notice. If the notice says "reserved by Windows", only another port helps (list: `netsh int ipv4 show excludedportrange protocol=tcp`).
+
+## The logger does not start a second time
+
+Since v0.25.0 the logger runs only once per user. Starting it again brings the open window to the front. If "The logger is already running" appears instead, the window may be on another virtual desktop or still closing – wait a moment and start again.
+
+## DX alert stays silent
+
+Under **Settings → DX alert** check that the alert is on and at least one source, one trigger and matching band/mode filters are active. Its status line shows the last check, whether DXpeditions are reachable and whether the DX cluster is connected. There are deliberately no error messages when offline. "PC clock off?" means cluster spots are dropped because of a wrong clock. The same station alerts at most every 30 minutes per band and mode.
+
 ## Reporting a problem
 
 Include OS, app version, exact steps and exact error text. Remove API tokens, passwords, personal ADI records and profile databases before sharing logs or screenshots.

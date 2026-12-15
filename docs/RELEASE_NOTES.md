@@ -1,33 +1,33 @@
-# DA6IT.de Wavelog Offline Logger v0.24.0
+# DA6IT.de Wavelog Offline Logger v0.25.0
 
 ## Deutsch
 
-v0.24.0 bringt die neue Seite **Live DXpeditionen**, Filter im Logbuch, eine ruhige DX-Spot-Tabelle und den Datei-Abgleich mit **WS** (früher WSJT-X Improved).
+v0.25.0 bringt den **DX-Alarm**, macht den Abgleich fit für **Wavelog 3.2.6**, verhindert doppelt gestartete Logger und gibt es für Windows jetzt auch als **32-Bit-Version**.
 
 ### Highlights
 
-- **Live DXpeditionen:** zeigt nur DXpeditionen, die in den letzten 30 Minuten gespottet wurden – je Band und Mode mit Frequenz, Alter des Spots, Land, Richtung und Entfernung vom eigenen Locator. Farbig markiert, ob das Land neu ist, das Band/der Mode fehlt oder schon gearbeitet wurde. Der aktuellste Spot steht oben, jede Spalte ist sortierbar; Doppelklick stimmt den TRX ab. Daten vom DA6IT.de DXpedition-Kalender, nur solange die Seite offen ist.
-- **Logbuch durchsuchen und filtern:** Rufzeichensuche (mit `*`/`?`, Strg+F) plus Filter nach Band, Mode, Zeitraum, Land, QSL-Status und Sync-Status; **Gefilterte exportieren** schreibt genau die angezeigten QSOs als ADIF.
-- **WS statt WSJT-X:** Der Datei-Abgleich findet `%LOCALAPPDATA%\WS` und `WS - <Rig-Name>` automatisch, übernimmt einen in WS gewählten Logpfad und weist auf einen noch gewählten alten WSJT-X-Ordner hin. Abgleichen geht jetzt mit dem Knopf **WSJT-X / WS abgleichen** unter **Logbuch & Sync**.
-- **Ruhige DX-Spot-Liste:** feste Spalten, neue Spalte „Gearbeitet“, Auswahl und Scrollposition springen nicht mehr; Enter stimmt den TRX ab.
-- **Weniger Sicherungskopien:** Beim WSJT-X/WS-Abgleich bleiben die letzten 10 Backups und je eines pro Tag der letzten Woche erhalten.
-- **Genauere Länder:** Importierte QSOs mit anderer Länder-Schreibweise zählen wieder als gearbeitetes Land; Rufzeichen wie `K6VHF/HR9` werden dem richtigen Land zugeordnet.
+- **DX-Alarm (standardmäßig aus):** Systemhinweis bei neuem DXCC, neuem Band oder optional neuem Mode – aus deinem DX Cluster und den Live DXpeditionen, geprüft gegen dein Logbuch. Filter für Bänder und Betriebsarten, höchstens ein Hinweis je Station/Band/Mode in 30 Minuten, gebündelt bei vielen Treffern, offline ohne Fehlermeldungen. Schalter unter **Einstellungen → DX-Alarm** und direkt auf den Seiten DX Cluster und Live DXpeditionen.
+- **Bereit für Wavelog 3.2.6:** keine Massen-Änderungen nach dem Server-Update; Sendeleistung, Operator und Contest-ID aus Wavelog werden übernommen, ohne lokale Werte still zu überschreiben (abweichende Leistung → Konflikt zur Entscheidung). Eine Bearbeitung im Logger überschreibt in Wavelog keine eigenen Locator- oder POTA/SOTA/WWFF-Referenzen mehr, ungültige Werte blockieren den Upload nicht mehr.
+- **Nur ein Logger gleichzeitig:** Ein zweiter Start holt das offene Fenster nach vorne, statt mit einem zweiten Logger dieselbe Log-Datei zu öffnen.
+- **Belegte Ports klar benannt:** Ist beim Start z. B. Port 2237 (UDP Logging) belegt, zeigt ein Hinweis oben Port, Funktion und Ursache, mit **Erneut versuchen**. CAT verbindet sich nicht mehr versehentlich mit einem fremden rigctld.
+- **Eigene Benachrichtigungen unter Windows:** „Neues QSO geloggt“ kommt mit Namen und Logo des Loggers statt „Python“; ein an die Taskleiste angeheftetes Fenster startet den Logger richtig.
+- **Windows 32-Bit:** zusätzlich `*-windows-x86.exe` für ältere 32-Bit-Windows-Rechner.
 
-Dokumentation: [Deutsch](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v0.24.0/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v0.24.0/docs/en/USER_GUIDE.md)
+Dokumentation: [Deutsch](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v0.25.0/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v0.25.0/docs/en/USER_GUIDE.md)
 
 ---
 
 ## English
 
-v0.24.0 adds the new **Live DXpeditions** page, logbook filters, a calm DX spot table and file synchronization with **WS** (formerly WSJT-X Improved).
+v0.25.0 adds the **DX alert**, gets the sync ready for **Wavelog 3.2.6**, prevents a second running logger and is now also available as a **32-bit Windows build**.
 
 ### Highlights
 
-- **Live DXpeditions:** shows only DXpeditions spotted within the last 30 minutes – per band and mode with frequency, spot age, country, heading and distance from your locator. Colours show whether the country is new, the band/mode is missing or already worked. The newest spot is on top and every column can be sorted; double-click tunes the radio. Data from the DA6IT.de DXpedition calendar, only while the page is open.
-- **Search and filter the logbook:** callsign search (with `*`/`?`, Ctrl+F) plus filters for band, mode, period, country, QSL status and sync status; **Export filtered** writes exactly the QSOs shown as ADIF.
-- **WS instead of WSJT-X:** the file sync finds `%LOCALAPPDATA%\WS` and `WS - <rig name>` automatically, uses a log path chosen in WS and warns when an old WSJT-X folder is still selected. Sync now with the **Sync WSJT-X / WS** button on **Logbook & Sync**.
-- **Calm DX spot list:** fixed columns, a new "Worked" column, selection and scroll position no longer jump; Enter tunes the radio.
-- **Fewer backup copies:** the WSJT-X/WS sync keeps the newest 10 backups plus one per day of the last week.
-- **More accurate countries:** imported QSOs with another country spelling count as a worked country again; calls such as `K6VHF/HR9` get the right country.
+- **DX alert (off by default):** desktop notification for a new DXCC, a new band or optionally a new mode – from your DX cluster and Live DXpeditions, checked against your logbook. Band and mode filters, at most one alert per station/band/mode in 30 minutes, bundled when many arrive, no error messages when offline. Switch under **Settings → DX alert** and directly on the DX Cluster and Live DXpeditions pages.
+- **Ready for Wavelog 3.2.6:** no mass changes after the server update; TX power, operator and contest ID from Wavelog are taken over without silently overwriting local values (a differing power becomes a conflict for you to decide). Editing in the logger no longer overwrites the QSO's own locator or POTA/SOTA/WWFF references in Wavelog, and invalid values no longer block the upload.
+- **Only one logger at a time:** starting it again brings the open window to the front instead of opening the same log file in a second logger.
+- **Busy ports named clearly:** if e.g. port 2237 (UDP logging) is taken at startup, a notice at the top names port, function and cause, with **Try again**. CAT no longer connects to a foreign rigctld by accident.
+- **Own notifications on Windows:** "New QSO logged" shows the logger's name and logo instead of "Python"; a window pinned to the taskbar now starts the logger correctly.
+- **Windows 32-bit:** additional `*-windows-x86.exe` for older 32-bit Windows PCs.
 
-Dokumentation: [Deutsch](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v0.24.0/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v0.24.0/docs/en/USER_GUIDE.md)
+Dokumentation: [Deutsch](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v0.25.0/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v0.25.0/docs/en/USER_GUIDE.md)

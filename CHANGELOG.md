@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
-## [0.25.0] - unveröffentlicht
+## [0.25.0] - 2026-12-15
 
 ### Added
 
