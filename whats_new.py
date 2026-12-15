@@ -7,6 +7,7 @@ from __future__ import annotations
 WHATS_NEW: dict[str, tuple[str, ...]] = {
 
     "0.25.0": (
+        "Bereit für Wavelog 3.2.6: Der Abgleich übernimmt die neuen Wavelog-Felder ohne Massen-Änderungen oder Konflikte, löscht keine lokalen Operator-, Contest- oder Leistungsangaben mehr und überschreibt beim Bearbeiten keine eigenen Referenzen (POTA/SOTA/WWFF, Locator) des QSOs in Wavelog.",
         "Benachrichtigungen über ein neu geloggtes QSO tragen unter Windows jetzt den Namen und das Logo des DA6IT.de Wavelog Offline Loggers statt „Python“.",
     ),
     "0.24.0": (
@@ -118,6 +119,7 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
 WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 
     "0.25.0": (
+        "Ready for Wavelog 3.2.6: sync handles the new Wavelog fields without mass changes or conflicts, no longer clears local operator, contest or power values, and editing no longer overwrites the QSO's own references (POTA/SOTA/WWFF, locator) in Wavelog.",
         "On Windows, notifications about a newly logged QSO now show the name and logo of the DA6IT.de Wavelog Offline Logger instead of \"Python\".",
     ),
     "0.24.0": (

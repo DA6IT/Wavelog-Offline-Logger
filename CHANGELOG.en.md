@@ -4,6 +4,13 @@
 
 ## 0.25.0 — unreleased
 
+### Fixed
+
+- **Wavelog 3.2.6:** after the server update QSOs are no longer treated as "changed in Wavelog" en masse; pending local edits are uploaded instead of becoming conflicts.
+- **Wavelog 3.2.6:** an edit in Wavelog no longer clears the local operator, contest ID or TX power; the QSO end is stored correctly as QSO_DATE_OFF/TIME_OFF.
+- **Station location on edits:** local edits send the station location ID only for a real location change; Wavelog 3.2.6 would otherwise overwrite the QSO's own locator and POTA/SOTA/WWFF references with the location's current values.
+- **Stricter checks in Wavelog 3.2.6:** invalid locator, propagation mode (PROP_MODE) and satellite mode (SAT_MODE) values are not sent to Wavelog, so uploads and edits are not rejected; they are kept locally.
+
 ### Changed
 
 - **Own notifications on Windows:** "New QSO logged" now appears as a Windows notification with the name and logo of the DA6IT.de Wavelog Offline Logger instead of "Python". At startup the logger registers its own app identity (AppUserModelID `DA6IT.WavelogOfflineLogger`) for the current user (no admin rights). If the notification cannot be shown, the balloon appears as before, now with the DA6IT icon. During fast logging notifications are shown one after another instead of all at once.
