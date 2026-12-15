@@ -2895,18 +2895,54 @@ def local_patch_payload(q: dict[str, Any], station_profile_id: int,
 
 # (local key, Wavelog JSON key, upper-case).  A field is only mapped when the
 # JSON object contains its key: Wavelog's compact QSO object omits several
-# fields (tx_pwr, country, operator, ...).  Mapping an absent key to "" would
-# blank the local value when the remote record is merged into the local one.
+# fields (country, cont, ...).  Mapping an absent key to "" would blank the
+# local value when the remote record is merged into the local one.
 _REMOTE_TEXT_FIELDS: tuple[tuple[str, str, bool], ...] = (
     ("rst_sent", "rst_sent", False), ("rst_rcvd", "rst_rcvd", False),
     ("gridsquare", "gridsquare", True), ("country", "country", False), ("cont", "cont", True),
     ("cqz", "cqz", False), ("ituz", "ituz", False), ("name", "name", False), ("qth", "qth", False),
-    ("comment", "comment", False), ("notes", "notes", False), ("tx_pwr", "tx_pwr", False),
+    ("comment", "comment", False), ("notes", "notes", False),
     ("pota_ref", "pota_ref", False), ("sota_ref", "sota_ref", False), ("wwff_ref", "wwff_ref", False),
-    ("operator_call", "operator", True), ("contest_id", "contest_id", True),
     ("stx", "stx", False), ("srx", "srx", False), ("stx_string", "stx_string", False),
     ("srx_string", "srx_string", False), ("prop_mode", "prop_mode", True),
 )
+
+# Wavelog 3.2.6 added these to the JSON QSO object (read-only there: set on
+# create, not changeable via PATCH; tx_pwr is PATCH-able but never cleared by
+# the logger).  Up to 3.2.5 they only came from the ADIF export, and only
+# when non-empty.  They keep that meaning: a value fills/updates the local
+# QSO, an empty value never clears local data the logger cannot send back.
+_REMOTE_FILL_FIELDS: tuple[tuple[str, str, bool], ...] = (
+    ("operator_call", "operator", True), ("contest_id", "contest_id", True), ("tx_pwr", "tx_pwr", False),
+)
+
+# JSON keys that entered Wavelog's QSO object with 3.2.6 and are part of the
+# sync hash.  Remote baselines stored against 3.2.5 or older lack them; see
+# remote_hash_matches().
+_JSON_KEYS_NEW_IN_WAVELOG_326 = ("tx_pwr", "operator", "contest_id")
+
+
+def _compact_number(value: Any) -> str:
+    """``100.0`` (Wavelog 3.2.6 sends TX_PWR as JSON float) -> ``"100"``."""
+    text = str(value).strip()
+    try:
+        number = float(text)
+    except (TypeError, ValueError):
+        return text
+    if number != number or number in (float("inf"), float("-inf")):
+        return text
+    if number.is_integer():
+        return str(int(number))
+    return f"{number:.3f}".rstrip("0").rstrip(".")
+
+
+def _split_wavelog_datetime(value: Any) -> tuple[str, str]:
+    """``"2026-12-07 12:34:56"`` -> (``"2026-12-07"``, ``"123456"``); ("", "") if invalid."""
+    text = str(value or "").strip()
+    m = re.fullmatch(r"(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?", text)
+    if not m or m.group(1).startswith("0000"):
+        return "", ""
+    return m.group(1), f"{m.group(2)}{m.group(3)}{m.group(4) or '00'}"
 
 
 def remote_to_local(r: dict[str, Any], station: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -2937,10 +2973,29 @@ def remote_to_local(r: dict[str, Any], station: dict[str, Any] | None = None) ->
         if remote_key in r:
             value = str(r.get(remote_key) or "")
             out[local_key] = value.upper() if upper else value
-    for key in ("time_off", "qso_date_off"):
-        # Only filled from the ADIF export (see _enrich_remote_identity_from_adif).
-        if r.get(key):
-            out[key] = str(r.get(key))
+    for local_key, remote_key, upper in _REMOTE_FILL_FIELDS:
+        value = str(r.get(remote_key) if r.get(remote_key) is not None else "").strip()
+        if value:
+            if remote_key == "tx_pwr":
+                value = _compact_number(value)
+            out[local_key] = value.upper() if upper else value
+    # End of the QSO.  ``time_off`` + ``qso_date_off`` (YYYY-MM-DD) come from
+    # the ADIF export (see _enrich_remote_identity_from_adif).  Wavelog 3.2.6
+    # also returns ``qso_date_off`` in its JSON object, but as the full
+    # COL_TIME_OFF datetime ("YYYY-MM-DD HH:MM:SS"); split it, never store it
+    # as an ADIF date.
+    date_off, time_from_json = _split_wavelog_datetime(r.get("qso_date_off"))
+    if r.get("time_off"):
+        out["time_off"] = str(r.get("time_off"))
+        if date_off:
+            out["qso_date_off"] = date_off
+        elif re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(r.get("qso_date_off") or "").strip()):
+            out["qso_date_off"] = str(r.get("qso_date_off")).strip()
+    elif date_off:
+        out["qso_date_off"] = date_off
+        out["time_off"] = time_from_json
+    elif re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(r.get("qso_date_off") or "").strip()):
+        out["qso_date_off"] = str(r.get("qso_date_off")).strip()
     if "station_callsign" in r or st.get("callsign"):
         out["station_call"] = str(r.get("station_callsign") or st.get("callsign") or "").upper()
     if st:
@@ -2973,8 +3028,25 @@ def legacy_remote_hash_v010(r: dict[str, Any]) -> str:
 
 
 def remote_hash_matches(stored: str | None, r: dict[str, Any]) -> bool:
-    """Schema-tolerant comparison, see ``qso_hash_matches``."""
-    return qso_hash_matches(stored, remote_to_local(r, {}))
+    """Schema-tolerant comparison, see ``qso_hash_matches``.
+
+    Wavelog 3.2.6 added tx_pwr (plus operator/contest_id, which older
+    versions only exposed through the ADIF export) to the JSON QSO object.
+    A remote baseline stored against an older server lacks them; without this
+    tolerance every linked QSO with a TX power would count as "changed in
+    Wavelog" after the server upgrade (mass rewrite, conflicts for QSOs with
+    a pending local edit).  The next unchanged sync stores the current hash,
+    so later real edits of these fields are detected again.
+    """
+    if qso_hash_matches(stored, remote_to_local(r, {})):
+        return True
+    if not stored:
+        return False
+    without_power = {k: v for k, v in r.items() if k != "tx_pwr"}
+    if qso_hash_matches(stored, remote_to_local(without_power, {})):
+        return True
+    without_new = {k: v for k, v in r.items() if k not in _JSON_KEYS_NEW_IN_WAVELOG_326}
+    return qso_hash_matches(stored, remote_to_local(without_new, {}))
 
 
 def remote_station_profile_id(remote: dict[str, Any]) -> int | None:
