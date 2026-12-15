@@ -406,6 +406,20 @@ Die Spalte **Status** vergleicht mit dem lokalen Logbuch (Rufzeichen samt Varian
 
 **Gearbeitet** listet alle Bänder/Modes, auf denen die DXpedition schon im Log steht. **Nur noch nicht gearbeitete** blendet grüne Zeilen aus. Standardmäßig steht der aktuellste Spot oben; ein Klick auf eine Spaltenüberschrift sortiert danach, ein zweiter Klick dreht die Reihenfolge um. Doppelklick oder Enter stimmt den TRX per CAT ab, **QSO übernehmen** füllt das QSO-Formular, **QRZ.com öffnen** zeigt die QRZ-Seite. Unter der Tabelle stehen Zeitraum, IOTA, QSL-Weg und Infos der ausgewählten DXpedition.
 
+### 12.2 DX-Alarm
+
+Der **DX-Alarm** meldet per Systemhinweis, wenn ein Spot etwas Neues für das Logbuch des aktiven Profils bringt. Er ist standardmäßig **aus** und wird unter **Einstellungen → DX-Alarm** oder direkt mit dem Schalter **DX-Alarm** unter der Spot-Tabelle (DX Cluster) bzw. unter der Tabelle der Live DXpeditionen eingeschaltet. Die Einstellungen gelten pro Profil und sofort.
+
+- **Neues DXCC** (Standard an): Das DXCC ist noch auf keinem Band und in keinem Mode gearbeitet.
+- **Neues Band** (Standard an): Das DXCC ist gearbeitet, aber nicht auf diesem Band.
+- **Neuer Mode** (Standard aus): Das DXCC ist auf diesem Band gearbeitet, aber nicht in diesem Mode. SSB, USB und LSB zählen als ein Mode, FT8 und FT4 getrennt.
+
+Das DXCC wird wie in der Spalte **Gearbeitet** per CTY.DAT aus dem Rufzeichen bestimmt (auch bei `EA8/DL1ABC`), das gespeicherte Land nur ersatzweise. Pro Spot gibt es höchstens einen Hinweis, z. B. „DX-Alarm: neues DXCC – 5H1LM · 20m CW · 14.025 MHz · Tanzania“.
+
+Quellen: die Spots der eigenen DX-Cluster-Verbindung beim Eintreffen (ohne zusätzlichen Abruf) und die **Live DXpeditionen** – bei eingeschaltetem Alarm lädt der Logger die Spot-Übersicht von DA6IT.de alle 5 Minuten im Hintergrund, auch wenn die Seite nicht offen ist. Beide Quellen und die Filter für Bänder (160 m – 6 m) und Betriebsarten (CW, SSB, FT8/FT4, andere Digi) lassen sich einzeln abschalten.
+
+Gleicher Call auf gleichem Band und Mode meldet sich höchstens alle 30 Minuten. Ignoriert werden Cluster-Spots älter als 10 Minuten (beim Verbinden liefert der Cluster ältere Spots nach), das eigene Rufzeichen und alle Spots, solange das Logbuch nach Start oder Profilwechsel noch lädt. Ohne Internet, bei getrenntem Cluster oder wenn DA6IT.de nicht antwortet, erscheint keine Fehlermeldung – es gibt dann einfach keine Alarme. Die Statuszeile in der DX-Alarm-Karte zeigt, wann zuletzt geprüft wurde, ob die DXpeditionen erreichbar sind und den letzten Alarm.
+
 ## 13. UDP Logging / WSJT-X
 
 ![UDP Logging](screenshots/udp-logging.png)
@@ -451,6 +465,7 @@ Netzwerk können aktivierte, konfigurierte oder ausdrücklich gestartete Funktio
 - pseudonyme Nutzungsstatistik nach Bestätigung des Erststart-Hinweises
 - DX-Cluster-Empfang und Spotversand
 - Seite **Live DXpeditionen**: Abruf des DXpedition-Kalenders und der Spot-Übersicht von `da6it.de` (nur solange die Seite offen ist, abschaltbar; es werden keine Profil- oder QSO-Daten gesendet)
+- **DX-Alarm** (standardmäßig aus): bei eingeschaltetem Alarm derselbe Abruf von `da6it.de` alle 5 Minuten im Hintergrund, auch bei geschlossener Seite (Quelle „Live DXpeditionen“ abschaltbar)
 - Release-Prüfung
 - einmalige Windows-Runtime-Einrichtung
 

@@ -36,6 +36,7 @@ class SettingsFeatureMixin:
         qsl_tab = ttk.Frame(notebook, padding=(2, 12))
         data_tab = ttk.Frame(notebook, padding=(2, 12))
         wsjtx_tab = ttk.Frame(notebook, padding=(2, 12))
+        dx_alarm_tab = ttk.Frame(notebook, padding=(2, 12))
         self.settings_wsjtx_tab = wsjtx_tab
         notebook.add(general_tab, text="Allgemein")
         notebook.add(station_tab, text="Station & Wavelog")
@@ -43,7 +44,8 @@ class SettingsFeatureMixin:
         notebook.add(qsl_tab, text="QSL Card Manager")
         notebook.add(data_tab, text="Daten & Verbindungen")
         notebook.add(wsjtx_tab, text="WSJT-X / WS Sync")
-        for tab in (general_tab, station_tab, online_tab, qsl_tab, data_tab, wsjtx_tab):
+        notebook.add(dx_alarm_tab, text="DX-Alarm")
+        for tab in (general_tab, station_tab, online_tab, qsl_tab, data_tab, wsjtx_tab, dx_alarm_tab):
             tab.columnconfigure(0, weight=1)
             tab.columnconfigure(1, weight=1)
             tab.rowconfigure(0, weight=1)
@@ -554,6 +556,8 @@ class SettingsFeatureMixin:
             sticky="nsew",
         )
 
+        self._build_dx_alarm_settings(dx_alarm_tab)
+
         # Descriptive copy remains visible at normal size.  In compact
         # windows it yields space to the actual fields and buttons instead of
         # pushing them beyond the lower edge of the page.
@@ -628,6 +632,7 @@ class SettingsFeatureMixin:
         self._load_rotor_settings_to_ui()
         self._load_dx_cluster_settings_to_ui()
         self._load_dx_spotter_settings_to_ui()
+        self._load_dx_alarm_settings_to_ui()
         self._load_udp_log_settings_to_ui()
         self._load_wavelog_gate_settings_to_ui()
         if hasattr(self, "wsjtx_settings_panel"):

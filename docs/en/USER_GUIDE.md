@@ -130,6 +130,10 @@ The **Live DXpeditions** page lists only DXpeditions spotted within the **last 3
 
 Connect manually to receive live spots. Filter by band, mode, time and spotter region; sort by headings. The spots are a table with fixed columns (UTC, DX call, DX country, Worked, MHz, band, mode, spotter, spotter country, comment); new spots are inserted without moving the selection or scroll position. New spots (< 2 min) are light blue, worked ones green, and the **Worked** column shows "✓ Call" or "✓ Country". Worked markers compare band and mode. Double-click or Enter tunes the radio without changing page; **Use for QSO** fills the log form and **Open QRZ.com** opens the selected spot callsign in the browser. Public spotting uses a separate profile-specific DXSpider connection.
 
+### DX alert
+
+The **DX alert** shows a desktop notification when a spot brings something new for the logbook of the active profile. It is **off** by default; switch it on under **Settings → DX alert** or with the **DX alert** switch below the spot table (DX Cluster) or below the Live DXpeditions table. Settings are per profile and apply immediately. Triggers: **New DXCC** (on; entity never worked), **New band** (on; entity worked, but not on this band) and **New mode** (off; entity worked on this band, but not in this mode – SSB/USB/LSB count as one mode, FT8 and FT4 separately). The entity comes from the callsign via CTY.DAT, as in the **Worked** column (also for `EA8/DL1ABC`). Sources are your own DX Cluster spots as they arrive (no extra network) and Live DXpeditions: while the alert is on, the DA6IT.de spot summary is fetched in the background every 5 minutes, even when the page is closed. Both sources, the bands (160 m – 6 m) and the mode groups (CW, SSB, FT8/FT4, other digital) can be switched individually. The same call on the same band and mode alerts at most every 30 minutes; cluster spots older than 10 minutes, your own callsign and spots while the logbook is still loading are ignored. Offline, with a disconnected cluster or when DA6IT.de does not answer there is no error message – just no alerts; the status line of the DX alert card shows the last check and the last alert.
+
 ## 10. UDP / WSJT-X
 
 ![UDP Logging](../screenshots/en/udp-logging.png)
@@ -163,7 +167,7 @@ The app checks GitHub Releases silently. After confirmation it downloads only th
 
 ## 14. Privacy and troubleshooting
 
-Core logging, profiles, ADI, statistics and CTY.DAT work offline. Network can be used by configured Wavelog, QRZ, the DA6IT.de QSL Card Manager, the locally evaluated eQSL member-list download, xOTA, DX Cluster/spotting, the Live DXpeditions page (DA6IT.de calendar and spot summary, only while the page is open), release checks, initial Windows runtime setup and the pseudonymous usage statistics enabled after the first-start notice. The usage heartbeat contains only the random installation ID, application version and operating-system family; it can be disabled and deleted from Settings. See [Troubleshooting](TROUBLESHOOTING.md), [Privacy](../../PRIVACY.md) and [Security](../../SECURITY.md).
+Core logging, profiles, ADI, statistics and CTY.DAT work offline. Network can be used by configured Wavelog, QRZ, the DA6IT.de QSL Card Manager, the locally evaluated eQSL member-list download, xOTA, DX Cluster/spotting, the Live DXpeditions page (DA6IT.de calendar and spot summary, only while the page is open, or every 5 minutes in the background while the optional DX alert is on), release checks, initial Windows runtime setup and the pseudonymous usage statistics enabled after the first-start notice. The usage heartbeat contains only the random installation ID, application version and operating-system family; it can be disabled and deleted from Settings. See [Troubleshooting](TROUBLESHOOTING.md), [Privacy](../../PRIVACY.md) and [Security](../../SECURITY.md).
 
 ## DA6IT.de QSL Card Manager
 
