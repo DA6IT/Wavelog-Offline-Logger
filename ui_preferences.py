@@ -644,6 +644,11 @@ ENGLISH.update({
     'Alle Ports sind wieder frei · Funktionen gestartet': 'All ports are free again · functions started',
     'Erneut versuchen': 'Try again',
     'Ausblenden': 'Dismiss',
+    'Weniger': 'Less',
+    'Port {port} ({function}) ist von Windows reserviert (z. B. Hyper-V/WSL) – bitte einen anderen Port wählen.': 'Port {port} ({function}) is reserved by Windows (e.g. Hyper-V/WSL) – please choose a different port.',
+    'Diese Ports sind von Windows reserviert (z. B. Hyper-V/WSL): {items} – bitte andere Ports wählen.': 'These ports are reserved by Windows (e.g. Hyper-V/WSL): {items} – please choose other ports.',
+    'Windows gibt reservierte Ports nicht frei (Liste: netsh int ipv4 show excludedportrange protocol=tcp).': 'Windows does not release reserved ports (list: netsh int ipv4 show excludedportrange protocol=tcp).',
+    'Nicht gestartet: {functions} · Details auf der Seite {pages}': 'Not started: {functions} · details on the {pages} page',
     'Wavelog-Verbindung QSY': 'Wavelog connection QSY',
     'Wavelog-Verbindung WebSocket': 'Wavelog connection WebSocket',
 })

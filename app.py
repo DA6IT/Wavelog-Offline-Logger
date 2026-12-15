@@ -174,6 +174,9 @@ class LoggerApp(
         self.after(350, self._show_adif_migration_report)
         self.after(600, self._autostart_udp_log)
         self.after(1100, self._autostart_wavelog_gate)
+        # Busy-port notice: scheduled after both autostarts (Tk runs due
+        # timers in time order), so it always lists both of them.
+        self._schedule_startup_port_notice()
         self.after(700, self._localization_tick)
         self.after(950, self._show_startup_notices)
         self.after(1300, self._maybe_startup_wsjtx_sync)
