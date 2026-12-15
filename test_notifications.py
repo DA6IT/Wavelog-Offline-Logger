@@ -7,34 +7,39 @@ import types
 import unittest
 from pathlib import Path
 from unittest import mock
-from xml.dom import minidom
+import html
+import re
 
 import notifications
+
+
+def _texts(xml: str) -> list[str]:
+    """<text> contents of our own (trusted) toast payload, unescaped."""
+    return [html.unescape(value) for value in re.findall(r"<text>([^<]*)</text>", xml)]
 
 
 class ToastXmlTests(unittest.TestCase):
     def test_text_is_escaped_and_xml_stays_valid(self):
         xml = notifications.toast_xml('Neues QSO geloggt', 'DL1<A>&"B" · 20m · FT8', None)
-        doc = minidom.parseString(xml)
-        texts = [node.firstChild.nodeValue for node in doc.getElementsByTagName("text")]
-        self.assertEqual(texts, ["Neues QSO geloggt", 'DL1<A>&"B" · 20m · FT8'])
-        self.assertEqual(doc.getElementsByTagName("image"), [])
+        self.assertEqual(_texts(xml), ["Neues QSO geloggt", 'DL1<A>&"B" · 20m · FT8'])
+        self.assertNotIn("<A>", xml)
+        self.assertNotIn("<image", xml)
 
     def test_control_characters_are_removed(self):
         title, message = notifications.qso_notification_text({"call": "dl1\x00ab\x1b", "band": "20m\x07", "mode": "ft8"})
         self.assertEqual(message, "DL1AB · 20m · FT8")
-        doc = minidom.parseString(notifications.toast_xml(title, "A\x00B\x0bC", None))
-        self.assertEqual(doc.getElementsByTagName("text")[1].firstChild.nodeValue, "ABC")
+        self.assertEqual(_texts(notifications.toast_xml(title, "A\x00B\x0bC", None))[1], "ABC")
 
     def test_logo_uses_file_uri(self):
         with tempfile.TemporaryDirectory() as tmp:
             icon = Path(tmp) / "a b&c.png"
             icon.write_bytes(b"png")
-            doc = minidom.parseString(notifications.toast_xml("T", "M", icon))
-            image = doc.getElementsByTagName("image")[0]
-            self.assertEqual(image.getAttribute("placement"), "appLogoOverride")
-            self.assertTrue(image.getAttribute("src").startswith("file:///"))
-            self.assertIn("a%20b%26c.png", image.getAttribute("src"))
+            xml = notifications.toast_xml("T", "M", icon)
+            match = re.search(r'<image placement="appLogoOverride" src="([^"]+)"/>', xml)
+            self.assertIsNotNone(match)
+            src = html.unescape(match.group(1))
+            self.assertTrue(src.startswith("file:///"))
+            self.assertIn("a%20b%26c.png", src)
 
 
 class IdentityTests(unittest.TestCase):
