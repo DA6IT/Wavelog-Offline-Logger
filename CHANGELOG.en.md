@@ -4,6 +4,12 @@
 
 ## 0.25.0 — unreleased
 
+### Added
+
+- **DX alert (off by default):** desktop notification for a new DXCC, a new band or optionally a new mode – from your own DX Cluster spots and Live DXpeditions. Worked status from the local logbook via CTY.DAT, band (160–6 m) and mode filters, at most one alert per call/band/mode in 30 minutes, no error messages when offline. Switch under Settings → DX alert and directly on the DX Cluster and Live DXpeditions pages; while it is on, the logger fetches the DA6IT.de DXpedition spots every 5 minutes in the background. The Live DXpeditions page now says "New DXCC" instead of "New country".
+- **Only one logger at a time:** the logger now runs only once per user: a second start opens no second window and does not touch the logbook or database; it brings the running window to the front (restoring it if minimised). A lock left behind by a crash never blocks the start. Pinning the window to the Windows taskbar now relaunches the logger EXE instead of pythonw.exe.
+- **Busy ports at startup:** if e.g. port 2237 (UDP logging) or a Wavelog connection port (QSY 54321 / WebSocket 54322) is taken – usually by a second logger, JTAlert/GridTracker or WaveLogGate – a notice at the top names port, function and likely cause once, with "Try again". CAT and rotor now report a busy local rigctld/rotctld port right away instead of accidentally connecting to another program.
+
 ### Fixed
 
 - **Wavelog 3.2.6:** after the server update QSOs are no longer treated as "changed in Wavelog" en masse; pending local edits are uploaded instead of becoming conflicts.

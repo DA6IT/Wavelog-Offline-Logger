@@ -4,6 +4,12 @@
 
 ## [0.25.0] - unveröffentlicht
 
+### Added
+
+- **DX-Alarm (standardmäßig aus):** Systemhinweis bei neuem DXCC, neuem Band oder optional neuem Mode – aus den Spots der eigenen DX-Cluster-Verbindung und den Live DXpeditionen. Gearbeitet-Status aus dem lokalen Logbuch per CTY.DAT, Filter für Bänder (160–6 m) und Betriebsarten, höchstens ein Hinweis je Call/Band/Mode in 30 Minuten, offline ohne Fehlermeldung. Schalter unter Einstellungen → DX-Alarm sowie direkt auf den Seiten DX Cluster und Live DXpeditionen; bei eingeschaltetem Alarm lädt der Logger die DXpedition-Spots von DA6IT.de alle 5 Minuten im Hintergrund. Die Seite Live DXpeditionen spricht jetzt von „Neues DXCC“ statt „Neues Land“.
+- **Nur ein Logger gleichzeitig:** Der Logger läuft pro Benutzer nur noch einmal. Ein zweiter Start öffnet kein zweites Fenster und fasst Logbuch und Datenbank nicht an, sondern holt das laufende Fenster nach vorne (auch aus der Minimierung). Eine nach einem Absturz liegengebliebene Sperre blockiert nicht. Wird das Fenster in der Windows-Taskleiste angeheftet, startet der Pin jetzt die Logger-EXE statt pythonw.exe.
+- **Belegte Ports beim Start:** Ist z. B. Port 2237 (UDP Logging) oder ein Port der Wavelog-Verbindung (QSY 54321 / WebSocket 54322) schon belegt – meist durch einen zweiten Logger, JTAlert/GridTracker oder WaveLogGate –, erscheint oben einmal ein Hinweis mit Port, Funktion und Ursache, inklusive „Erneut versuchen“. CAT und Rotor melden einen bereits belegten lokalen rigctld/rotctld-Port jetzt sofort, statt sich versehentlich mit einem fremden Programm zu verbinden.
+
 ### Fixed
 
 - **Wavelog 3.2.6:** Nach dem Server-Update werden QSOs nicht mehr massenhaft als „in Wavelog geändert“ behandelt; offene lokale Änderungen werden normal übertragen statt zum Konflikt.
