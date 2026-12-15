@@ -422,7 +422,7 @@ class TaskbarRelaunchTests(unittest.TestCase):
         self.assertEqual(ctypes.sizeof(notifications._PropertyKey), 20)
         guid = notifications._ComGuid.parse(notifications._PKEY_APPUSERMODEL_FMTID)
         self.assertEqual((guid.Data1, guid.Data2, guid.Data3), (0x9F4C2855, 0x9F79, 0x4B39))
-        self.assertEqual(bytes(guid.Data4), bytes.fromhex("A8D0E1D42DE1D5F3"))
+        self.assertEqual(bytes(guid.Data4), bytes.fromhex("A8D0E1D42DE1D5F3"))  # pragma: allowlist secret (public PKEY_AppUserModel GUID)
 
     def test_skips_without_launcher(self):
         self.assertFalse(notifications.set_window_relaunch_properties(1234, None))
