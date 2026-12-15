@@ -27,6 +27,7 @@ from typing import Any, Callable
 
 DEFAULT_BATCH_SIZE = 500
 _NO_SNAPSHOT = object()
+_NOT_GIVEN = object()
 
 
 @dataclass
@@ -83,17 +84,27 @@ class SyncWriteBuffer:
     def upsert(self, local_id: str, record: dict[str, Any], *, wavelog_id: int, remote_hash: str,
                counter: str, snapshot: int | None = None, check_snapshot: bool = False,
                after: Callable[[], None] | None = None, merge: str = "remote",
-               baseline_hash: str | None = None) -> None:
+               baseline_hash: str | None = None, existing: Any = _NOT_GIVEN) -> None:
         # Wavelog delivers only a subset of the ADIF fields.  Merge it into the
         # current local record so fields Wavelog does not carry (TX power,
         # QSO end, MY_* references, preserved ADIF extras ...) survive.
         # ``merge="link"``: the local record wins, Wavelog only fills gaps.
         # ``merge="fill"``: used for healing, same semantics as "link".
+        # ``merge="exact"``: ``record`` already is the complete new local
+        # record (built from ``existing``); it is written as it is.
+        # ``existing``: the caller's current local record.  Without it the
+        # record is looked up in the store -- after every flushed batch that
+        # re-parses the whole logbook, so phase 1 of the sync passes it.
         from logger_core import merge_qso_records, merge_remote_into_local  # local import: avoids a cycle
 
-        finder = getattr(self.store, "find", None)
-        existing = finder(local_id) if callable(finder) else None
-        if existing is None:
+        if existing is _NOT_GIVEN:
+            finder = getattr(self.store, "find", None)
+            existing = finder(local_id) if callable(finder) else None
+        if merge == "exact":
+            if existing is None:
+                raise ValueError("merge='exact' needs the existing local record")
+            row = {k: v for k, v in record.items() if k != "_file"}
+        elif existing is None:
             row = merge_qso_records(None, record)
         elif merge in ("link", "fill"):
             row = merge_remote_into_local(existing, record, link=True)

@@ -6,8 +6,8 @@ comparison), baselines stored against 3.2.6 carry a schema marker and are
 compared strictly.  Covered here:
 - a value added in Wavelog after a 3.2.6 baseline is pulled (empty -> value),
 - QSOs pulled under 3.2.5 get Wavelog's TX power after the upgrade,
-- a TX power edit in Wavelog between the last 3.2.5 and the first 3.2.6 sync
-  is taken over and not PATCHed back by the next local edit,
+- a TX power that differs between the logger and Wavelog across the upgrade
+  is a conflict for the user, never silently taken from either side,
 - a deliberate clear in Wavelog clears locally (3.2.6 baseline only), a null
   on a baseline from before 3.2.6 never clears local data.
 """
@@ -115,27 +115,26 @@ class UpgradeWindowTests(_Fixture):
         self.assertEqual(self.store.scan()[0].get("tx_pwr") or "", "")
         self.server.version = "3.2.6"
         summary = self.engine.sync(1, self.smap)
-        self.assertEqual((summary.remote_updated, summary.conflicts, summary.patched), (1, 0, 0))
+        self.assertEqual((summary.fields_adopted, summary.remote_updated, summary.conflicts, summary.patched),
+                         (1, 0, 0, 0))
         local = self.store.scan()[0]
         self.assertEqual((local.get("tx_pwr"), local.get("operator_call"), local.get("contest_id")),
                          ("100", "DA6IT", "DARC-10M"))
         self.assertEqual(self.engine.sync(1, self.smap).remote_updated, 0)
 
-    def test_power_edit_in_upgrade_window_survives_next_local_edit(self):
+    def test_power_edit_in_upgrade_window_is_a_conflict(self):
         q = self.add_local("DL3AB", 3, tx_pwr="100")
         self.engine.sync(1, self.smap)
         self.server.version = "3.2.6"
         wid = next(iter(self.server.rows))
         self.server.rows[wid]["_tx_pwr"] = 5.0  # edited in Wavelog right around the upgrade
-        summary = self.engine.sync(1, self.smap)
-        self.assertEqual((summary.remote_updated, summary.conflicts), (1, 0))
-        self.assertEqual(self._find(q["local_id"]).get("tx_pwr"), "5")
-        self.assertEqual(self.engine.sync(1, self.smap).remote_updated, 0)
-        local = dict(self._find(q["local_id"]), comment="x")
-        self.store.update(local["local_id"], local)
-        self.engine.sync(1, self.smap)
-        self.assertEqual(float(self.server.patched[-1][1]["tx_pwr"]), 5.0)
+        for _ in range(2):
+            summary = self.engine.sync(1, self.smap)
+            self.assertEqual((summary.remote_updated, summary.fields_adopted, summary.conflicts), (0, 0, 1))
+            self.assertEqual(self._find(q["local_id"]).get("tx_pwr"), "100")
+        self.assertEqual(self.server.patched, [])
         self.assertEqual(float(self.server.rows[wid]["_tx_pwr"]), 5.0)
+        self.assertEqual((self.db.get_meta(q["local_id"]) or {}).get("last_error"), "both_changed")
 
     def test_pending_local_edit_and_power_edit_in_wavelog_is_a_conflict(self):
         q = self.add_local("DL7AB", 7, tx_pwr="100")
@@ -176,7 +175,7 @@ class UpgradeWindowTests(_Fixture):
         self.assertNotIn("tx_pwr", self.server.patched[-1][1])
         self.assertEqual(self.server.rows[60]["_tx_pwr"], 25.0)
         summary = self.engine.sync(1, self.smap)
-        self.assertEqual(summary.remote_updated, 1)
+        self.assertEqual((summary.fields_adopted, summary.remote_updated), (1, 0))
         self.assertEqual(self._find(local["local_id"]).get("tx_pwr"), "25")
         self.assertEqual(self.engine.sync(1, self.smap).remote_updated, 0)
 

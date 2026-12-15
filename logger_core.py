@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from qso_duplicates import QsoMatcher
-from sync_write_buffer import SyncWriteBuffer
+from sync_write_buffer import DEFAULT_BATCH_SIZE as DEFAULT_SYNC_WRITE_BATCH, SyncWriteBuffer
 
 APP_NAME = "DA6IT.de Wavelog Offline Logger"
 VERSION = "0.25.0"
@@ -2967,9 +2967,10 @@ _REMOTE_TEXT_FIELDS: tuple[tuple[str, str, bool], ...] = (
 # the logger).  Up to 3.2.5 they only came from the ADIF export, and only
 # when non-empty.  They keep that meaning: a value fills/updates the local
 # QSO, an empty value never clears local data the logger cannot send back.
-# Single exception, decided in SyncEngine.sync(): TX power that was set in
-# Wavelog at the last sync against >= 3.2.6 (marked remote baseline) and is
-# empty now was cleared there and is cleared locally too.
+# Exception: TX power that was set in Wavelog at the last sync against
+# >= 3.2.6 (marked remote baseline) and is empty now was cleared there and is
+# cleared locally too -- decided in SyncEngine.sync() and, when the user picks
+# "take Wavelog's version" for a conflict, in resolve_conflict().
 _REMOTE_FILL_FIELDS: tuple[tuple[str, str, bool], ...] = (
     ("operator_call", "operator", True), ("contest_id", "contest_id", True), ("tx_pwr", "tx_pwr", False),
 )
@@ -3084,6 +3085,13 @@ def remote_to_local(r: dict[str, Any], station: dict[str, Any] | None = None) ->
 # Wavelog, so "empty -> value" and "value -> cleared" are real remote edits.
 # Unmarked baselines (stored against 3.2.5 or older, where the JSON object
 # lacked these keys) keep the tolerance of remote_hash_matches().
+#
+# A third part carries the "core" hash of the same object without tx_pwr:
+# "wl326p:<sha>:<core sha>".  It is compared when the server no longer sends
+# tx_pwr (downgrade or switch to a server older than 3.2.6), so such a server
+# does not make every marked QSO look changed in Wavelog.  Baselines in the
+# two-part format (only ever written by unreleased test builds) are still
+# understood; they compare strictly and are rewritten by the next sync.
 _REMOTE_HASH_326_PREFIX = "wl326"
 
 
@@ -3100,13 +3108,29 @@ def _remote_hash_body(r: dict[str, Any]) -> str:
     return qso_hash(remote_to_local(r, {}))
 
 
-def split_remote_hash(stored: str | None) -> tuple[bool, bool, str]:
-    """``stored`` -> (3.2.6 schema, TX power was set in Wavelog, plain hash)."""
+def _split_remote_hash_parts(stored: str | None) -> tuple[bool, bool, str, str]:
     text = str(stored or "")
     if text.startswith(_REMOTE_HASH_326_PREFIX) and ":" in text:
-        flags, _, body = text[len(_REMOTE_HASH_326_PREFIX):].partition(":")
-        return True, "p" in flags, body
-    return False, False, text
+        flags, _, rest = text[len(_REMOTE_HASH_326_PREFIX):].partition(":")
+        body, _, core = rest.partition(":")
+        return True, "p" in flags, body, core
+    return False, False, text, ""
+
+
+def split_remote_hash(stored: str | None) -> tuple[bool, bool, str]:
+    """``stored`` -> (3.2.6 schema, TX power was set in Wavelog, plain hash).
+
+    The plain hash is the full one; the optional core hash (third part, see
+    ``remote_hash``) is returned by ``remote_hash_core``.
+    """
+    marked, had_power, body, _core = _split_remote_hash_parts(stored)
+    return marked, had_power, body
+
+
+def remote_hash_core(stored: str | None) -> str:
+    """Core hash (without tx_pwr) of a marked baseline; "" if absent."""
+    marked, _had_power, _body, core = _split_remote_hash_parts(stored)
+    return core if marked else ""
 
 
 def wavelog_power_cleared(r: dict[str, Any]) -> bool:
@@ -3125,7 +3149,8 @@ def remote_hash(r: dict[str, Any]) -> str:
     if not _is_wavelog_326_object(r):
         return body
     has_power = bool(str(r.get("tx_pwr") if r.get("tx_pwr") is not None else "").strip())
-    return f"{_REMOTE_HASH_326_PREFIX}{'p' if has_power else '-'}:{body}"
+    core = _remote_hash_body({k: v for k, v in r.items() if k != "tx_pwr"}) if has_power else body
+    return f"{_REMOTE_HASH_326_PREFIX}{'p' if has_power else '-'}:{body}:{core}"
 
 
 def remote_hash_unmarked(r: dict[str, Any]) -> str:
@@ -3155,8 +3180,12 @@ def remote_hash_matches(stored: str | None, r: dict[str, Any]) -> bool:
     """
     if not stored:
         return False
-    marked, _had_power, body = split_remote_hash(stored)
+    marked, _had_power, body, core = _split_remote_hash_parts(stored)
     if marked:
+        if core and not _is_wavelog_326_object(r):
+            # Server older than 3.2.6 again: it cannot show tx_pwr, compare
+            # everything else.
+            return qso_hash_matches(core, remote_to_local(r, {}))
         return qso_hash_matches(body, remote_to_local(r, {}))
     if qso_hash_matches(stored, remote_to_local(r, {})):
         return True
@@ -3225,6 +3254,10 @@ class SyncSummary:
     deletion_false_alarms: int = 0
     # Local QSOs whose lost ADIF fields were restored from Wavelog (v0.23 upgrade).
     fields_restored: int = 0
+    # Local QSOs that took TX power/operator/contest ID from Wavelog once
+    # after its upgrade to 3.2.6 (values the older JSON object did not show;
+    # not an edit made in Wavelog, so not counted as remote_updated).
+    fields_adopted: int = 0
 
 
 @dataclass
@@ -3875,12 +3908,15 @@ class SyncEngine:
         predates Wavelog 3.2.6 (unmarked hash, see ``remote_hash``).  Such a
         baseline never saw these values, so a Wavelog edit between the last
         sync against 3.2.5 and the first against 3.2.6 is invisible to the
-        hash comparison.  Wavelog wins here: up to 3.2.5 every local TX power
-        reached Wavelog (create and PATCH), so a different value in Wavelog
-        was changed there.  OPERATOR/CONTEST_ID only fill (the logger cannot
-        PATCH them, a local value may be deliberate).  An empty Wavelog value
-        never clears local data here, it is not provably a deletion.
-        Returns the changed record or None.
+        hash comparison.  All three only FILL empty local values: a local TX
+        power that differs from Wavelog's is not provably older -- logger
+        versions up to v0.22 linked existing Wavelog QSOs without sending the
+        local power, so Wavelog may hold its station default (e.g. 100 W)
+        for a 5 W QSO.  That case is a conflict for the user to decide, see
+        ``_upgrade_power_differs``; the caller checks it first.
+        OPERATOR/CONTEST_ID cannot be PATCHed, a local value may be
+        deliberate.  An empty Wavelog value never clears local data here, it
+        is not provably a deletion.  Returns the changed record or None.
         """
         if not _is_wavelog_326_object(remote):
             return None
@@ -3888,7 +3924,7 @@ class SyncEngine:
         patch: dict[str, Any] = {}
         remote_power = str(rq.get("tx_pwr") or "").strip()
         local_power = str(q.get("tx_pwr") or "").strip()
-        if remote_power and _compact_number(remote_power) != _compact_number(local_power):
+        if remote_power and not local_power:
             patch["tx_pwr"] = remote_power
         for key in ("operator_call", "contest_id"):
             if str(rq.get(key) or "").strip() and not str(q.get(key) or "").strip():
@@ -3896,6 +3932,22 @@ class SyncEngine:
         if not patch:
             return None
         return merge_qso_records(q, patch)
+
+    @staticmethod
+    def _upgrade_power_differs(m: dict[str, Any], q: dict[str, Any], remote: dict[str, Any]) -> bool:
+        """Remote baseline from before Wavelog 3.2.6, TX power set on both sides and different.
+
+        Such a baseline never saw Wavelog's TX power, so it cannot tell which
+        side is current: Wavelog may have been edited around the upgrade, or
+        (links made by logger <= v0.22) Wavelog never got the local power and
+        holds its station default.  Neither side may overwrite the other
+        silently; the caller marks a both_changed conflict.
+        """
+        if not _is_wavelog_326_object(remote) or split_remote_hash(m.get("remote_hash"))[0]:
+            return False
+        remote_power = str(remote_to_local(remote, {}).get("tx_pwr") or "").strip()
+        local_power = str(q.get("tx_pwr") or "").strip()
+        return bool(remote_power and local_power and _compact_number(remote_power) != _compact_number(local_power))
 
     @staticmethod
     def _upgrade_power_conflict(m: dict[str, Any], q: dict[str, Any], remote: dict[str, Any]) -> bool:
@@ -3907,12 +3959,9 @@ class SyncEngine:
         otherwise the user decides (both_changed conflict) instead of the
         PATCH silently overwriting a power edit made in Wavelog.
         """
-        if not _is_wavelog_326_object(remote) or split_remote_hash(m.get("remote_hash"))[0]:
+        if not SyncEngine._upgrade_power_differs(m, q, remote):
             return False
         remote_power = str(remote_to_local(remote, {}).get("tx_pwr") or "").strip()
-        local_power = str(q.get("tx_pwr") or "").strip()
-        if not remote_power or not local_power or _compact_number(remote_power) == _compact_number(local_power):
-            return False
         return not qso_hash_matches(m.get("last_synced_hash"), dict(q, tx_pwr=remote_power))
 
     def sync(self, station_profile_id: int, station_map: dict[int, dict[str, Any]] | None = None,
@@ -3995,8 +4044,14 @@ class SyncEngine:
 
         # 1) Reconcile records that are already linked to Wavelog.
         # Local ADIF/metadata writes are batched; see sync_write_buffer.py.
-        writes = SyncWriteBuffer(self.store, self.db, qso_hash, summary)
+        # Every flushed batch rewrites the whole ADIF, so the batch grows with
+        # the logbook: a phase that changes every QSO (the one-time adoption
+        # after Wavelog's 3.2.6 upgrade) needs about four rewrites instead of
+        # one per 500 QSOs.  Crash safety does not depend on the batch size
+        # (sync_pending_apply), a cancelled sync only redoes more work.
         linked_metas = list(self.db.list_meta())
+        writes = SyncWriteBuffer(self.store, self.db, qso_hash, summary,
+                                 batch_size=max(DEFAULT_SYNC_WRITE_BATCH, len(linked_metas) // 4 + 1))
 
         def club_invisible(q: dict[str, Any] | None) -> bool:
             q_operator = str((q or {}).get("operator_call") or "").upper()
@@ -4175,6 +4230,13 @@ class SyncEngine:
                     self.db.set_status(lid, "synced", wavelog_id=wid,
                                        last_synced_hash=local_now_hash, remote_hash=rh)
                     summary.patched += 1
+                elif remote_changed and self._upgrade_power_differs(m, q, remote):
+                    # Edited in Wavelog, but the baseline predates 3.2.6: taking
+                    # Wavelog's record would silently replace a local TX power
+                    # that Wavelog may never have received (see
+                    # _upgrade_power_differs).  The user decides.
+                    self.db.set_status(lid, "conflict", wavelog_id=wid, error="both_changed")
+                    summary.conflicts += 1
                 elif remote_changed:
                     if not self.db.unchanged_since(lid, sync_snapshot.get(lid)):
                         self.db.set_status(lid, "conflict", wavelog_id=wid, error="local_changed_during_sync")
@@ -4192,8 +4254,15 @@ class SyncEngine:
                         writes.upsert(
                             lid, record,
                             wavelog_id=wid, remote_hash=remote_now_hash, counter="remote_updated",
-                            snapshot=sync_snapshot.get(lid), check_snapshot=True,
+                            snapshot=sync_snapshot.get(lid), check_snapshot=True, existing=q,
                         )
+                elif self._upgrade_power_differs(m, q, remote):
+                    # First sync against 3.2.6 with an older baseline, TX power
+                    # differs: never overwrite either side silently (QSOs
+                    # linked by logger <= v0.22 may carry Wavelog's station
+                    # default there).  The user decides.
+                    self.db.set_status(lid, "conflict", wavelog_id=wid, error="both_changed")
+                    summary.conflicts += 1
                 else:
                     # Baselines from before v0.23 (older hash schema): restore
                     # fields that older versions dropped locally, once.
@@ -4207,15 +4276,18 @@ class SyncEngine:
                     adopted = None
                     if not split_remote_hash(m.get("remote_hash"))[0]:
                         adopted = self._adopt_wavelog_326_fields(healed or q, remote)
+                    # Both are complete records derived from q (the record the
+                    # snapshot check protects): written as they are, without
+                    # re-reading the logbook per QSO.
                     if adopted is not None:
                         writes.upsert(
-                            lid, adopted, wavelog_id=wid, remote_hash=remote_now_hash, counter="remote_updated",
-                            snapshot=sync_snapshot.get(lid), check_snapshot=True, merge="replace",
+                            lid, adopted, wavelog_id=wid, remote_hash=remote_now_hash, counter="fields_adopted",
+                            snapshot=sync_snapshot.get(lid), check_snapshot=True, merge="exact", existing=q,
                         )
                     elif healed is not None:
                         writes.upsert(
                             lid, healed, wavelog_id=wid, remote_hash=remote_now_hash, counter="fields_restored",
-                            snapshot=sync_snapshot.get(lid), check_snapshot=True, merge="replace",
+                            snapshot=sync_snapshot.get(lid), check_snapshot=True, merge="exact", existing=q,
                         )
                     else:
                         # Establish/refresh the baseline for older metadata rows.

@@ -1631,6 +1631,8 @@ class QsoSyncFeatureMixin:
                        f"QSO-Links {contest_summary.linked} / Fehler {contest_summary.errors}")
                 if summary.fields_restored:
                     msg += f" · Felder aus Wavelog wiederhergestellt {summary.fields_restored}"
+                if summary.fields_adopted:
+                    msg += f" · Sendeleistung/Operator/Contest aus Wavelog 3.2.6 übernommen {summary.fields_adopted}"
                 if summary.deletion_false_alarms:
                     msg += f" · fälschlich als gelöscht erkannt und behalten {summary.deletion_false_alarms}"
                 if summary.deletions_withheld:
@@ -1741,9 +1743,16 @@ class QsoSyncFeatureMixin:
                     self.db.delete_meta(lid)
             elif force_local:
                 sid = self.db.xota_station_id_for_qso(lid) or int(self.db.get_setting("station_profile_id", "0"))
-                from logger_core import local_patch_payload, remote_hash
+                from logger_core import local_patch_payload, remote_hash, remote_hash_unmarked, split_remote_hash
                 remote = client.patch_qso(wid, local_patch_payload(q, sid, client.get_qso(wid)))
-                self.db.set_status(lid, "synced", last_synced_hash=qso_hash(q), remote_hash=remote_hash(remote))
+                rh = remote_hash(remote)
+                if not split_remote_hash(m.get("remote_hash"))[0]:
+                    # Baseline from before Wavelog 3.2.6: stay unmarked like the
+                    # sync's PATCH path, so the next sync still takes over
+                    # Wavelog's operator/contest ID once (the PATCH cannot send
+                    # them).
+                    rh = remote_hash_unmarked(remote)
+                self.db.set_status(lid, "synced", last_synced_hash=qso_hash(q), remote_hash=rh)
             else:
                 from logger_core import remote_to_local, remote_hash, wavelog_power_cleared
                 remote = client.get_qso(wid)
