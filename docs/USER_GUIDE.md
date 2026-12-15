@@ -399,9 +399,9 @@ Quellen: der DXpedition-Kalender von DA6IT.de (Rufzeichen, Varianten, Zeitraum, 
 
 Die Spalte **Status** vergleicht mit dem lokalen Logbuch (Rufzeichen samt Varianten, DXCC-Land, je Band und Mode):
 
-- **Neues Land!** (rot): Das Land ist noch auf keinem Band gearbeitet.
+- **Neues DXCC!** (rot): Das DXCC ist noch auf keinem Band gearbeitet.
 - **Neu auf Band/Mode** (orange): Das Land fehlt auf diesem Band in diesem Mode.
-- **Land ✓, Call neu** (blau): Das Land ist auf Band und Mode schon gearbeitet, aber nicht diese DXpedition.
+- **DXCC ✓, Call neu** (blau): Das DXCC ist auf Band und Mode schon gearbeitet, aber nicht diese DXpedition.
 - **✓ gearbeitet** (grün): Diese DXpedition ist auf Band und Mode schon im Log.
 
 **Gearbeitet** listet alle Bänder/Modes, auf denen die DXpedition schon im Log steht. **Nur noch nicht gearbeitete** blendet grüne Zeilen aus. Standardmäßig steht der aktuellste Spot oben; ein Klick auf eine Spaltenüberschrift sortiert danach, ein zweiter Klick dreht die Reihenfolge um. Doppelklick oder Enter stimmt den TRX per CAT ab, **QSO übernehmen** füllt das QSO-Formular, **QRZ.com öffnen** zeigt die QRZ-Seite. Unter der Tabelle stehen Zeitraum, IOTA, QSL-Weg und Infos der ausgewählten DXpedition.

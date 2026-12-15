@@ -52,9 +52,9 @@ SETTING_DXPED_AUTO = "dxped_auto_refresh"
 
 # Status keys in priority order (most interesting first) with German labels.
 DXPED_STATUS_LABELS = {
-    "new_country": "Neues Land!",
+    "new_country": "Neues DXCC!",
     "new_slot": "Neu auf Band/Mode",
-    "new_call": "Land ✓, Call neu",
+    "new_call": "DXCC ✓, Call neu",
     "worked": "✓ gearbeitet",
 }
 DXPED_STATUS_ORDER = {key: index for index, key in enumerate(DXPED_STATUS_LABELS)}
@@ -573,7 +573,7 @@ class DxpeditionsFeatureMixin:
             self._build_dx_alarm_quick_toggle(actions).grid(row=0, column=3, sticky="w", padx=(16, 0))
         legend = tk.Label(
             table,
-            text="Doppelklick/Enter: TRX abstimmen · rot: neues Land · orange: neu auf Band/Mode · blau: Land schon, Call neu · grün: gearbeitet",
+            text="Doppelklick/Enter: TRX abstimmen · rot: neues DXCC · orange: neu auf Band/Mode · blau: DXCC schon, Call neu · grün: gearbeitet",
             bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8), anchor="w", justify="left",
         )
         legend.grid(row=3, column=0, sticky="ew", pady=(6, 0))
