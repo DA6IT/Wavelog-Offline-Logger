@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
-## [0.25.1] - unveröffentlicht
+## [0.26.0] - unveröffentlicht
 
 ### Fixed
 

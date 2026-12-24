@@ -6,7 +6,7 @@ from __future__ import annotations
 
 WHATS_NEW: dict[str, tuple[str, ...]] = {
 
-    "0.25.1": (
+    "0.26.0": (
         "WSJT-X/WS-Abgleich: Hat WS ein QSO mehrfach geloggt (z. B. nach einem wiederholten RR73), wird daraus kein zusätzliches QSO mehr – weder im Logbuch noch in Wavelog. Ein zweites, echtes QSO mit derselben Station, das einige Minuten später mit anderen Rapporten geloggt wurde, bleibt erhalten.",
         "Im Sync-Ergebnis heißt es jetzt „QSL-Status geprüft“: Die Zahl nennt die QSOs, deren QSL-Status abgefragt wurde, nicht zu übertragende Änderungen.",
     ),
@@ -124,7 +124,7 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
 
 WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 
-    "0.25.1": (
+    "0.26.0": (
         "WSJT-X/WS sync: if WS logged one QSO several times (e.g. after a repeated RR73), no extra QSO is created any more – neither in the logbook nor in Wavelog. A second, genuine QSO with the same station that was logged a few minutes later with different reports is kept.",
         "The sync result now says \"QSL-Status geprüft\" (QSL status checked): the number counts the QSOs whose QSL status was queried, not changes to transfer.",
     ),
