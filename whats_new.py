@@ -6,6 +6,10 @@ from __future__ import annotations
 
 WHATS_NEW: dict[str, tuple[str, ...]] = {
 
+    "0.25.1": (
+        "WSJT-X/WS-Abgleich: Hat WS ein QSO mehrfach geloggt (z. B. nach einem wiederholten RR73), wird daraus kein zusätzliches QSO mehr – weder im Logbuch noch in Wavelog. Ein zweites, echtes QSO mit derselben Station, das einige Minuten später mit anderen Rapporten geloggt wurde, bleibt erhalten.",
+        "Im Sync-Ergebnis heißt es jetzt „QSL-Status geprüft“: Die Zahl nennt die QSOs, deren QSL-Status abgefragt wurde, nicht zu übertragende Änderungen.",
+    ),
     "0.25.0": (
         "DX-Alarm (standardmäßig aus): Systemhinweis bei neuem DXCC, neuem Band oder optional neuem Mode – aus deinem DX Cluster und den Live DXpeditionen, geprüft gegen dein Logbuch. Schalter unter Einstellungen → DX-Alarm und direkt auf den Seiten DX Cluster und Live DXpeditionen; offline gibt es keine Fehlermeldungen.",
         "Nur noch ein Logger gleichzeitig: Ein zweiter Start holt das offene Fenster nach vorne. Ist beim Start ein Port belegt (z. B. 2237 für UDP Logging), zeigt ein Hinweis oben, welcher und warum. Ein an die Taskleiste angeheftetes Fenster startet den Logger jetzt richtig.",
@@ -120,6 +124,10 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
 
 WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 
+    "0.25.1": (
+        "WSJT-X/WS sync: if WS logged one QSO several times (e.g. after a repeated RR73), no extra QSO is created any more – neither in the logbook nor in Wavelog. A second, genuine QSO with the same station that was logged a few minutes later with different reports is kept.",
+        "The sync result now says \"QSL-Status geprüft\" (QSL status checked): the number counts the QSOs whose QSL status was queried, not changes to transfer.",
+    ),
     "0.25.0": (
         "DX alert (off by default): desktop notification for a new DXCC, a new band or optionally a new mode – from your DX cluster and Live DXpeditions, checked against your logbook. Switch under Settings → DX alert and directly on the DX Cluster and Live DXpeditions pages; no error messages when offline.",
         "Only one logger at a time: starting it again brings the open window to the front. If a port is busy at startup (e.g. 2237 for UDP logging), a notice at the top says which one and why. A window pinned to the taskbar now starts the logger correctly.",

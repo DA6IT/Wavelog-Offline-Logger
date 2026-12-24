@@ -1623,7 +1623,7 @@ class QsoSyncFeatureMixin:
                 msg = (f"Upload {summary.pushed} · zu Wavelog geändert {summary.patched} · "
                        f"neu aus Wavelog {summary.pulled} · aus Wavelog aktualisiert {summary.remote_updated} · "
                        f"remote gelöscht {summary.remote_deleted} · verknüpft {summary.linked} · "
-                       f"lokal→Wavelog gelöscht {summary.deleted} · QSL-Status {summary.qsl_updated} · "
+                       f"lokal→Wavelog gelöscht {summary.deleted} · QSL-Status geprüft {summary.qsl_updated} · "
                        f"anderes Stationsprofil übersprungen {summary.scope_skipped} · "
                        f"Konflikte {summary.conflicts} · Fehler {summary.errors} · QSL-Statusfehler {summary.qsl_errors} · "
                        f"Contests neu {contest_summary.created} / geladen {contest_summary.pulled} / "

@@ -28,7 +28,7 @@ from qso_duplicates import QsoMatcher
 from sync_write_buffer import DEFAULT_BATCH_SIZE as DEFAULT_SYNC_WRITE_BATCH, SyncWriteBuffer
 
 APP_NAME = "DA6IT.de Wavelog Offline Logger"
-VERSION = "0.25.0"
+VERSION = "0.25.1"
 ADIF_VERSION = "3.1.8"
 USER_AGENT = f"DA6IT.de-Wavelog-Offline-Logger/{VERSION}"
 APP_ID_FIELD = "APP_AFUTOOLS_ID"

@@ -24,7 +24,13 @@ from logger_core import (
     qso_to_adif_fields,
 )
 
-from qso_duplicates import DEFAULT_TIME_TOLERANCE_SECONDS, QsoMatcher
+from qso_duplicates import (
+    DEFAULT_TIME_TOLERANCE_SECONDS,
+    SAME_REPORT_WINDOW_SECONDS,
+    QsoMatcher,
+    group_repeated_logs,
+    group_representative,
+)
 
 
 SETTING_ENABLED = "wsjtx_sync_enabled"  # legacy compatibility
@@ -552,6 +558,13 @@ def _normalize_qso(qso: dict[str, Any], db=None) -> dict[str, Any]:
     return row
 
 
+def _matcher_only(qso: dict[str, Any]) -> dict[str, Any]:
+    """Copy for duplicate matching only (its random local_id is not a real QSO id)."""
+    row = dict(qso)
+    row.pop("local_id", None)
+    return row
+
+
 def _valid_qso(qso: dict[str, Any]) -> bool:
     return bool(
         qso.get("call")
@@ -815,14 +828,17 @@ def _sync_wsjtx_with_local(store, db, settings: WsjtxSyncSettings) -> WsjtxSyncR
     result.local_before = len(local_qsos)
     result.wsjtx_before = len(raw_wsjtx_qsos)
 
-    local_matcher = QsoMatcher(local_qsos)
+    local_matcher = QsoMatcher(
+        local_qsos,
+        same_report_window_seconds=SAME_REPORT_WINDOW_SECONDS,
+    )
     existing_ids = {
         str(qso.get("local_id") or "")
         for qso in local_qsos
     }
 
     # WSJT-X -> local master log.
-    pending_import: list[dict[str, Any]] = []
+    incoming_qsos: list[dict[str, Any]] = []
     for raw_incoming in raw_wsjtx_qsos:
         if not _belongs_to_active_station(raw_incoming, db):
             result.scope_skipped_from_wsjtx += 1
@@ -834,9 +850,19 @@ def _sync_wsjtx_with_local(store, db, settings: WsjtxSyncSettings) -> WsjtxSyncR
             result.invalid_from_wsjtx += 1
             continue
 
-        if local_matcher.find(incoming) is not None:
-            result.duplicates_from_wsjtx += 1
+        incoming_qsos.append(incoming)
+
+    pending_import: list[dict[str, Any]] = []
+    # WS/WSJT-X may log one contact several times (repeated final exchange,
+    # "Log QSO" pressed again).  Such a group is one QSO: it is a duplicate
+    # when any of its records is already known, otherwise one record is
+    # imported and the repeats are counted as duplicates.
+    for group in group_repeated_logs(incoming_qsos):
+        if any(local_matcher.find(member) is not None for member in group):
+            result.duplicates_from_wsjtx += len(group)
             continue
+        result.duplicates_from_wsjtx += len(group) - 1
+        incoming = group_representative(group)
 
         candidate = dict(incoming)
         incoming_id = str(candidate.get("local_id") or "")
@@ -849,6 +875,11 @@ def _sync_wsjtx_with_local(store, db, settings: WsjtxSyncSettings) -> WsjtxSyncR
         pending_import.append(candidate)
         existing_ids.add(str(candidate["local_id"]))
         local_matcher.add(_normalize_qso(candidate, db))
+        # The repeats stand for the same contact: later WS records that only
+        # resemble a non-representative member are duplicates as well.
+        for member in group:
+            if member is not incoming:
+                local_matcher.add(_matcher_only(member))
         result.imported_to_local += 1
 
     if pending_import:
@@ -867,7 +898,10 @@ def _sync_wsjtx_with_local(store, db, settings: WsjtxSyncSettings) -> WsjtxSyncR
         for qso in read_wsjtx_qsos(path)
         if _belongs_to_active_station(qso, db)
     ]
-    wsjtx_matcher = QsoMatcher(wsjtx_now)
+    wsjtx_matcher = QsoMatcher(
+        wsjtx_now,
+        same_report_window_seconds=SAME_REPORT_WINDOW_SECONDS,
+    )
 
     missing_for_wsjtx: list[dict[str, Any]] = []
 

@@ -2,6 +2,16 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## [0.25.1] - unveröffentlicht
+
+### Fixed
+
+- **WSJT-X/WS-Abgleich legt keine Doppel-QSOs mehr an:** WS/WSJT-X loggt ein QSO manchmal mehrfach (wiederholte Schlussmeldung, „Log QSO“ erneut bestätigt), mit Zeiten einige Minuten auseinander. Bisher erkannte der Abgleich nur Einträge innerhalb von 90 Sekunden als dasselbe QSO; liegt das vorhandene QSO (z. B. aus Wavelog) weiter weg, wurde die Wiederholung als neues QSO übernommen und nach Wavelog hochgeladen. Jetzt gilt bei FT8/FT4 und Co.: Einträge derselben Station auf demselben Band, die in der WS-Logdatei direkt aufeinander folgen (Beginn höchstens 90 Sekunden nach dem Ende des vorigen Eintrags), zählen als ein QSO – auch wenn sich die Rapporte leicht unterscheiden, wie es bei WS-Wiederholungen üblich ist. Zusätzlich gilt ein Eintrag als schon vorhanden, wenn das Logbuch (bzw. in der Gegenrichtung die WS-Datei) dasselbe QSO mit identischen Rapporten (gesendet und empfangen, „-3“ = „-03“) innerhalb von 10 Minuten enthält. Ein zweites QSO mit derselben Station, das mehr als 90 Sekunden nach dem Ende des ersten beginnt und andere Rapporte hat, bleibt ein eigenes QSO. Der Import von ADIF-Dateien und das UDP-Logging prüfen Dubletten unverändert.
+
+### Changed
+
+- Im Sync-Ergebnis heißt „QSL-Status N“ jetzt „QSL-Status geprüft N“: Die Zahl nennt die verknüpften QSOs, deren QSL-Status bei jedem Abgleich neu abgefragt wird.
+
 ## [0.25.0] - 2026-12-15
 
 ### Added
