@@ -301,7 +301,16 @@ Ab Version 0.17.0 verwendet jedes Profil genau eine fortlaufende ADI-Datei. Beim
 
 ![Lokale Statistiken](screenshots/statistics.png)
 
-Statistiken werden ausschließlich aus dem lokalen Logbuch berechnet. Filterbar sind Zeitraum und Operator. Angezeigt werden unter anderem QSO-Anzahl, DXCC-Entities, Bänder, Modes, Länder, häufige Rufzeichen sowie Sync- und QSL-Status.
+Statistiken werden ausschließlich aus dem lokalen Logbuch berechnet. Filterbar sind Zeitraum und Operator. Unter **Bestätigt durch** legst du fest, welche Dienste als Bestätigung zählen (LoTW, QRZ, eQSL, ClubLog, optional DCL); die Auswahl gilt je Profil. Die Reiter:
+
+- **Übersicht** – QSO-Anzahl, DXCC-Entities, Bänder, Modes, Länder, häufige Rufzeichen sowie Sync- und QSL-Status.
+- **Reichweite** – Entfernung aus eigenem und fremdem Locator: ODX gesamt, je Band und je Betriebsart, Entfernungsklassen, Durchschnitt und Median je Band, die weitesten QSOs.
+- **DXCC & Diplome** – DXCC gearbeitet/bestätigt je Band als sortierbare Tabelle, Kontinente, CQ- und ITU-Zonen, Locator-Felder, US-Staaten, IOTA und noch fehlende Zonen.
+- **Zeit** – QSOs pro Monat und Jahr, nach Wochentag und als Uhrzeit-×-Band-Übersicht (UTC).
+- **Signal** – Verteilung der gesendeten und empfangenen dB-Rapporte digitaler Modes, Durchschnitt je Band.
+- **Karte** – alle Locator-Felder als Weltkarte oder als Großkreiskarte ab dem eigenen QTH mit Entfernungsringen; Farbe = Band, ausgefüllt = bestätigt. Beim Überfahren mit der Maus erscheinen Feld, Anzahl, Bänder und Rufzeichen.
+
+Das DXCC-Land wird aus dem Rufzeichen (CTY.DAT) bestimmt, damit unterschiedliche Schreibweisen importierter QSOs ein Land nicht doppelt zählen.
 
 ## 11. CAT, Rotor und Hamlib
 

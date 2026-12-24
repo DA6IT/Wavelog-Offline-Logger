@@ -67,7 +67,7 @@ ADIF import validates records, creates a ZIP backup, skips duplicates and verifi
 
 ![Statistics](../screenshots/en/statistics.png)
 
-Statistics are calculated only from the local ADI log. Filter by period and operator to inspect QSO count, entities, bands, modes, countries, callsigns, synchronization and confirmation status.
+Statistics are calculated only from the local ADI log. Filter by period and operator; under **Confirmed by** choose which services count as a confirmation (LoTW, QRZ, eQSL, ClubLog, optionally DCL), saved per profile. Tabs: **Overview** (QSO count, entities, bands, modes, countries, callsigns, sync and QSL status), **Distance** (ODX overall/per band/per mode group, distance classes, average and median per band, longest QSOs), **DXCC & awards** (DXCC worked/confirmed per band as a sortable table, continents, CQ and ITU zones, grid squares, US states, IOTA, missing zones), **Time** (QSOs per month and year, by weekday, time (UTC) × band), **Signal** (distribution of sent and received dB reports of digital modes, average per band) and **Map** (all grid squares on a world map or a great-circle map centred on your QTH with distance rings; colour = band, filled = confirmed; hover for details). The DXCC entity is derived from the callsign (CTY.DAT) so different spellings in imported QSOs do not split one entity.
 
 ## 8. CAT / Rotor / Hamlib
 

@@ -46,6 +46,16 @@ Pillow is distributed under the MIT-CMU license.
 - Project: https://github.com/python-pillow/Pillow
 - License: https://github.com/python-pillow/Pillow/blob/main/LICENSE
 
+## Natural Earth
+
+The world map on the statistics page uses simplified land outlines from
+Natural Earth 1:110m (`ne_110m_land`), embedded in `feature_stats_mapdata.py`.
+Natural Earth data is in the public domain; no attribution is required, it is
+credited here as a courtesy.
+
+- Project: https://www.naturalearthdata.com/
+- Terms of use: https://www.naturalearthdata.com/about/terms-of-use/
+
 ## Truststore
 
 Release packages include truststore 0.10.4 so HTTPS certificate validation can
