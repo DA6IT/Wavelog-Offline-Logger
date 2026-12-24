@@ -741,3 +741,20 @@ ENGLISH.update({
     'Statistiken werden im Hintergrund aktualisiert …': 'Statistics are being updated in the background …',
     'Statistiken konnten nicht aktualisiert werden': 'Statistics could not be updated',
 })
+
+
+# Statistics world map (v0.26.0, feature_stats_map.py).
+ENGLISH.update({
+    'Weltkarte': 'World map',
+    'Großkreiskarte': 'Great-circle map',
+    'Keine QSOs mit Locator im gewählten Zeitraum': 'No QSOs with a locator in the selected period',
+    '{fields} Felder · {qsos} QSOs': '{fields} grids · {qsos} QSOs',
+    'Für die Großkreiskarte fehlt der eigene Locator': 'The great-circle map needs your own locator',
+    'Bestätigt': 'Confirmed',
+    'Nur gearbeitet': 'Worked only',
+    'ohne Band': 'no band',
+    'Ost': 'East',
+    'Bänder: {bands}': 'Bands: {bands}',
+    'Rufzeichen: {calls}': 'Calls: {calls}',
+    'Entfernung {km} km · Richtung {deg}°': 'Distance {km} km · bearing {deg}°',
+})
