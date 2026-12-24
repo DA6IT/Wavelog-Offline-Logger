@@ -860,6 +860,10 @@ def _sync_wsjtx_with_local(store, db, settings: WsjtxSyncSettings) -> WsjtxSyncR
     for group in group_repeated_logs(incoming_qsos):
         if any(local_matcher.find(member) is not None for member in group):
             result.duplicates_from_wsjtx += len(group)
+            # Keep the repeats known: a later WS record that only resembles one
+            # of them must be a duplicate on this run and on every later run.
+            for member in group:
+                local_matcher.add(_matcher_only(member))
             continue
         result.duplicates_from_wsjtx += len(group) - 1
         incoming = group_representative(group)
@@ -875,8 +879,7 @@ def _sync_wsjtx_with_local(store, db, settings: WsjtxSyncSettings) -> WsjtxSyncR
         pending_import.append(candidate)
         existing_ids.add(str(candidate["local_id"]))
         local_matcher.add(_normalize_qso(candidate, db))
-        # The repeats stand for the same contact: later WS records that only
-        # resemble a non-representative member are duplicates as well.
+        # The repeats stand for the same contact (same rule as above).
         for member in group:
             if member is not incoming:
                 local_matcher.add(_matcher_only(member))

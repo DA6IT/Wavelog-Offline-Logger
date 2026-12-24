@@ -95,6 +95,8 @@ def _frequency_compatible(
 def _normalize_report(value: Any) -> str:
     """'-03', '-3', 'R-03' and '+05'/'5' compare equal; other reports as text."""
     raw = str(value or "").strip().upper()
+    if raw == "R":
+        return ""
     match = re.fullmatch(r"R?([+-]?)(\d+)", raw)
     if match and len(match.group(2)) <= 3:
         number = int(match.group(2))

@@ -168,6 +168,22 @@ class RepeatLogSyncTests(unittest.TestCase):
         result = sync_wsjtx_with_local(store, db, settings)
         self.assertEqual(result.imported_to_local, 1)
         self.assertEqual(result.duplicates_from_wsjtx, 2)
+        for _ in range(2):  # later runs must not import 10:09 either
+            again = sync_wsjtx_with_local(store, db, settings)
+            self.assertEqual((again.imported_to_local, again.appended_to_wsjtx), (0, 0))
+        self.assertEqual([q["time_on"] for q in store.scan()], ["100000"])
+
+    def test_known_group_members_cover_later_entries(self):
+        # Logbook already has 10:00:30 (from Wavelog): 10:09 matches only the
+        # second repeat and must not be imported.
+        rows = [
+            ws("3X4U", "100000", "100100", "-23", "-03"),
+            ws("3X4U", "100130", "100200", "-10", "-07"),
+            ws("3X4U", "100900", "101000", "-10", "-07"),
+        ]
+        store, settings, db = self._run([ws("3X4U", "100030", "100030", "-23", "-03")], rows)
+        result = sync_wsjtx_with_local(store, db, settings)
+        self.assertEqual(result.imported_to_local, 0)
 
     def test_reverse_direction_uses_the_report_window(self):
         # Logbook QSO 13:58:24 is the WS entry 13:55:45 (same reports): not appended.
