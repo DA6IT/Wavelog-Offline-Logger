@@ -758,3 +758,10 @@ ENGLISH.update({
     'Rufzeichen: {calls}': 'Calls: {calls}',
     'Entfernung {km} km · Richtung {deg}°': 'Distance {km} km · bearing {deg}°',
 })
+
+
+# Statistics world map review fixes (v0.26.0, feature_stats_map.py).
+ENGLISH.update({
+    '{fields} Felder · {qsos} QSOs mit Locator': '{fields} grids · {qsos} QSOs with a locator',
+    '(+{n} weitere)': '(+{n} more)',
+})

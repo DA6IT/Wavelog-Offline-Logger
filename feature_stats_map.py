@@ -10,11 +10,16 @@ two projections:
   lines from the centre are great circles, i.e. beam headings).
 
 The projection math is kept in small pure functions so it can be tested
-without a display.  All drawing happens on the Tk thread; land coordinates are
+without a display.  In the azimuthal map every land ring stays one polygon:
+segments are densified adaptively near the antipode (where the projection
+stretches along the rim), a step that still jumps across the disc is joined
+along the rim, and a ring that encloses the antipode is drawn "inverse"
+(land disc with the ring as water).  All drawing happens on the Tk thread; land coordinates are
 projected once per projection/home and only scaled on resize.
 """
 from __future__ import annotations
 
+import colorsys
 import math
 import tkinter as tk
 import tkinter.font as tkfont
@@ -32,18 +37,27 @@ PROJECTION_AZIMUTHAL = "azimuthal"
 RESIZE_DEBOUNCE_MS = 120
 DENSIFY_STEP_DEG = 2.0      # max lon/lat step before projecting into the azimuthal map
 JUMP_LIMIT = 0.35           # projected step (rim radius = 1) treated as a jump across the antipode edge
+REFINE_STEP = 0.025         # adaptive densification: target projected step near the antipode
+REFINE_MIN_DEG = 0.05       # ... but never halve a lon/lat segment below this length
+REFINE_MAX_DEPTH = 8
+RIM_NEAR = 0.98             # both ends of a remaining jump must lie this close to the rim
+RIM_ARC_STEP = math.radians(1.0)
+HOME_LAT_LIMIT = 89.999     # a home exactly on a pole has no defined bearings
 
 BAND_ORDER = (
     "2190m", "630m", "560m", "160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m",
     "8m", "6m", "5m", "4m", "2m", "1.25m", "70cm", "33cm", "23cm", "13cm", "9cm", "6cm", "3cm",
+    "1.25cm", "6mm", "4mm", "2.5mm", "2mm", "1mm", "submm",
 )
-# Mid-luminance colours: readable on the light and on the dark palette.
+# One distinct colour per ADIF band; relative luminance kept between ~0.16 and ~0.27 so every marker
+# keeps >= 1.8:1 contrast against land and water of both the light and the dark palette (tested).
 BAND_COLORS = {
-    "2190m": "#6d4c41", "630m": "#795548", "560m": "#795548",
-    "160m": "#8d6e63", "80m": "#8e44ad", "60m": "#5c6bc0", "40m": "#1e88e5", "30m": "#00acc1",
-    "20m": "#43a047", "17m": "#9e9d24", "15m": "#fb8c00", "12m": "#d81b60", "10m": "#e53935",
-    "8m": "#ff7043", "6m": "#f4b400", "5m": "#ffa726", "4m": "#a1887f", "2m": "#00897b",
-    "1.25m": "#26a69a", "70cm": "#c0ca33", "33cm": "#7cb342", "23cm": "#ab47bc", "13cm": "#7e57c2",
+    "2190m": "#a36246", "630m": "#c4564e", "560m": "#a47e30", "160m": "#98745b", "80m": "#a44aca", "60m": "#646cd2",
+    "40m": "#1879da", "30m": "#048ea3", "20m": "#298e32", "17m": "#7d8413", "15m": "#cb6f05", "12m": "#df2271",
+    "10m": "#da211b", "8m": "#e54d0c", "6m": "#b18805", "5m": "#7c743c", "4m": "#bd37b8", "2m": "#078877",
+    "1.25m": "#2d9b64", "70cm": "#729b21", "33cm": "#4b7f30", "23cm": "#b565c5", "13cm": "#7d59cf", "9cm": "#377792",
+    "6cm": "#708bc9", "3cm": "#8374e6", "1.25cm": "#ca61ab", "6mm": "#c46373", "4mm": "#0e8134", "2.5mm": "#4a8a75",
+    "2mm": "#a65a80", "1mm": "#9071b3", "submm": "#767676",
 }
 FALLBACK_BAND_COLOR = "#78909c"
 
@@ -89,19 +103,34 @@ def antipode(lat: float, lon: float) -> tuple[float, float]:
     return -lat, other
 
 
+def _lon_step(lon1: float, lon2: float) -> float:
+    """Signed longitude difference lon1 -> lon2 the short way round (across the dateline if shorter)."""
+    delta = lon2 - lon1
+    if delta > 180.0:
+        delta -= 360.0
+    elif delta < -180.0:
+        delta += 360.0
+    return delta
+
+
 def densify_ring(flat: Sequence[float], max_step: float = DENSIFY_STEP_DEG) -> list[tuple[float, float]]:
-    """Closed lon/lat ring (flat list) -> point list with no step longer than ``max_step`` degrees."""
+    """Closed lon/lat ring (flat list) -> point list with no step longer than ``max_step`` degrees.
+
+    Steps that cross the dateline are interpolated the short way round (the
+    longitudes of those points may leave [-180, 180]; the projection does not care).
+    """
     points = [(float(flat[i]), float(flat[i + 1])) for i in range(0, len(flat) - 1, 2)]
     if len(points) < 2:
         return points
     out: list[tuple[float, float]] = []
     for index, (lon1, lat1) in enumerate(points):
         lon2, lat2 = points[(index + 1) % len(points)]
+        dlon = _lon_step(lon1, lon2)
         out.append((lon1, lat1))
-        steps = int(max(abs(lon2 - lon1), abs(lat2 - lat1)) / max_step)
+        steps = int(max(abs(dlon), abs(lat2 - lat1)) / max_step)
         for step in range(1, steps + 1):
             t = step / (steps + 1)
-            out.append((lon1 + (lon2 - lon1) * t, lat1 + (lat2 - lat1) * t))
+            out.append((lon1 + dlon * t, lat1 + (lat2 - lat1) * t))
     return out
 
 
@@ -154,45 +183,192 @@ def point_in_ring(lon: float, lat: float, ring: Sequence[tuple[float, float]]) -
     return inside
 
 
+def antipode_in_ring(lat: float, lon: float, ring: Sequence[tuple[float, float]]) -> bool:
+    """point_in_ring for the map antipode; a point on the dateline is tested on both sides of the cut."""
+    if abs(lon) >= 180.0 - 1e-9:
+        return point_in_ring(179.99999, lat, ring) or point_in_ring(-179.99999, lat, ring)
+    return point_in_ring(lon, lat, ring)
+
+
+def is_cut_edge(lon1: float, lat1: float, lon2: float, lat2: float) -> bool:
+    """Artificial edge of the Natural Earth data: along the dateline cut or along the south pole."""
+    return (abs(lon1) >= 180.0 and abs(lon2) >= 180.0) or (lat1 <= -90.0 and lat2 <= -90.0)
+
+
 def _ring_lonlat(flat: Sequence[int]) -> list[float]:
     scale = float(mapdata.SCALE)
     return [value / scale for value in flat]
 
 
+def _ring_points(flat: Sequence[int]) -> list[tuple[float, float]]:
+    scale = float(mapdata.SCALE)
+    return [(flat[i] / scale, flat[i + 1] / scale) for i in range(0, len(flat) - 1, 2)]
+
+
+def _coast_pieces(points: Sequence[tuple[float, float]], coast: Sequence[bool]) -> list[list[float]]:
+    """Closed ring + per-edge flags (edge i = point i -> i+1) -> flat polylines of the flagged edges."""
+    count = len(points)
+    if count < 2 or not any(coast):
+        return []
+    if all(coast):
+        ring = list(points) + [points[0]]
+        return [[value for point in ring for value in point]]
+    start = next(index for index in range(count) if not coast[index]) + 1  # first edge after a gap
+    pieces: list[list[tuple[float, float]]] = []
+    current: list[tuple[float, float]] = []
+    for offset in range(count):
+        index = (start + offset) % count
+        if coast[index]:
+            if not current:
+                current.append(points[index])
+            current.append(points[(index + 1) % count])
+        elif current:
+            pieces.append(current)
+            current = []
+    if current:
+        pieces.append(current)
+    return [[value for point in piece for value in point] for piece in pieces if len(piece) >= 2]
+
+
+def _refine(project, a, pa, b, pb, depth: int, out: list) -> None:
+    """Recursively halve the lon/lat segment a-b while its projection is a long step (near the antipode)."""
+    if depth >= REFINE_MAX_DEPTH:
+        return
+    dlon = _lon_step(a[0], b[0])
+    if max(abs(dlon), abs(b[1] - a[1])) <= REFINE_MIN_DEG:
+        return
+    if (pb[0] - pa[0]) ** 2 + (pb[1] - pa[1]) ** 2 <= REFINE_STEP * REFINE_STEP:
+        return
+    mid = (a[0] + dlon / 2.0, (a[1] + b[1]) / 2.0)
+    pm = project(mid)
+    _refine(project, a, pa, mid, pm, depth + 1, out)
+    out.append(pm)
+    _refine(project, mid, pm, b, pb, depth + 1, out)
+
+
+def _rim_arc(pa: tuple[float, float], pb: tuple[float, float]) -> list[tuple[float, float]] | None:
+    """Points along the rim between two projected points that both lie next to it (short way round)."""
+    ra, rb = math.hypot(*pa), math.hypot(*pb)
+    if ra < RIM_NEAR or rb < RIM_NEAR:
+        return None
+    ta, tb = math.atan2(pa[1], pa[0]), math.atan2(pb[1], pb[0])
+    delta = (tb - ta + math.pi) % (2.0 * math.pi) - math.pi
+    steps = max(1, int(math.ceil(abs(delta) / RIM_ARC_STEP)))
+    arc = []
+    for step in range(1, steps):
+        t = step / steps
+        r = ra + (rb - ra) * t
+        angle = ta + delta * t
+        arc.append((r * math.cos(angle), r * math.sin(angle)))
+    return arc
+
+
+def project_ring_azimuthal(flat: Sequence[int], lat0: float, lon0: float
+                           ) -> tuple[list[tuple[float, float]], list[bool], bool]:
+    """One embedded ring -> (projected closed ring, per-edge coast flags, closed_ok).
+
+    The ring is densified (2° steps, then adaptively near the antipode until the
+    projected steps are short).  Steps that still jump across the disc (the
+    segment passes within ~0.05° of the antipode) are joined along the rim, so
+    the ring stays one closed polygon.  ``closed_ok`` is False only when a jump
+    could not be joined (both ends not at the rim).
+    """
+    raw = _ring_points(flat)
+    # South-pole edges (Antarctica) collapse to one point on the sphere: drop them, the ring then
+    # closes across the dateline (the short-way interpolation joins 180° and -180°).
+    points = [point for point in raw if point[1] > -90.0] or raw
+
+    def project(point):
+        return azimuthal_xy(point[1], point[0], lat0, lon0)
+
+    projected: list[tuple[float, float]] = []
+    coast: list[bool] = []
+    count = len(points)
+    for index in range(count):
+        a = points[index]
+        b = points[(index + 1) % count]
+        flag = not is_cut_edge(a[0], a[1], b[0], b[1])
+        dlon = _lon_step(a[0], b[0])
+        steps = int(max(abs(dlon), abs(b[1] - a[1])) / DENSIFY_STEP_DEG)
+        samples = [a] + [(a[0] + dlon * (s / (steps + 1)), a[1] + (b[1] - a[1]) * (s / (steps + 1)))
+                         for s in range(1, steps + 1)] + [(a[0] + dlon, b[1])]
+        prev, prev_p = samples[0], project(samples[0])
+        projected.append(prev_p)
+        coast.append(flag)
+        for sample in samples[1:]:
+            sample_p = project(sample)
+            extra: list[tuple[float, float]] = []
+            _refine(project, prev, prev_p, sample, sample_p, 0, extra)
+            if sample is not samples[-1]:
+                extra.append(sample_p)
+            projected.extend(extra)
+            coast.extend([flag] * len(extra))
+            prev, prev_p = sample, sample_p
+
+    closed_ok = True
+    limit_sq = JUMP_LIMIT * JUMP_LIMIT
+    if any((projected[(i + 1) % len(projected)][0] - projected[i][0]) ** 2
+           + (projected[(i + 1) % len(projected)][1] - projected[i][1]) ** 2 > limit_sq
+           for i in range(len(projected))):
+        joined: list[tuple[float, float]] = []
+        joined_coast: list[bool] = []
+        total = len(projected)
+        for index in range(total):
+            pa, pb = projected[index], projected[(index + 1) % total]
+            joined.append(pa)
+            joined_coast.append(coast[index])
+            if (pb[0] - pa[0]) ** 2 + (pb[1] - pa[1]) ** 2 > limit_sq:
+                arc = _rim_arc(pa, pb)
+                if arc is None:
+                    closed_ok = False
+                    continue
+                joined.extend(arc)
+                joined_coast.extend([coast[index]] * len(arc))
+        projected, coast = joined, joined_coast
+    return projected, coast, closed_ok
+
+
 def project_land(projection: str, home: tuple[float, float] | None) -> list[tuple[str, list[float]]]:
-    """Projected land shapes in unit coordinates: (kind, flat xy) with kind
-    ``fill`` (land polygon), ``hole`` (lake polygon), ``inverse`` (land ring that
-    encloses the map's antipode: fill the disc, then this ring as water) or
-    ``line`` (coast piece split at the antipode edge, outline only)."""
+    """Projected land shapes in unit coordinates: (kind, flat xy).
+
+    Polygons (drawn without outline): ``fill`` (land), ``hole`` (lake),
+    ``inverse`` (land ring that encloses the map's antipode: fill the disc,
+    then this ring as water).  ``coast`` pieces are the real coastlines (the
+    artificial dateline / south-pole edges of the data are left out).  ``line``
+    marks a ring that could not be drawn as a polygon (outline only) - with the
+    rim joining this only happens for a lake around the antipode.
+    """
     shapes: list[tuple[str, list[float]]] = []
+    coasts: list[tuple[str, list[float]]] = []
     if projection != PROJECTION_AZIMUTHAL or home is None:
         for kind, rings in (("fill", mapdata.LAND), ("hole", mapdata.LAKES)):
             for ring in rings:
-                lonlat = _ring_lonlat(ring)
-                flat: list[float] = []
-                for i in range(0, len(lonlat) - 1, 2):
-                    x, y = equirect_xy(lonlat[i + 1], lonlat[i])
-                    flat.extend((x, y))
-                shapes.append((kind, flat))
-        return shapes
+                points = [equirect_xy(lat, lon) for lon, lat in _ring_points(ring)]
+                raw = _ring_points(ring)
+                flags = [not is_cut_edge(*raw[i], *raw[(i + 1) % len(raw)]) for i in range(len(raw))]
+                shapes.append((kind, [value for point in points for value in point]))
+                coasts.extend(("coast", piece) for piece in _coast_pieces(points, flags))
+        return shapes + coasts
 
     lat0, lon0 = home
     anti_lat, anti_lon = antipode(lat0, lon0)
     for kind, rings in (("fill", mapdata.LAND), ("hole", mapdata.LAKES)):
         for ring in rings:
-            dense = densify_ring(_ring_lonlat(ring))
-            projected = [azimuthal_xy(lat, lon, lat0, lon0) for lon, lat in dense]
-            if ring_has_jump(projected):
-                for piece in split_at_jumps(projected):
-                    if len(piece) >= 2:
-                        shapes.append(("line", [value for point in piece for value in point]))
+            projected, flags, closed_ok = project_ring_azimuthal(ring, lat0, lon0)
+            if not closed_ok:
+                for piece in _coast_pieces(projected, flags):
+                    for part in split_at_jumps(list(zip(piece[0::2], piece[1::2])), closed=False):
+                        if len(part) >= 2:
+                            coasts.append(("coast", [value for point in part for value in point]))
+                shapes.append(("line", [value for point in projected for value in point]))
                 continue
             flat = [value for point in projected for value in point]
-            if point_in_ring(anti_lon, anti_lat, dense):
+            if antipode_in_ring(anti_lat, anti_lon, _ring_points(ring)):
                 shapes.append(("inverse" if kind == "fill" else "line", flat))
             else:
                 shapes.append((kind, flat))
-    return shapes
+            coasts.extend(("coast", piece) for piece in _coast_pieces(projected, flags))
+    return shapes + coasts
 
 
 # ---------------------------------------------------------------- colour helpers
@@ -209,7 +385,19 @@ def mix_color(first: str, second: str, amount: float) -> str:
 
 
 def band_color(band: str) -> str:
-    return BAND_COLORS.get(str(band or "").lower(), FALLBACK_BAND_COLOR)
+    key = str(band or "").strip().lower()
+    color = BAND_COLORS.get(key)
+    if color is not None:
+        return color
+    if not key:
+        return FALLBACK_BAND_COLOR
+    # Unknown band names get their own stable colour (no two legend entries share the grey fallback).
+    hue = (sum((index + 1) * ord(ch) for index, ch in enumerate(key)) * 47) % 360
+    return _hls_hex(hue / 360.0, 0.42, 0.45)
+
+
+def _hls_hex(hue: float, light: float, sat: float) -> str:
+    return "#%02x%02x%02x" % tuple(int(round(c * 255)) for c in colorsys.hls_to_rgb(hue, light, sat))
 
 
 def band_sort_key(band: str) -> tuple[int, str]:
@@ -226,13 +414,37 @@ def marker_radius(count: int, size_factor: float = 1.0) -> float:
     return min(15.0, 2.6 + 1.25 * (math.sqrt(count) - 1.0)) * size_factor
 
 
+def relative_luminance(color: str) -> float:
+    """WCAG relative luminance of a #rrggbb colour."""
+    def channel(value: int) -> float:
+        c = value / 255.0
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = _hex_rgb(color)
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def contrast_ratio(first: str, second: str) -> float:
+    high, low = sorted((relative_luminance(first), relative_luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def palette_is_dark() -> bool:
+    return relative_luminance(theme.CARD) < 0.2
+
+
 def map_palette() -> dict[str, str]:
     card, text, accent = theme.CARD, theme.TEXT, theme.ACCENT
-    water = mix_color(card, accent, 0.13)
-    land = mix_color(mix_color(card, text, 0.10), "#a89a6a", 0.12)
+    dark = palette_is_dark()
+    if dark:
+        water = mix_color(card, accent, 0.12)
+        land = mix_color(mix_color(card, text, 0.08), "#b8a46a", 0.18)
+    else:
+        # Light theme: warm sand land, clearly darker than the pale blue water (>= 1.35:1).
+        water = mix_color(card, accent, 0.12)
+        land = mix_color(mix_color(card, text, 0.12), "#b9a36a", 0.50)
     return {
-        "bg": card, "water": water, "land": land,
-        "coast": mix_color(land, text, 0.30),
+        "bg": card, "water": water, "land": land, "dark": "1" if dark else "",
+        "coast": mix_color(land, text, 0.30 if dark else 0.35),
         "grid": mix_color(water, text, 0.13),
         "ring": mix_color(water, text, 0.28),
         "text": text, "muted": theme.MUTED, "border": theme.BORDER,
@@ -241,14 +453,108 @@ def map_palette() -> dict[str, str]:
     }
 
 
+def worked_ring_color(color: str, pal: dict[str, str]) -> str:
+    """Outline colour of a 'worked only' ring marker: darker on the light map, as is on the dark map."""
+    return color if pal.get("dark") else mix_color(color, "#000000", 0.25)
+
+
+# ---------------------------------------------------------------- input validation
+def _finite(value) -> float | None:
+    if isinstance(value, bool):
+        return float(value)
+    if not isinstance(value, (int, float, str)):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def clean_home(home) -> tuple[float, float] | None:
+    """Home dict -> (lat, lon) with lat clamped off the poles and lon in [-180, 180); None when unusable."""
+    if not isinstance(home, dict):
+        return None
+    lat, lon = _finite(home.get("lat")), _finite(home.get("lon"))
+    if lat is None or lon is None or not -90.0 <= lat <= 90.0:
+        return None
+    lat = max(-HOME_LAT_LIMIT, min(HOME_LAT_LIMIT, lat))
+    lon = (lon + 180.0) % 360.0 - 180.0
+    return lat, lon
+
+
+def clean_point(point) -> dict | None:
+    """Validated copy of one map point, or None when it cannot be drawn.
+
+    ``lat``/``lon`` must be finite and in range, ``count`` a finite number
+    (missing = 1), ``bands`` a dict of finite counts (bad entries dropped),
+    ``calls`` a list/tuple (anything else is ignored), optional ``call_count``
+    (number of unique calls) a finite number >= 0.
+    """
+    if not isinstance(point, dict):
+        return None
+    lat, lon = _finite(point.get("lat")), _finite(point.get("lon"))
+    if lat is None or lon is None or not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        return None
+    raw_count = point.get("count")
+    if raw_count is None or raw_count == "":
+        count = 1
+    else:
+        number = _finite(raw_count)
+        if number is None:
+            return None
+        count = max(1, int(number))
+    bands: dict[str, int] = {}
+    raw_bands = point.get("bands")
+    if isinstance(raw_bands, dict):
+        for band, value in raw_bands.items():
+            number = _finite(value)
+            if number is not None and number >= 0:
+                bands[str(band or "")] = int(number)
+    calls: list[str] = []
+    raw_calls = point.get("calls")
+    if isinstance(raw_calls, (list, tuple)):
+        for call in raw_calls:
+            text = str(call).strip() if call is not None else ""
+            if text and text not in calls:
+                calls.append(text)
+    clean = {**point, "lat": lat, "lon": lon, "count": count, "bands": bands, "calls": calls,
+             "band": str(point.get("band") or ""), "grid": str(point.get("grid") or ""),
+             "confirmed": bool(point.get("confirmed"))}
+    call_count = _finite(point.get("call_count")) if point.get("call_count") is not None else None
+    if call_count is not None and call_count >= 0:
+        clean["call_count"] = int(call_count)
+    else:
+        clean.pop("call_count", None)
+    return clean
+
+
+_LAST_LOGGED: dict[str, str] = {}
+
+
+def _log_quietly(where: str, exc: BaseException) -> None:
+    """One changed-only startup.log line per failing map callback; never raises."""
+    line = f"Statistik-Karte: {where} fehlgeschlagen: {type(exc).__name__}: {exc}"
+    if _LAST_LOGGED.get(where) == line:
+        return
+    _LAST_LOGGED[where] = line
+    try:
+        from app_common import write_startup_log
+        write_startup_log(line)
+    except Exception:  # noqa: BLE001 - logging must never break the UI
+        return
+
+
 # ---------------------------------------------------------------- widget
 class StatsMapView(tk.Frame):
     """World map of locator fields; see module docstring."""
 
-    def __init__(self, master, *, tr: Callable[[str], str] = lambda s: s, **kw):
+    def __init__(self, master, *, tr: Callable[[str], str] = lambda s: s,
+                 number_format: Callable[[int], str] | None = None, **kw):
         kw.setdefault("bg", theme.CARD)
         super().__init__(master, **kw)
         self._map_tr = tr
+        self._map_number_format = number_format
         self._map_points: list[dict] = []
         self._map_home: dict | None = None
         self._map_home_key: tuple[float, float] | None = None
@@ -294,23 +600,17 @@ class StatsMapView(tk.Frame):
 
     # ------------------------------------------------------------ public API
     def set_data(self, points: list[dict], home: dict | None) -> None:
+        """Replace the drawn points and home.  Bad points are dropped, never raised on."""
+        if not isinstance(points, (list, tuple)):
+            points = []
         clean: list[dict] = []
-        for point in points or ():
-            try:
-                lat, lon = float(point["lat"]), float(point["lon"])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
-                continue
-            clean.append({**point, "lat": lat, "lon": lon, "count": max(1, int(point.get("count") or 1))})
+        for point in points:
+            cleaned = clean_point(point)
+            if cleaned is not None:
+                clean.append(cleaned)
         self._map_points = clean
         self._map_point_cache.clear()
-        home_key = None
-        if home:
-            try:
-                home_key = (float(home["lat"]), float(home["lon"]))
-            except (KeyError, TypeError, ValueError):
-                home_key = None
+        home_key = clean_home(home)
         if home_key != self._map_home_key:
             self._map_land_cache = {
                 key: value for key, value in self._map_land_cache.items() if key[0] == PROJECTION_WORLD
@@ -324,6 +624,27 @@ class StatsMapView(tk.Frame):
             self._map_draw_overlay()
         else:
             self._map_redraw()
+
+    # ------------------------------------------------------------ number formatting
+    def _map_language(self) -> str:
+        owner = getattr(self._map_tr, "__self__", None)
+        language = getattr(owner, "language", None)
+        if isinstance(language, str) and language:
+            return "en" if language == "en" else "de"
+        try:
+            return "en" if self._map_tr("Weltkarte") != "Weltkarte" else "de"
+        except Exception:  # noqa: BLE001 - a broken translator must not break the map
+            return "de"
+
+    def _map_number(self, value) -> str:
+        """Integer with the page's thousands separator (German '.', English ',')."""
+        if self._map_number_format is not None:
+            try:
+                return str(self._map_number_format(value))
+            except Exception:  # noqa: BLE001 - fall back to the built-in format
+                pass
+        text = f"{int(round(float(value))):,}"
+        return text if self._map_language() == "en" else text.replace(",", ".")
 
     # ------------------------------------------------------------ events
     def _map_on_projection(self) -> None:
@@ -354,6 +675,13 @@ class StatsMapView(tk.Frame):
             self._map_resize_job = None
 
     def _map_on_motion(self, event) -> None:
+        try:
+            self._map_on_motion_unsafe(event)
+        except Exception as exc:  # noqa: BLE001 - Tk callback: log quietly, keep the UI alive
+            _log_quietly("Tooltip", exc)
+            self._map_hide_tip()
+
+    def _map_on_motion_unsafe(self, event) -> None:
         index = self._map_hit_test(event.x, event.y)
         if index is None:
             self._map_hide_tip()
@@ -387,8 +715,9 @@ class StatsMapView(tk.Frame):
             az_button.configure(state="normal")
         parts = []
         if self._map_points:
-            parts.append(tr("{fields} Felder · {qsos} QSOs").format(
-                fields=len(self._map_points), qsos=sum(point["count"] for point in self._map_points)))
+            parts.append(tr("{fields} Felder · {qsos} QSOs mit Locator").format(
+                fields=self._map_number(len(self._map_points)),
+                qsos=self._map_number(sum(point["count"] for point in self._map_points))))
         if self._map_home_key is None:
             parts.append(tr("Für die Großkreiskarte fehlt der eigene Locator"))
         self.map_summary.configure(text="  ·  ".join(parts))
@@ -476,6 +805,12 @@ class StatsMapView(tk.Frame):
 
     # ------------------------------------------------------------ drawing
     def _map_redraw(self) -> None:
+        try:
+            self._map_redraw_unsafe()
+        except Exception as exc:  # noqa: BLE001 - Tk callback: log quietly, keep the UI alive
+            _log_quietly("Zeichnen", exc)
+
+    def _map_redraw_unsafe(self) -> None:
         canvas = self.canvas
         width, height = self._map_canvas_size()
         self._map_hide_tip()
@@ -505,7 +840,7 @@ class StatsMapView(tk.Frame):
             self._map_layout = (projection, cx, cy, scale, (cx - scale, cy - scale / 2, cx + scale, cy + scale / 2))
 
         self._map_draw_base(projection)
-        self._map_draw_overlay(legend_rows=legend_rows, legend_top=avail_h + 4)
+        self._map_draw_overlay_unsafe(legend_rows=legend_rows, legend_top=avail_h + 4)
         self._map_drawn_size = (width, height)
 
     def _map_draw_base(self, projection: str) -> None:
@@ -523,19 +858,23 @@ class StatsMapView(tk.Frame):
                 y = cy - lat / 180.0 * scale
                 canvas.create_line(bounds[0], y, bounds[2], y, fill=pal["grid"], width=1, tags=tags)
 
+        # Polygons carry no coast outline (that would draw the dateline / south-pole cuts of the data as
+        # seams); land polygons are outlined in their own colour so neighbours meet without a gap, and the
+        # real coastlines are drawn on top as separate lines.
         shapes = self._map_land(projection)
         for kind, flat in shapes:
             if kind == "inverse":
                 canvas.create_oval(*bounds, fill=pal["land"], outline="", tags=tags)
-                canvas.create_polygon(*self._map_to_px(flat), fill=pal["water"], outline=pal["coast"], tags=tags)
+                canvas.create_polygon(*self._map_to_px(flat), fill=pal["water"], outline="", tags=tags)
         for kind, flat in shapes:
             if kind == "fill":
-                canvas.create_polygon(*self._map_to_px(flat), fill=pal["land"], outline=pal["coast"], tags=tags)
+                canvas.create_polygon(*self._map_to_px(flat), fill=pal["land"], outline=pal["land"], tags=tags)
         for kind, flat in shapes:
             if kind == "hole":
-                canvas.create_polygon(*self._map_to_px(flat), fill=pal["water"], outline=pal["coast"], tags=tags)
-            elif kind == "line":
-                canvas.create_line(*self._map_to_px(flat), fill=pal["coast"], tags=tags)
+                canvas.create_polygon(*self._map_to_px(flat), fill=pal["water"], outline=pal["water"], tags=tags)
+        for kind, flat in shapes:
+            if kind == "coast" and len(flat) >= 4:
+                canvas.create_line(*self._map_to_px(flat), fill=pal["coast"], tags=tags + ("coast",))
 
         if projection == PROJECTION_AZIMUTHAL:
             self._map_draw_rings(cx, cy, scale)
@@ -568,6 +907,12 @@ class StatsMapView(tk.Frame):
 
     def _map_draw_overlay(self, legend_rows=None, legend_top: float | None = None) -> None:
         """Points, home marker, legend and empty state (everything that depends on the data)."""
+        try:
+            self._map_draw_overlay_unsafe(legend_rows, legend_top)
+        except Exception as exc:  # noqa: BLE001 - never let bad data break the statistics page
+            _log_quietly("Punkte", exc)
+
+    def _map_draw_overlay_unsafe(self, legend_rows=None, legend_top: float | None = None) -> None:
         canvas = self.canvas
         if self._map_layout is None:
             return
@@ -599,7 +944,8 @@ class StatsMapView(tk.Frame):
                 create_oval(x - r, y - r, x + r, y + r, fill=color, outline=mix_color(color, "#000000", 0.35),
                             tags=("point",))
             else:
-                create_oval(x - r, y - r, x + r, y + r, fill="", outline=color, width=2, tags=("point",))
+                create_oval(x - r, y - r, x + r, y + r, fill="", outline=worked_ring_color(color, pal), width=2,
+                            tags=("point",))
             hits.append((x, y, r, index))
         self._map_hits = hits
 
@@ -635,7 +981,7 @@ class StatsMapView(tk.Frame):
         tr = self._map_tr
         count = int(point.get("count") or 1)
         lines = [str(point.get("grid") or "").upper() or "—",
-                 "1 QSO" if count == 1 else tr("{count} QSOs").format(count=count)]
+                 "1 QSO" if count == 1 else tr("{count} QSOs").format(count=self._map_number(count))]
         bands = point.get("bands") or {}
         if bands:
             ordered = sorted(bands.items(), key=lambda item: (-int(item[1] or 0), band_sort_key(item[0])))
@@ -643,15 +989,22 @@ class StatsMapView(tk.Frame):
             if len(ordered) > 6:
                 text += f" (+{len(ordered) - 6})"
             lines.append(tr("Bänder: {bands}").format(bands=text))
-        calls = [str(call) for call in (point.get("calls") or [])[:5] if call]
+        all_calls = point.get("calls") if isinstance(point.get("calls"), (list, tuple)) else []
+        calls = [str(call) for call in all_calls[:5] if call]
         if calls:
-            more = f" (+{count - len(calls)})" if count > len(calls) else ""
-            lines.append(tr("Rufzeichen: {calls}").format(calls=", ".join(calls) + more))
+            # "+N" counts further unique calls: from call_count when the data provides it, else only the
+            # extra entries of the list itself (the QSO count is no call count).
+            total = point.get("call_count")
+            unique = total if isinstance(total, int) and not isinstance(total, bool) else len(all_calls)
+            text = ", ".join(calls)
+            if unique > len(calls):
+                text += " " + tr("(+{n} weitere)").format(n=self._map_number(unique - len(calls)))
+            lines.append(tr("Rufzeichen: {calls}").format(calls=text))
         lines.append(tr("Bestätigt") if point.get("confirmed") else tr("Nur gearbeitet"))
         if self._map_home_key is not None:
             km, bearing = distance_bearing(self._map_home_key[0], self._map_home_key[1], point["lat"], point["lon"])
             lines.append(tr("Entfernung {km} km · Richtung {deg}°").format(
-                km=f"{km:.0f}", deg=f"{bearing:.0f}"))
+                km=self._map_number(km), deg=f"{bearing:.0f}"))
         return lines
 
     def _map_show_tip(self, index: int, x: float, y: float) -> None:
