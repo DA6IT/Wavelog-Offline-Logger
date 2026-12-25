@@ -43,6 +43,7 @@ app.py
 ├── feature_dxalarm.py
 ├── feature_dxcluster.py
 ├── feature_dxpeditions.py
+├── feature_spaceweather.py
 ├── feature_udp.py
 ├── feature_backup.py
 └── feature_settings.py
@@ -102,6 +103,7 @@ usage_stats.py
 | `feature_dxalarm.py` | DX-Alarm: Systemhinweis bei neuem DXCC/Band/Mode aus Cluster-Spots und Live DXpeditionen |
 | `feature_dxcluster.py` | DX-Cluster und Spots |
 | `feature_dxpeditions.py` | Aktive DXpeditionen (DA6IT.de-Kalender, Spots, Gearbeitet-Status) |
+| `feature_spaceweather.py` | Funkwetter: HamQSL-Zeile im Kopfbereich (SFI/K/A, Bandampel, Tooltip), stündlicher Abruf, SFI/A_INDEX/K_INDEX in neue QSOs |
 | `feature_udp.py` | UDP-/WSJT-X-Live-Logging |
 | `feature_backup.py` | Backup/Restore |
 | `feature_settings.py` | Einstellungsseiten |

@@ -14,6 +14,9 @@ class UiPreferences:
     theme: str = "light"
     qso_notifications: bool = True
     last_whats_new_version: str = ""
+    # Funkwetter (HamQSL, v0.26): on by default, also for existing installs.
+    spaceweather_enabled: bool = True
+    spaceweather_qso_fields: bool = True
 
     def normalized(self) -> "UiPreferences":
         language = self.language if self.language in {"de", "en"} else "de"
@@ -23,6 +26,8 @@ class UiPreferences:
             theme=theme,
             qso_notifications=bool(self.qso_notifications),
             last_whats_new_version=str(self.last_whats_new_version or "").strip(),
+            spaceweather_enabled=bool(self.spaceweather_enabled),
+            spaceweather_qso_fields=bool(self.spaceweather_qso_fields),
         )
 
 
@@ -59,6 +64,8 @@ def load_ui_preferences(data_dir: Path) -> UiPreferences:
             theme=str(payload.get("theme", "light")),
             qso_notifications=bool(payload.get("qso_notifications", True)),
             last_whats_new_version=str(payload.get("last_whats_new_version", "")),
+            spaceweather_enabled=bool(payload.get("spaceweather_enabled", True)),
+            spaceweather_qso_fields=bool(payload.get("spaceweather_qso_fields", True)),
         ).normalized()
     except (OSError, ValueError, TypeError):
         return UiPreferences()
@@ -76,6 +83,8 @@ def save_ui_preferences(data_dir: Path, preferences: UiPreferences) -> None:
             "theme": normalized.theme,
             "qso_notifications": normalized.qso_notifications,
             "last_whats_new_version": normalized.last_whats_new_version,
+            "spaceweather_enabled": normalized.spaceweather_enabled,
+            "spaceweather_qso_fields": normalized.spaceweather_qso_fields,
         }, indent=2) + "\n",
         encoding="utf-8",
     )
@@ -764,4 +773,45 @@ ENGLISH.update({
 ENGLISH.update({
     '{fields} Felder · {qsos} QSOs mit Locator': '{fields} grids · {qsos} QSOs with a locator',
     '(+{n} weitere)': '(+{n} more)',
+})
+
+
+# Funkwetter / space weather from HamQSL (v0.26.0, feature_spaceweather.py).
+ENGLISH.update({
+    'Funkwetter (HamQSL)': 'Space weather (HamQSL)',
+    'SFI {sfi} · Sonnenflecken {ssn}': 'SFI {sfi} · sunspots {ssn}',
+    'A-Index {a} · K-Index {k}': 'A index {a} · K index {k}',
+    'Röntgen {xray} · Sonnenwind {wind} km/s': 'X-ray {xray} · solar wind {wind} km/s',
+    'Erdmagnetfeld: {value}': 'Geomagnetic field: {value}',
+    'Rauschen: {value} · Polarlicht: {aurora}': 'Noise: {value} · aurora: {aurora}',
+    'Tag': 'Day',
+    'Nacht': 'Night',
+    'Jetzt: Tag': 'Now: day',
+    'Jetzt: Nacht': 'Now: night',
+    '(Sonnenstand am eigenen Locator)': '(sun position at your locator)',
+    '(ohne Locator: 06–18 UTC)': '(no locator: 06–18 UTC)',
+    'HamQSL-Stand: {updated}': 'HamQSL updated: {updated}',
+    'Abgerufen vor {age}': 'Fetched {age} ago',
+    'zuletzt aktualisiert vor {age} · offline': 'last updated {age} ago · offline',
+    'Noch keine Daten · offline': 'No data yet · offline',
+    'Daten: N0NBH · hamqsl.com': 'Data: N0NBH · hamqsl.com',
+    'Rechtsklick: aktualisieren oder ausblenden': 'Right-click: refresh or hide',
+    '1 Tag': '1 day',
+    '{n} Tagen': '{n} days',
+    'Funkwetter jetzt aktualisieren': 'Refresh space weather now',
+    'Funkwetter ausblenden': 'Hide space weather',
+    'Funkwetter-Einstellungen …': 'Space weather settings …',
+    'Funkwetter ausgeblendet · wieder einschalten unter Einstellungen → Allgemein':
+        'Space weather hidden · switch it on again under Settings → General',
+    'Funkwetter anzeigen\n(lädt stündlich von hamqsl.com)': 'Show space weather\n(loads hourly from hamqsl.com)',
+    'SFI, A- und K-Index in neue QSOs eintragen': 'Add SFI, A and K index to new QSOs',
+    (
+        'Standardmäßig an: SFI, K- und A-Index plus HamQSL-Bandbedingungen oben neben dem Profil '
+        '(Daten N0NBH, höchstens stündlich, offline ohne Meldung). Die Indizes kommen nur in frisch '
+        'geloggte QSOs, nie in Importe. Wirkt sofort.'
+    ): (
+        'On by default: SFI, K and A index plus HamQSL band conditions at the top next to the profile '
+        '(data N0NBH, at most hourly, silent when offline). The indices go into freshly logged QSOs only, '
+        'never into imports. Takes effect immediately.'
+    ),
 })

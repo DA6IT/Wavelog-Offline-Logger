@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import os
 import threading
 import webbrowser
@@ -7,7 +8,7 @@ from datetime import datetime
 import tkinter as tk
 from tkinter import messagebox, ttk
 from logger_core import VERSION
-from ui_preferences import UiPreferences, save_ui_preferences
+from ui_preferences import save_ui_preferences
 from update_check import (
     current_windows_launcher, download_verified_asset, find_newer_release, select_update_asset, windows_update_helper_script,
 )
@@ -32,12 +33,7 @@ class UpdateFeatureMixin:
             messagebox.showinfo("Was ist neu?", "Für diese Version liegen keine Versionshinweise vor.", parent=self)
             return
         if mark_seen:
-            self.ui_preferences = UiPreferences(
-                language=self.ui_preferences.language,
-                theme=self.ui_preferences.theme,
-                qso_notifications=self.ui_preferences.qso_notifications,
-                last_whats_new_version=VERSION,
-            )
+            self.ui_preferences = dataclasses.replace(self.ui_preferences, last_whats_new_version=VERSION)
             save_ui_preferences(self.data_dir, self.ui_preferences)
         dialog = tk.Toplevel(self)
         dialog.title(f"Neu in Version {VERSION}")

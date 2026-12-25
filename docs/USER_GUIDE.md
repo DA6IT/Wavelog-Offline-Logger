@@ -429,6 +429,16 @@ Quellen: die Spots der eigenen DX-Cluster-Verbindung beim Eintreffen (ohne zusä
 
 Gleicher Call auf gleichem Band und Mode meldet sich höchstens alle 30 Minuten. Ignoriert werden Cluster-Spots älter als 10 Minuten (beim Verbinden liefert der Cluster ältere Spots nach), das eigene Rufzeichen und alle Spots, solange das Logbuch nach Start oder Profilwechsel noch lädt. Ohne Internet, bei getrenntem Cluster oder wenn DA6IT.de nicht antwortet, erscheint keine Fehlermeldung – es gibt dann einfach keine Alarme. Die Statuszeile in der DX-Alarm-Karte zeigt, wann zuletzt geprüft wurde, ob die DXpeditionen erreichbar sind und den letzten Alarm.
 
+### 12.3 Funkwetter (HamQSL)
+
+Rechts oben unter der Profilauswahl zeigt eine kompakte Zeile das aktuelle Funkwetter auf jeder Seite: **SFI · K · A** (K ab 4 gelb, ab 5 rot) und je einen Ampelpunkt für die HamQSL-Bandgruppen **80-40, 30-20, 17-15 und 12-10** (grün = gut, gelb = mittel, rot = schlecht, grau = unbekannt). Ob die Tag- oder die Nachtwerte gelten, entscheidet der Sonnenstand am eigenen Locator des Profils (Tag bis 6° unter dem Horizont); ohne Locator gilt 06–18 UTC als Tag. In schmalen Fenstern entfallen zuerst die Bandbeschriftungen, dann die Punkte.
+
+Der Tooltip (Maus über der Zeile) zeigt alle Werte: SFI, Sonnenflecken, A- und K-Index, Röntgen, Sonnenwind, Erdmagnetfeld, Rauschen, Polarlicht, die Bandbedingungen für Tag und Nacht, den HamQSL-Stand (GMT), wann zuletzt abgerufen wurde, und die Quelle „Daten: N0NBH · hamqsl.com“. Rechtsklick: **jetzt aktualisieren**, **ausblenden** oder die Einstellungen öffnen.
+
+Das Funkwetter ist **standardmäßig an** und lädt höchstens **stündlich** den öffentlichen Feed von `hamqsl.com`. Abschalten unter **Einstellungen → Allgemein → Funkwetter anzeigen** – dann gibt es keinen Abruf und keinen Timer mehr. Ohne Internet erscheint keine Meldung: Die Zeile zeigt die zuletzt geladenen Werte (grau, wenn älter als 3 Stunden), der Tooltip „zuletzt aktualisiert vor … · offline“.
+
+**SFI, A- und K-Index in neue QSOs eintragen** (standardmäßig an, nur bei eingeschaltetem Funkwetter): Beim Speichern im QSO-Formular, im Fast Log, im Contest Logging und bei UDP-QSOs von WSJT-X/WS werden die ADIF-Felder `SFI`, `A_INDEX` und `K_INDEX` eingetragen – nur wenn die Daten frisch sind (höchstens 3 Stunden alt) und die QSO-Zeit höchstens 3 Stunden von jetzt abweicht. Vorhandene Werte werden nie überschrieben; ADIF-Import, Wavelog-Abgleich und WSJT-X/WS-Dateisync tragen nichts ein. Die Werte bleiben in der ADI-Datei und im Export erhalten und werden beim Hochladen eines neuen QSOs an Wavelog mitgeschickt (eine spätere Bearbeitung ändert sie in Wavelog nicht).
+
 ## 13. UDP Logging / WSJT-X
 
 ![UDP Logging](screenshots/udp-logging.png)
@@ -475,6 +485,7 @@ Netzwerk können aktivierte, konfigurierte oder ausdrücklich gestartete Funktio
 - DX-Cluster-Empfang und Spotversand
 - Seite **Live DXpeditionen**: Abruf des DXpedition-Kalenders und der Spot-Übersicht von `da6it.de` (nur solange die Seite offen ist, abschaltbar; es werden keine Profil- oder QSO-Daten gesendet)
 - **DX-Alarm** (standardmäßig aus): bei eingeschaltetem Alarm derselbe Abruf von `da6it.de` alle 5 Minuten im Hintergrund, auch bei geschlossener Seite (Quelle „Live DXpeditionen“ abschaltbar)
+- **Funkwetter** (standardmäßig an, abschaltbar unter **Einstellungen → Allgemein**): höchstens stündlich ein normaler Abruf des öffentlichen HamQSL-Feeds von `hamqsl.com` (N0NBH); es werden keine Rufzeichen, Locator-, Profil- oder QSO-Daten gesendet
 - Release-Prüfung
 - einmalige Windows-Runtime-Einrichtung
 

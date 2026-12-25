@@ -31,6 +31,7 @@ Ein Offline-first Desktop-Logger für Funkamateure: unterwegs loggen, auch wenn 
 - Rotorsteuerung über Hamlib `rotctld` mit Live-Position, Kompass, Peilungsübernahme, STOP und Dummy-Test ohne Hardware
 - Telnet-DX-Cluster, Filter, Worked-Markierung und Spotversand
 - **DX-Alarm** (abschaltbar, standardmäßig aus): Systemhinweis bei neuem DXCC, neuem Band oder (optional) neuem Mode aus DX-Cluster-Spots und Live DXpeditionen, mit Band- und Mode-Filter
+- **Funkwetter** (standardmäßig an, abschaltbar): kompakte Zeile im Kopfbereich mit SFI, K- und A-Index und Ampel je HamQSL-Bandgruppe für Tag/Nacht am eigenen Locator, Details im Tooltip; trägt SFI, A- und K-Index automatisch in neu geloggte QSOs ein (Daten: N0NBH, hamqsl.com, stündlich)
 - Seite **Live DXpeditionen**: nur in den letzten 30 Minuten gespottete DXpeditionen mit Band/Mode/Frequenz, Gearbeitet-Status je Band und Mode, Richtung und Entfernung (Daten vom DA6IT.de DXpedition-Kalender)
 - bidirektionaler WSJT-X-Dateisync über `wsjtx_log.adi` mit Backup, Dublettenschutz und optionalem Abgleich bei Start/Beenden
 - WSJT-X-Live-Status und geloggte QSOs weiterhin zusätzlich über UDP
@@ -108,6 +109,7 @@ Der Logger ersetzt Wavelog nicht. Er ergänzt es für portable Einsätze, DXpedi
 
 - ADI ist das primäre QSO-Logbuch; SQLite enthält Einstellungen und Sync-Metadaten.
 - Ohne Internet bleibt die App still im Modus `LOCAL ONLY`.
+- Das Funkwetter ist standardmäßig an und lädt höchstens stündlich den öffentlichen HamQSL-Feed von `hamqsl.com` (nur ein normaler Abruf mit App-Name und -Version, keine Rufzeichen oder QSOs); abschaltbar unter **Einstellungen → Allgemein**. Offline bleibt es still.
 - Ein Laufzeit-Push überträgt ausschließlich neue, unverknüpfte QSOs.
 - Änderungen, Downloads, Löschungen und Konflikte behandelt nur der vollständige Sync.
 - Profil-Löschung wirkt ausschließlich lokal und löscht keine Wavelog-Daten.

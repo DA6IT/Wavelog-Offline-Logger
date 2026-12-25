@@ -158,6 +158,10 @@ WAVELOG_EXTRA_FIELDS = (
 # ``qso_hash_matches`` so an upgrade never looks like a local/remote edit.
 SYNC_FIELDS = SYNC_FIELDS_V2 + ["prop_mode"] + [f"x:{name}" for name in WAVELOG_EXTRA_FIELDS]
 
+# ADIF space weather fields (adif_extra) sent to Wavelog on create only, with
+# their ADIF upper bound.  Deliberately NOT in SYNC_FIELDS / the remote hash.
+SPACE_WEATHER_CREATE_FIELDS = (("SFI", 300), ("A_INDEX", 400), ("K_INDEX", 9))
+
 # v0.10 and earlier did not include the contest fields in the sync hash.  Keep
 # that exact schema so old metadata can be upgraded without being mistaken for
 # a real local+remote edit (which would otherwise create mass conflicts).
@@ -2895,6 +2899,17 @@ def local_to_wavelog(q: dict[str, Any], station_profile_id: int, *, include_oper
     # Wavelog's documented PATCH field allow-list.
     if include_operator and q.get("contest_id"):
         p["contest_id"] = str(q.get("contest_id") or "").upper()
+    # Space weather indices (SFI, A_INDEX, K_INDEX; filled by the logger's
+    # Funkwetter feature or present in an imported ADIF).  Wavelog API v2
+    # passes unknown keys of a create to Logbook_model::import (COL_SFI,
+    # COL_A_INDEX, COL_K_INDEX); PATCH has no such editable fields and the
+    # JSON object does not return them, so they are sent on create only and
+    # never enter qso_hash()/remote_hash().  Out-of-range values stay local.
+    if include_operator:
+        for name, upper in SPACE_WEATHER_CREATE_FIELDS:
+            text = str(extra.get(name) or "").strip()
+            if text.isascii() and text.isdigit() and len(text) <= 3 and int(text) <= upper:
+                p[name.lower()] = int(text)
     return {k: v for k, v in p.items() if v is not None}
 
 
