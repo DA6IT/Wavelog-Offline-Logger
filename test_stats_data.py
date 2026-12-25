@@ -3,19 +3,27 @@ from __future__ import annotations
 import random
 import time
 import unittest
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
 from feature_stats_data import (
     DEFAULT_CONFIRM_SERVICES,
     SIGNAL_BIN_LABELS,
+    StatsCancelled,
+    WAE_PARENT_ENTITIES,
+    _db_report,
     compute_extended_stats,
+    dxcc_entity,
     format_confirm_services,
+    is_wsjt_mode,
     locator_field,
     mode_group,
     normalize_band,
     parse_confirm_services,
+    qso_operator,
     sort_bands,
+    valid_locator,
 )
 from logger_core import CountryDB
 
@@ -70,6 +78,45 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(locator_field("jo31ej"), "JO31")
         self.assertEqual(locator_field("JO"), "")
         self.assertEqual(locator_field("ZZ99"), "")
+        self.assertEqual(locator_field("JO31E"), "JO31")
+
+    def test_odd_length_locators_use_longest_valid_even_prefix(self):
+        self.assertEqual(valid_locator("JO31E"), "JO31")
+        self.assertEqual(valid_locator("jn58td5"), "JN58TD")
+        self.assertEqual(valid_locator("JN58TD25YZ"), "JN58TD25")  # YZ is no valid square
+        self.assertEqual(valid_locator("JN58TD25KL"), "JN58TD25KL")
+        self.assertEqual(valid_locator("FN4"), "")
+        self.assertEqual(valid_locator("JO"), "")
+        stats = compute_extended_stats(
+            [qso("DL1ABC", grid="JO31E"), qso("DL1ABC", grid="JN58TD5")], home_locator="JO31EJ")
+        self.assertEqual(stats["reach"]["with_distance"], 2)
+        self.assertEqual(stats["awards"]["fields"]["worked"], 2)
+        self.assertEqual({p["grid"] for p in stats["map"]["points"]}, {"JO31", "JN58"})
+        self.assertEqual({r["grid"] for r in stats["reach"]["top"]}, {"JO31", "JN58TD"})
+        # odd own locator works too
+        own = compute_extended_stats([qso("DL1ABC", grid="JN58TD", my_grid="JO31E")])
+        self.assertEqual(own["reach"]["with_distance"], 1)
+
+    def test_operator_falls_back_to_station_call(self):
+        self.assertEqual(qso_operator({"operator_call": "da6it", "station_call": "DK0GN"}), "DA6IT")
+        self.assertEqual(qso_operator({"operator_call": "", "station_call": "dk0gn"}), "DK0GN")
+        self.assertEqual(qso_operator({"operator_call": " ", "station_call": None}), "")
+
+    def test_top_n_zero_and_cancel(self):
+        stats = compute_extended_stats([qso("DL1ABC", grid="JN58")], top_n=0, home_locator="JO31")
+        self.assertEqual(stats["reach"]["top"], [])
+        self.assertEqual(stats["reach"]["with_distance"], 1)
+        polls = []
+
+        def cancel():
+            polls.append(1)
+            return len(polls) >= 3
+
+        with self.assertRaises(StatsCancelled):
+            compute_extended_stats([qso("DL1ABC")] * 5000, cancel=cancel)
+        self.assertEqual(len(polls), 3)  # polled every 1000 QSOs
+        done = compute_extended_stats([qso("DL1ABC")] * 2500, cancel=lambda: False)
+        self.assertEqual(done["count"], 2500)
 
 
 class ReachTests(unittest.TestCase):
@@ -197,6 +244,59 @@ class AwardTests(unittest.TestCase):
         self.assertEqual(sorted(calls), ["BAD", "DL1ABC"])
         self.assertEqual(stats["entities"]["Fallback"], 1)
 
+    def test_wae_areas_fold_into_dxcc_entity_with_real_cty(self):
+        db = CountryDB(ROOT / "cty.dat")
+        calls = {
+            "IT9ABC": "Italy", "IG9A": "Italy", "I1ABC": "Italy",
+            "TA1AA": "Asiatic Turkey", "TA2AA": "Asiatic Turkey",
+            "4U1VIC": "Austria", "OE1ABC": "Austria",
+            "GB2ELH": "Scotland", "MM0ZET": "Scotland",
+            "JW2US": "Svalbard", "JW1ABC": "Svalbard",
+            "Z60A": "Kosovo",  # *Z6 in CTY.DAT, but DXCC #522
+        }
+        # the real CTY.DAT still reports the WAE areas (the reason for the map)
+        self.assertEqual(db.lookup("IT9ABC").country, "Sicily")
+        self.assertEqual(db.lookup("JW2US").country, "Bear Island")
+        meta = {"z": {"wavelog_id": 9}}
+        qsl = {9: {"lotw": "confirmed"}}
+        qsos = [qso(call, "20m" if i % 2 else "40m", "CW" if call == "IT9ABC" else "FT8", lid=call)
+                for i, call in enumerate(calls)]
+        qsos[0]["local_id"] = "z"  # IT9ABC (Sicily) confirmed -> Italy confirmed
+        stats = compute_extended_stats(qsos, meta_by_id=meta, qsl_by_wid=qsl, country_lookup=db.lookup)
+        dxcc = stats["awards"]["dxcc"]
+        names = {row["entity"] for row in dxcc["rows"]}
+        self.assertEqual(names, set(calls.values()))
+        self.assertEqual(dxcc["worked"], 6)
+        self.assertTrue(names.isdisjoint(WAE_PARENT_ENTITIES))
+        rows = {row["entity"]: row for row in dxcc["rows"]}
+        self.assertEqual(rows["Italy"]["count"], 3)
+        self.assertEqual((rows["Italy"]["prefix"], rows["Italy"]["cont"]), ("I", "EU"))
+        self.assertEqual((rows["Asiatic Turkey"]["prefix"], rows["Asiatic Turkey"]["cont"]), ("TA", "AS"))
+        self.assertEqual(rows["Kosovo"]["prefix"], "Z6")
+        self.assertTrue(rows["Italy"]["confirmed"])
+        self.assertEqual(dxcc["confirmed"], 1)
+        self.assertEqual(dxcc["per_group"]["CW"], {"worked": 1, "confirmed": 1})
+        self.assertEqual(stats["entities"]["Italy"], 3)  # overview tile/top countries
+        self.assertNotIn("Sicily", stats["entities"])
+        # zones/continents stay per QSO location: IG9 counts for Africa
+        self.assertIn("AF", stats["awards"]["continents"]["worked"])
+        # the stored-country fallback is mapped as well
+        self.assertEqual(dxcc_entity("SICILY"), "Italy")
+        self.assertEqual(dxcc_entity("Kosovo"), "Kosovo")
+        fallback = compute_extended_stats([qso("XX1XX", country="Bear Island")])
+        self.assertEqual(set(fallback["entities"]), {"Svalbard"})
+
+    def test_antarctica_is_not_a_wac_continent(self):
+        qsos = [qso(call, cont=cont) for call, cont in (
+            ("DL1ABC", "EU"), ("JA1AAA", "AS"), ("K1ABC", "NA"), ("PY1AA", "SA"),
+            ("ZS1AA", "AF"), ("VK2XYZ", "OC"), ("KC4AAA", "AN"),
+        )]
+        conts = compute_extended_stats(qsos, country_lookup=fake_lookup)["awards"]["continents"]
+        self.assertEqual(len(conts["worked"]), 6)
+        self.assertNotIn("AN", conts["worked"])
+        self.assertEqual(conts["missing"], [])
+        self.assertEqual(conts["antarctica"], {"worked": True, "confirmed": False})
+
     def test_real_cty_slash_calls(self):
         db = CountryDB(ROOT / "cty.dat")
         stats = compute_extended_stats(
@@ -234,6 +334,20 @@ class TimeTests(unittest.TestCase):
         self.assertEqual(data["first"]["call"], "JA1AAA")
         self.assertEqual(data["last"]["call"], "DK5XY")
 
+    def test_implausible_years_are_ignored(self):
+        future = f"{date.today().year + 3}-01-01"
+        qsos = [qso("DL1ABC", date="1900-01-01"), qso("DL1ABC", date="2026-05-01"),
+                qso("DL1ABC", date="2026-07-02"), qso("DL1ABC", date=future), qso("DL1ABC", date="1930-01-01")]
+        data = compute_extended_stats(qsos)["time"]
+        self.assertEqual(data["months"][0], ("1930-01", 1))
+        self.assertIn(("2026-05", 1), data["months"])
+        self.assertEqual(data["months"][-1], ("2026-07", 1))
+        self.assertEqual([y for y, _c in data["years"]], ["1930", "2026"])
+        self.assertEqual(data["active_days"], 3)
+        self.assertEqual(data["first"]["date"], "1930-01-01")
+        self.assertEqual(data["last"]["date"], "2026-07-02")
+        self.assertEqual(sum(data["hours"]), 5)  # the time of day still counts
+
 
 class SignalTests(unittest.TestCase):
     def test_digital_db_bins_averages_and_other_reports(self):
@@ -244,6 +358,7 @@ class SignalTests(unittest.TestCase):
             qso("A4", "40m", "FT8", sent="", rcvd="599"),    # not a dB report
             qso("A5", "20m", "USB", sent="59", rcvd="57"),
             qso("A6", "20m", "CW", sent="599", rcvd="579"),
+            qso("A7", "20m", "RTTY", sent="599", rcvd="599"),  # digital RST
         ]
         signal = compute_extended_stats(qsos)["signal"]
         self.assertEqual(signal["bins"], SIGNAL_BIN_LABELS)
@@ -259,8 +374,47 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(signal["weakest_rcvd"]["call"], "A3")
         self.assertEqual(signal["weakest_sent"]["db"], -24)
         self.assertEqual(signal["other_sent"]["59"], 1)
-        self.assertEqual(signal["other_rcvd"]["599"], 1)
+        self.assertEqual(signal["other_sent"]["599"], 1)  # CW only, not RTTY
+        # digital reports that are no dB values never land in the Phone/CW card
+        self.assertEqual(signal["other_rcvd"]["599"], 0)
         self.assertEqual(signal["other_rcvd"]["579"], 1)
+        self.assertEqual(signal["digi_other"], 2)  # FT8 "599", RTTY 599
+
+    def test_report_parsing(self):
+        self.assertEqual(_db_report("R-03"), -3)
+        self.assertEqual(_db_report("r+05"), 5)
+        self.assertEqual(_db_report("-10 dB"), -10)
+        self.assertEqual(_db_report("-10dB"), -10)
+        self.assertEqual(_db_report("+45"), 45)   # explicit sign: a dB value
+        self.assertIsNone(_db_report("45"))      # 2-digit RST, not +45 dB
+        self.assertIsNone(_db_report("59"))
+        self.assertEqual(_db_report("12"), 12)
+        self.assertIsNone(_db_report("599"))
+        self.assertIsNone(_db_report("+94"))
+        self.assertIsNone(_db_report(""))
+
+    def test_db_evaluation_only_for_wsjt_family(self):
+        self.assertTrue(is_wsjt_mode("FT8"))
+        self.assertTrue(is_wsjt_mode("MFSK", "FT4"))
+        self.assertTrue(is_wsjt_mode("MFSK", "js8"))
+        for mode in ("JT65", "JT9", "Q65", "FST4", "MSK144"):
+            self.assertTrue(is_wsjt_mode(mode), mode)
+        self.assertFalse(is_wsjt_mode("RTTY"))
+        self.assertFalse(is_wsjt_mode("PSK31"))
+        qsos = [
+            qso("A1", mode="FT8", sent="R-07", rcvd="-12 dB"),
+            qso("A2", mode="MFSK", sent="-01", rcvd="-02", extra={"SUBMODE": "FT4"}),
+            qso("A3", mode="FT8", sent="45", rcvd="+03"),   # "45" is RST, ignored
+            qso("A4", mode="PSK31", sent="-10", rcvd="-10"),  # no dB evaluation
+        ]
+        signal = compute_extended_stats(qsos)["signal"]
+        self.assertEqual(signal["digital_qsos"], 3)
+        self.assertEqual(signal["all"]["n_sent"], 2)
+        self.assertAlmostEqual(signal["all"]["avg_sent"], -4.0)
+        self.assertEqual(signal["all"]["n_rcvd"], 3)
+        self.assertEqual(signal["digi_other"], 1)
+        self.assertFalse(signal["other_sent"])
+        self.assertFalse(signal["other_rcvd"])
 
 
 class MapTests(unittest.TestCase):

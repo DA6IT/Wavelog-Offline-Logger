@@ -12,18 +12,24 @@ Blocks (keys of :func:`compute_extended_stats`):
 * ``awards`` – DXCC (CTY.DAT first) per band, continents, zones, locator
   fields, US states, IOTA – each worked/confirmed
 * ``time``   – per month/weekday/year, UTC hour x band heatmap, active days
-* ``signal`` – numeric dB reports of digital modes (bins, averages per band)
+* ``signal`` – numeric dB reports of the WSJT mode family (bins, averages per
+  band); other digital reports (RTTY 599 …) are only counted
 * ``map``    – points per 4-character locator field plus the home position
 
 "Confirmed" means: at least one of the selected services (``lotw``, ``qrz``,
 ``eqsl``, ``clublog``, ``dcl``) has status ``confirmed`` in the logger's QSL
 cache for the QSO's Wavelog id.
+
+DXCC entities: CTY.DAT also lists WAE-only areas (``*`` prefix, e.g. Sicily),
+which :class:`logger_core.CountryDB` returns like entities.  They are folded
+into their DXCC entity via :data:`WAE_PARENT_ENTITIES` wherever an entity is
+counted.  Not every ``*`` entry is WAE-only: Kosovo (``*Z6``) is DXCC #522.
 """
 from __future__ import annotations
 
 import re
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Any, Callable, Iterable
 
 from xota import distance_m, maidenhead_coordinates
@@ -60,6 +66,18 @@ SIGNAL_BIN_LABELS = tuple(label for label, _lo, _hi in SIGNAL_BINS)
 
 CONTINENTS = ("EU", "AS", "AF", "NA", "SA", "OC")
 _ALL_CONTINENTS = frozenset(CONTINENTS + ("AN",))
+
+# WAE-only CTY.DAT areas -> (DXCC entity, primary prefix, continent of the
+# entity).  Deliberately a fixed list: Kosovo (*Z6) is a DXCC entity.
+WAE_PARENT_ENTITIES = {
+    "Sicily": ("Italy", "I", "EU"),
+    "African Italy": ("Italy", "I", "EU"),
+    "European Turkey": ("Asiatic Turkey", "TA", "AS"),
+    "Vienna Intl Ctr": ("Austria", "OE", "EU"),
+    "Shetland and Fair Isle": ("Scotland", "GM", "EU"),
+    "Bear Island": ("Svalbard", "JW", "EU"),
+}
+_WAE_BY_LOWER = {name.lower(): parent for name, parent in WAE_PARENT_ENTITIES.items()}
 US_ENTITIES = frozenset({"United States", "Alaska", "Hawaii"})
 US_STATES = frozenset("""
 AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ
@@ -71,7 +89,16 @@ _PHONE_MODES = frozenset({
     "SSB", "USB", "LSB", "AM", "FM", "DIGITALVOICE", "DV", "C4FM", "DSTAR", "DMR", "FREEDV", "M17",
 })
 _CW_MODES = frozenset({"CW", "CWR"})
-_DB_REPORT_RE = re.compile(r"^[+-]?\d{1,2}$")
+# Modes whose reports are SNR values in dB (WSJT-X/JS8 family).  Checked
+# against MODE and SUBMODE (ADIF: MODE=MFSK SUBMODE=FT4/JS8/Q65/FST4 ...).
+WSJT_MODES = frozenset({
+    "FT8", "FT4", "FT2", "JT65", "JT65A", "JT65B", "JT65C", "JT9", "JT4", "JT6M", "JTMS", "Q65", "QRA64",
+    "FST4", "FST4W", "MSK144", "JS8", "WSPR", "ISCAT", "FSK441",
+})
+_DB_REPORT_RE = re.compile(r"^([+-]?)(\d{1,2})$")
+# Unsigned values above this are RST-like ("45", "59"), not SNR in dB.
+_MAX_UNSIGNED_DB = 30
+_MIN_YEAR = 1930
 _IOTA_RE = re.compile(r"^(AF|AN|AS|EU|NA|OC|SA)-?(\d{1,3})$")
 _FIELD_RE = re.compile(r"^[A-R]{2}[0-9]{2}$")
 _WEEKDAYS = 7
@@ -121,11 +148,50 @@ def mode_group(mode: Any) -> str:
     return "DIGI"
 
 
+def dxcc_entity(name: Any) -> str:
+    """Map a CTY.DAT/stored country name to its DXCC entity (WAE areas)."""
+    text = str(name or "").strip()
+    parent = _WAE_BY_LOWER.get(text.lower()) if text else None
+    return parent[0] if parent else text
+
+
+def qso_operator(q: dict) -> str:
+    """OPERATOR of a QSO, the station callsign when OPERATOR is empty."""
+    return (
+        str(q.get("operator_call") or "").strip().upper()
+        or str(q.get("station_call") or "").strip().upper()
+    )
+
+
+def is_wsjt_mode(mode: Any, submode: Any = "") -> bool:
+    return (
+        str(mode or "").strip().upper() in WSJT_MODES
+        or str(submode or "").strip().upper() in WSJT_MODES
+    )
+
+
 def locator_field(value: Any) -> str:
     """Return the 4-character field (``JO31``) of a locator or ``""``."""
+    text = valid_locator(value)
+    return text[:4] if len(text) >= 4 else ""
+
+
+def valid_locator(value: Any) -> str:
+    """Longest valid even-length (4-10) prefix of a locator, else ``""``.
+
+    ``JO31E`` gives ``JO31``, ``JN58TD5`` gives ``JN58TD``.
+    """
     text = _clean_locator(value)
-    field = text[:4]
-    return field if _FIELD_RE.match(field) else ""
+    for length in (10, 8, 6, 4):
+        if len(text) < length:
+            continue
+        candidate = text[:length]
+        try:
+            maidenhead_coordinates(candidate)
+        except ValueError:
+            continue
+        return candidate
+    return ""
 
 
 def _clean_locator(value: Any) -> str:
@@ -136,11 +202,26 @@ def _clean_locator(value: Any) -> str:
     return text
 
 
+class StatsCancelled(Exception):
+    """Raised by :func:`compute_extended_stats` when ``cancel()`` is true."""
+
+
 def _db_report(value: Any) -> int | None:
-    text = str(value or "").strip().replace(" ", "")
-    if not text or not _DB_REPORT_RE.match(text):
+    """SNR report in dB (``-05``, ``+3``, ``R-12``, ``-10 dB``) or ``None``.
+
+    Unsigned values above +30 are RST-like (``45``, ``59``) and rejected.
+    """
+    text = str(value or "").strip().replace(" ", "").upper()
+    if text.startswith("R"):
+        text = text[1:]
+    if text.endswith("DB"):
+        text = text[:-2]
+    match = _DB_REPORT_RE.match(text) if text else None
+    if not match:
         return None
     number = int(text)
+    if not match.group(1) and number > _MAX_UNSIGNED_DB:
+        return None
     return number if -50 <= number <= 49 else None
 
 
@@ -198,14 +279,18 @@ def compute_extended_stats(
     services: Iterable[str] = DEFAULT_CONFIRM_SERVICES,
     home_locator: str = "",
     top_n: int = 10,
+    cancel: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     """Compute all extended statistics blocks in one pass.
 
     ``country_lookup(call)`` returns a CountryInfo-like object (``country``,
     ``cont``, ``cqz``, ``ituz``, ``primary_prefix``) or ``None``.
     ``home_locator`` is the profile locator, used when a QSO has no valid
-    ``my_gridsquare``.
+    ``my_gridsquare``.  ``cancel()`` is polled every 1000 QSOs; when it
+    returns true, :class:`StatsCancelled` is raised.
     """
+    top_n = max(0, int(top_n or 0))
+    max_year = datetime.now(timezone.utc).year + 1
     meta_by_id = meta_by_id or {}
     qsl_by_wid = qsl_by_wid or {}
     services = tuple(s for s in (str(x).lower() for x in services) if s in CONFIRM_SERVICES)
@@ -224,7 +309,7 @@ def compute_extended_stats(
         coord_memo[locator] = value
         return value
 
-    profile_locator = _clean_locator(home_locator)
+    profile_locator = valid_locator(home_locator)
     profile_coords = coords(profile_locator) if profile_locator else None
 
     lookup_memo: dict[str, Any] = {}
@@ -240,6 +325,25 @@ def compute_extended_stats(
                 info = None
         lookup_memo[call] = info
         return info
+
+    entity_memo: dict[str, tuple[Any, str, str, str]] = {}
+
+    def entity_info(call: str) -> tuple[Any, str, str, str]:
+        """(CountryInfo, DXCC entity, prefix, entity continent) of a call."""
+        found = entity_memo.get(call)
+        if found is None:
+            info = lookup(call) if call else None
+            name = str(getattr(info, "country", "") or "").strip() if info else ""
+            parent = _WAE_BY_LOWER.get(name.lower()) if name else None
+            if parent:
+                found = (info, parent[0], parent[1], parent[2])
+            elif name:
+                found = (info, name, str(getattr(info, "primary_prefix", "") or ""),
+                         str(getattr(info, "cont", "") or "").upper())
+            else:
+                found = (info, "", "", "")
+            entity_memo[call] = found
+        return found
 
     def confirmed_for(local_id: str) -> bool:
         meta = meta_by_id.get(local_id)
@@ -265,7 +369,7 @@ def compute_extended_stats(
     def grid_info(raw: Any) -> tuple[str, tuple[float, float] | None, str]:
         found = grid_memo.get(raw)
         if found is None:
-            text = _clean_locator(raw)
+            text = valid_locator(raw)
             position = coords(text) if text else None
             field = text[:4] if position is not None and _FIELD_RE.match(text[:4]) else ""
             found = grid_memo[raw] = (text, position, field)
@@ -278,7 +382,12 @@ def compute_extended_stats(
             return date_memo[raw]
         text = str(raw or "")
         found = None
-        if len(text) == 10 and text[4] == "-" and text[7] == "-":
+        if (
+            len(text) == 10 and text[4] == "-" and text[7] == "-"
+            and text[:4].isdigit() and _MIN_YEAR <= int(text[:4]) <= max_year
+        ):
+            # Implausible years (1900-01-01 placeholders) are ignored: they
+            # would stretch the month series over a century.
             try:
                 weekday = date.fromisoformat(text).weekday()
             except ValueError:
@@ -317,6 +426,7 @@ def compute_extended_stats(
     entity_counts: Counter = Counter()
     dxcc_group: dict[str, dict[str, set]] = {g: {"worked": set(), "confirmed": set()} for g in MODE_GROUPS}
     cont_w: set = set(); cont_c: set = set()
+    antarctica = {"worked": False, "confirmed": False}
     cq_w: set = set(); cq_c: set = set()
     itu_w: set = set(); itu_c: set = set()
     field_w: set = set(); field_c: set = set()
@@ -341,6 +451,7 @@ def compute_extended_stats(
     weakest_rcvd: dict | None = None
     weakest_sent: dict | None = None
     digital_qsos = 0
+    digi_other = 0
     # map
     points: dict[str, dict] = {}
 
@@ -350,6 +461,8 @@ def compute_extended_stats(
     itu_memo: dict[Any, int | None] = {}
 
     for q in qsos:
+        if cancel is not None and total % 1000 == 0 and cancel():
+            raise StatsCancelled()
         total += 1
         call = str(q.get("call") or "").strip().upper()
         raw_band = q.get("band")
@@ -367,18 +480,17 @@ def compute_extended_stats(
             confirmed_total += 1
 
         # ---- DXCC entity: CTY.DAT first, stored country as fallback ------
-        info = lookup(call) if call else None
-        entity = str(getattr(info, "country", "") or "").strip() if info else ""
+        info, entity, entity_prefix, entity_cont = entity_info(call)
         if not entity:
-            entity = str(q.get("country") or "").strip()
+            entity = dxcc_entity(q.get("country"))
         if entity:
             entity_counts[entity] += 1
             row = entities.get(entity)
             if row is None:
                 row = entities[entity] = {
                     "entity": entity,
-                    "prefix": str(getattr(info, "primary_prefix", "") or "") if info else "",
-                    "cont": str(getattr(info, "cont", "") or "").upper() if info else "",
+                    "prefix": entity_prefix,
+                    "cont": entity_cont,
                     "count": 0,
                     "bands": {},
                     "confirmed": False,
@@ -401,7 +513,12 @@ def compute_extended_stats(
         cont = str(q.get("cont") or "").strip().upper()
         if cont not in _ALL_CONTINENTS:
             cont = str(getattr(info, "cont", "") or "").upper() if info else ""
-        if cont in _ALL_CONTINENTS:
+        if cont == "AN":
+            # Antarctica is not one of the six WAC continents.
+            antarctica["worked"] = True
+            if is_confirmed:
+                antarctica["confirmed"] = True
+        elif cont in _ALL_CONTINENTS:
             cont_w.add(cont)
             if is_confirmed:
                 cont_c.add(cont)
@@ -489,7 +606,7 @@ def compute_extended_stats(
                 odx_band[band] = _record(q, band, mode, km=km, grid=grid)
             if group and (group not in odx_group or km > odx_group[group]["km"]):
                 odx_group[group] = _record(q, band, mode, km=km, grid=grid)
-            if len(top_records) < top_n or km > top_records[-1]["km"]:
+            if top_n and (len(top_records) < top_n or km > top_records[-1]["km"]):
                 top_records.append(_record(q, band, mode, km=km, grid=grid))
                 top_records.sort(key=lambda r: -r["km"])
                 del top_records[top_n:]
@@ -525,7 +642,12 @@ def compute_extended_stats(
 
         # ---- signal reports ------------------------------------------------
         sent_raw, rcvd_raw = q.get("rst_sent"), q.get("rst_rcvd")
-        if group == "DIGI":
+        if group == "DIGI" and not is_wsjt_mode(mode, q.get("submode") or extra.get("SUBMODE")):
+            # RTTY/PSK & co. use RST, not dB; they are neither dB reports
+            # nor Phone/CW reports.
+            if str(sent_raw or "").strip() or str(rcvd_raw or "").strip():
+                digi_other += 1
+        elif group == "DIGI":
             sent_info = report_info(sent_raw)
             rcvd_info = report_info(rcvd_raw)
             if sent_info is not None or rcvd_info is not None:
@@ -562,11 +684,8 @@ def compute_extended_stats(
                         weakest_rcvd = _record(q, band, mode, db=rcvd_db)
                 if sent_db is not None and (weakest_sent is None or sent_db < weakest_sent["db"]):
                     weakest_sent = _record(q, band, mode, db=sent_db)
-            else:
-                if str(sent_raw or "").strip():
-                    other_sent[str(sent_raw).strip()] += 1
-                if str(rcvd_raw or "").strip():
-                    other_rcvd[str(rcvd_raw).strip()] += 1
+            elif str(sent_raw or "").strip() or str(rcvd_raw or "").strip():
+                digi_other += 1
         elif group:
             if str(sent_raw or "").strip():
                 other_sent[str(sent_raw).strip()] += 1
@@ -630,6 +749,7 @@ def compute_extended_stats(
             "worked": sorted(cont_w, key=_continent_key),
             "confirmed": sorted(cont_c, key=_continent_key),
             "missing": [c for c in CONTINENTS if c not in cont_w],
+            "antarctica": antarctica,
         },
         "cq_zones": {
             "worked": sorted(cq_w), "confirmed": sorted(cq_c),
@@ -673,6 +793,7 @@ def compute_extended_stats(
     signal = {
         "bins": SIGNAL_BIN_LABELS,
         "digital_qsos": digital_qsos,
+        "digi_other": digi_other,
         "all": {"sent": sig_all["sent"], "rcvd": sig_all["rcvd"],
                 "n_sent": sig_all["n_sent"], "n_rcvd": sig_all["n_rcvd"], **averages(sig_all)},
         "per_band": {

@@ -1,6 +1,7 @@
 """Statistics page wiring: tabs, lazy rendering, confirm-service setting."""
 from __future__ import annotations
 
+import gc
 import threading
 import time
 import tkinter as tk
@@ -63,6 +64,13 @@ QSOS = [
 ]
 
 
+_DESTROYED_INTERPRETERS: list = []
+
+
+def feature_qsos():
+    return [dict(q) for q in QSOS]
+
+
 if _HAS_DISPLAY:
     class Harness(StatsFeatureMixin, tk.Tk):
         def __init__(self, settings=None):
@@ -118,7 +126,44 @@ if _HAS_DISPLAY:
                 return None
             return tk.Tk.after(self, ms, func, *args)
 
+        def destroy(self):
+            # Test-only: let a still running worker end while the main thread
+            # holds the app; Tk must never be freed in a worker thread.
+            worker = self._stats_worker
+            if worker is not None and worker.thread is not None:
+                worker.cancel.set()
+                worker.thread.join(10)
+            tk.Tk.destroy(self)
+            # Test-only: the destroyed app is freed by the garbage collector,
+            # possibly inside another app's worker thread; freeing the Tcl
+            # interpreter there aborts the process. Keep the interpreters.
+            _DESTROYED_INTERPRETERS.append(self.tk)
+            # Test-only: several Tk roots without a mainloop live in one
+            # process. A Tk variable of a destroyed root that is garbage
+            # collected later inside a stats worker thread makes tkinter wait
+            # ~1 s per variable for a mainloop that never comes. Disarm them.
+            for obj in gc.get_objects():
+                if isinstance(obj, tk.Variable) and getattr(obj, "_tk", None) is self.tk:
+                    obj._tk = None
+
+        def flush_confirm(self):
+            """Run a debounced checkbox refresh now instead of after 250 ms."""
+            job = self._stats_confirm_job
+            if job is not None:
+                self.after_cancel(job)
+                self._stats_confirm_refresh()
+
+        def run_worker_calls(self):
+            while self._worker_calls:
+                self._worker_calls.pop(0)()
+
+        def join_worker(self, timeout=10.0):
+            worker = self._stats_worker
+            if worker is not None and worker.thread is not None:
+                worker.thread.join(timeout)
+
         def wait_result(self, timeout=10.0):
+            self.flush_confirm()
             deadline = time.time() + timeout
             while self._stats_refresh_running and time.time() < deadline:
                 while self._worker_calls:
@@ -140,6 +185,11 @@ class StatsPageTests(TestCase):
     @staticmethod
     def _destroy(app):
         app.closing = True
+        try:
+            if app._stats_confirm_job is not None:
+                app.after_cancel(app._stats_confirm_job)
+        except tk.TclError:
+            pass
         try:
             app.destroy()
         except tk.TclError:
@@ -208,6 +258,192 @@ class StatsPageTests(TestCase):
         app.db = _Settings({"stats_confirm_services": ""})
         app._stats_load_confirm_services()
         self.assertFalse(any(var.get() for var in app.stats_confirm_vars.values()))
+
+    # ---------------------------------------------------- refresh state machine
+    def test_toggling_a_service_back_keeps_the_rendered_result(self):
+        app = self.make()
+        app.refresh_stats()
+        app.wait_result()
+        rendered = app._stats_result
+        app.stats_confirm_vars["lotw"].set(False)
+        app._stats_confirm_changed("lotw")
+        app.flush_confirm()                      # worker for "without LoTW" starts
+        self.assertTrue(app._stats_refresh_running)
+        app.stats_confirm_vars["lotw"].set(True)
+        app._stats_confirm_changed("lotw")
+        app.flush_confirm()                      # back to the rendered key
+        self.assertFalse(app._stats_refresh_running)
+        self.assertIn("4 QSOs", app.stats_hint.cget("text"))
+        app.join_worker()
+        app.run_worker_calls()                   # late result of the old worker
+        app.update()
+        self.assertIs(app._stats_result, rendered)
+        self.assertEqual(app._stats_result["key"], app._stats_current_key())
+        self.assertIn("lotw", app._stats_result["key"][3])
+
+    def test_period_back_and_forth_renders_the_current_period(self):
+        app = self.make()
+        app.refresh_stats()
+        app.wait_result()
+        app.stats_period_var.set("Heute (UTC)")
+        app.refresh_stats()
+        app.stats_period_var.set("Gesamt")
+        app.refresh_stats()
+        self.assertFalse(app._stats_refresh_running)
+        app.join_worker()
+        app.wait_result()
+        self.assertEqual(app._stats_result["key"][1], "Gesamt")
+        self.assertEqual(app.stats_metric_vars[0].get(), "4")
+
+    def test_stale_result_is_never_rendered(self):
+        app = self.make()
+        app.refresh_stats()
+        app.join_worker()
+        # control changed behind refresh_stats' back while the worker ran
+        app.stats_period_var.set("Heute (UTC)")
+        app.wait_result()
+        self.assertEqual(app._stats_result["key"], app._stats_current_key())
+        self.assertEqual(app._stats_result["key"][1], "Heute (UTC)")
+
+    def test_vanished_operator_resets_and_refreshes(self):
+        app = self.make()
+        app.refresh_stats()
+        app.wait_result()
+        app.stats_operator_var.set("DA6IT")
+        app.refresh_stats()
+        app.wait_result()
+        app._qso_cached_qsos = [dict(q, operator_call="DK0GN") for q in feature_qsos()]
+        app._qso_cache_generation += 1
+        app.refresh_stats()
+        app.wait_result()
+        self.assertEqual(app.stats_operator_var.get(), "Alle Operatoren")
+        self.assertEqual(app._stats_result["key"][2], "Alle Operatoren")
+        self.assertEqual(app.stats_metric_vars[0].get(), "4")
+
+    def test_empty_operator_falls_back_to_station_call(self):
+        app = self.make()
+        app._qso_cached_qsos = [dict(q, operator_call="", station_call="DK0GN") if q["local_id"] in "ab" else q
+                                for q in feature_qsos()]
+        app.refresh_stats()
+        app.wait_result()
+        self.assertEqual(tuple(app.stats_operator_combo.cget("values")), ("Alle Operatoren", "DA6IT", "DK0GN"))
+        self.assertEqual(app._stats_result["operator_counts"], {"DK0GN": 2, "DA6IT": 2})
+        app.stats_operator_var.set("DK0GN")
+        app.refresh_stats()
+        app.wait_result()
+        self.assertEqual(app.stats_metric_vars[0].get(), "2")
+
+    def test_profile_switch_while_worker_runs(self):
+        app = self.make({"stats_confirm_services": "lotw"})
+        old_db = app.db
+        app.refresh_stats()
+        generation = app._stats_request_generation
+        self.assertTrue(app._stats_refresh_running)
+        # profile switch: new MetadataDB, QSO cache dirty until reloaded
+        app.db = _Settings({"stats_confirm_services": "qrz,dcl"})
+        app._qso_view_dirty = True
+        app.refresh_stats()
+        self.assertFalse(app._stats_refresh_running)
+        self.assertGreater(app._stats_request_generation, generation)
+        self.assertEqual({s for s, v in app.stats_confirm_vars.items() if v.get()}, {"qrz", "dcl"})
+        app.stats_confirm_vars["eqsl"].set(True)
+        app._stats_confirm_changed("eqsl")
+        self.assertEqual(app.db.values["stats_confirm_services"], "qrz,eqsl,dcl")
+        self.assertEqual(old_db.values["stats_confirm_services"], "lotw")
+        app.join_worker()
+        app.run_worker_calls()                   # old profile's result arrives
+        self.assertIsNone(app._stats_result)
+        app._qso_view_dirty = False
+        app._qso_cache_generation += 1
+        app.wait_result()
+        self.assertEqual(app._stats_result["key"][3], ("qrz", "eqsl", "dcl"))
+
+    def test_click_after_profile_switch_does_not_write_old_selection(self):
+        app = self.make({"stats_confirm_services": "lotw,qrz"})
+        app.refresh_stats()
+        app.wait_result()
+        app.db = _Settings({"stats_confirm_services": "dcl"})   # boxes not reloaded yet
+        app.stats_confirm_vars["eqsl"].set(True)                 # click on the stale boxes
+        app._stats_confirm_changed("eqsl")
+        self.assertEqual(app.db.values["stats_confirm_services"], "eqsl,dcl")
+
+    def test_one_worker_at_a_time_latest_request_wins(self):
+        app = self.make()
+        app.refresh_stats()
+        first = app._stats_worker
+        app.stats_period_var.set("Dieses Jahr")
+        app.refresh_stats()
+        app.stats_period_var.set("Dieser Monat")
+        app.refresh_stats()
+        self.assertIs(app._stats_worker, first)       # no second thread
+        self.assertTrue(first.cancel.is_set())
+        self.assertEqual(app._stats_queued_request["key"][1], "Dieser Monat")
+        app.wait_result()
+        self.assertEqual(app._stats_worker_token, 2)  # first + latest, the middle one never ran
+        self.assertEqual(app._stats_result["key"][1], "Dieser Monat")
+
+    def test_checkbox_clicks_are_debounced(self):
+        app = self.make()
+        app.refresh_stats()
+        app.wait_result()
+        token = app._stats_worker_token
+        for service in ("lotw", "qrz", "eqsl", "clublog", "dcl"):
+            app.stats_confirm_vars[service].set(not app.stats_confirm_vars[service].get())
+            app._stats_confirm_changed(service)
+        self.assertEqual(app._stats_worker_token, token)  # nothing started yet
+        self.assertIsNotNone(app._stats_confirm_job)
+        app.wait_result()
+        self.assertEqual(app._stats_worker_token, token + 1)
+        self.assertEqual(app._stats_result["key"][3], ("dcl",))
+
+    def test_failed_after_does_not_leave_the_page_waiting(self):
+        app = self.make()
+        calls = []
+        original = Harness.after
+
+        def broken_after(self_, ms, func=None, *args):
+            if threading.current_thread() is not threading.main_thread():
+                calls.append(func)
+                raise RuntimeError("main thread is not in main loop")
+            return original(self_, ms, func, *args)
+
+        with mock.patch.object(Harness, "after", broken_after):
+            app.refresh_stats()
+            app.join_worker()
+        self.assertEqual(len(calls), 1)               # no second after() from the error path
+        self.assertTrue(app._stats_refresh_running)
+        app.refresh_stats()                           # reaps the lost worker, starts again
+        app.wait_result()
+        self.assertFalse(app._stats_refresh_running)
+        self.assertEqual(app.stats_metric_vars[0].get(), "4")
+
+    def test_worker_exception_reports_failure_once(self):
+        app = self.make()
+        with mock.patch("feature_stats.compute_extended_stats", side_effect=ValueError("boom")):
+            app.refresh_stats()
+            app.wait_result()
+        self.assertFalse(app._stats_refresh_running)
+        self.assertEqual(app.stats_hint.cget("text"), "Statistiken konnten nicht aktualisiert werden")
+
+    def test_dxcc_matrix_order_total_label_and_narrow_columns(self):
+        app = self.make()
+        app.refresh_stats()
+        app.wait_result()
+        self.select(app, "awards")
+        tree = app.stats_dxcc_tree
+        columns = tuple(tree.cget("columns"))
+        self.assertEqual(columns[:5], ("entity", "prefix", "cont", "status", "count"))
+        self.assertTrue(all(c.startswith("band:") for c in columns[5:]))
+        self.assertEqual(tree.set("__total__", "entity"), "Σ")
+        self.assertEqual(tree.set("__total__", "status"), "3/1")
+        with mock.patch.object(tree, "winfo_width", return_value=420):
+            app._stats_fit_dxcc_columns()
+        self.assertEqual(tuple(tree.cget("displaycolumns")),
+                         tuple(c for c in columns if c not in ("prefix", "cont")))
+        self.assertGreaterEqual(int(tree.column("entity", "width")), 150)
+        with mock.patch.object(tree, "winfo_width", return_value=1400):
+            app._stats_fit_dxcc_columns()
+        self.assertEqual(tuple(tree.cget("displaycolumns")), columns)
 
     def test_map_tab_feeds_the_map_view(self):
         calls = []

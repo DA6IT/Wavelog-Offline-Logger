@@ -23,6 +23,9 @@ app.py
 ├── feature_qso_sync.py
 ├── feature_qsl.py
 ├── feature_stats.py
+├── feature_stats_data.py
+├── feature_stats_map.py
+├── feature_stats_mapdata.py
 ├── feature_cat.py
 ├── feature_rotor.py
 ├── feature_dxalarm.py
@@ -68,7 +71,9 @@ usage_stats.py
 | `feature_xota.py` | xOTA UI and orchestration |
 | `feature_qso_sync.py` | QSO view, Wavelog sync and WSJT-X sync orchestration |
 | `feature_qsl.py` | QSL Card Manager UI, templates, local eQSL recommendations and delivery orchestration |
-| `feature_stats.py` | statistics |
+| `feature_stats.py` | statistics (page, tabs, background worker) |
+| `feature_stats_data.py` | Tk-free statistics computation: reach, DXCC & awards (WAE areas folded into their DXCC entity), time, reports, map points |
+| `feature_stats_map.py` / `feature_stats_mapdata.py` | statistics world map (canvas view) and its map data |
 | `feature_cat.py` | CAT, Hamlib, FLRig and TUNE |
 | `feature_rotor.py` | rotor UI, `rotctld` lifecycle, live position and QSO bearing control |
 | `feature_dxalarm.py` | DX alert: desktop notification for a new DXCC/band/mode from cluster spots and Live DXpeditions |

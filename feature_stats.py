@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import math
 import threading
 import tkinter as tk
+from tkinter import font as tkfont
 from tkinter import ttk
 from ui_theme import theme
 from feature_stats_data import (
@@ -13,9 +14,11 @@ from feature_stats_data import (
     CONFIRM_SETTING_KEY,
     DEFAULT_CONFIRM_SERVICES,
     MODE_GROUPS,
+    StatsCancelled,
     compute_extended_stats,
     format_confirm_services,
     parse_confirm_services,
+    qso_operator,
     sort_bands,
 )
 
@@ -37,6 +40,35 @@ STATS_PERIODS = ("Gesamt", "Dieses Jahr", "Dieser Monat", "Diese Woche", "Heute 
 STATS_WEEKDAYS = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 STATS_MODE_GROUP_LABELS = {"PHONE": "Phone", "CW": "CW", "DIGI": "Digital"}
 _SETTING_UNSET = "\x00unset"
+# Quick checkbox clicks are collected into one recalculation.
+STATS_CONFIRM_DEBOUNCE_MS = 250
+# DXCC matrix column widths (px); entity gets the rest, at least the minimum.
+_DXCC_ENTITY_MIN = 150
+_DXCC_COLUMNS = {
+    "entity": ("DXCC", 170, "w"), "prefix": ("Präfix", 58, "w"), "cont": ("Kont.", 50, "center"),
+    "status": ("Status", 58, "center"), "count": ("QSOs", 54, "e"),
+}
+_DXCC_BAND_WIDTH = 44
+_DXCC_TOTAL_FONT = ("Segoe UI Semibold", 9)
+
+
+class _StatsWorker:
+    """Book-keeping of one statistics worker thread (Tk thread owns it)."""
+
+    __slots__ = ("token", "generation", "key", "cancel", "thread", "posted")
+
+    def __init__(self, token: int, generation: int, key: tuple):
+        self.token = token
+        self.generation = generation
+        self.key = key
+        self.cancel = threading.Event()
+        self.thread: threading.Thread | None = None
+        # Set by the worker once its result callback reached Tk's queue.
+        self.posted = False
+
+    def lost(self) -> bool:
+        """True when the thread ended without delivering its callback."""
+        return self.thread is not None and not self.thread.is_alive() and not self.posted
 
 
 def _mix_colour(low: str, high: str, fraction: float) -> str:
@@ -62,7 +94,14 @@ class StatsFeatureMixin:
         self._stats_map_view = None
         self._stats_dxcc_sort = ("entity", False)
         self._stats_dxcc_columns: tuple = ()
+        self._stats_dxcc_display: tuple = ()
         self._stats_canvas_jobs: dict[str, object] = {}
+        # Only one worker runs at a time; a newer request waits in
+        # _stats_queued_request and starts when the running one has ended.
+        self._stats_worker: _StatsWorker | None = None
+        self._stats_worker_token = 0
+        self._stats_queued_request = None
+        self._stats_confirm_job = None
 
     # ------------------------------------------------------------------ build
     def _build_stats_page(self):
@@ -100,7 +139,7 @@ class StatsFeatureMixin:
             self.stats_confirm_vars[service] = var
             ttk.Checkbutton(
                 confirm_row, text=CONFIRM_SERVICE_LABELS[service], variable=var,
-                command=self._stats_confirm_changed,
+                command=lambda name=service: self._stats_confirm_changed(name),
             ).grid(row=0, column=index, sticky="w", padx=(0, 10))
 
         self.stats_notebook = ttk.Notebook(p)
@@ -111,6 +150,7 @@ class StatsFeatureMixin:
             self.stats_notebook.add(frame, text=title)
             self.stats_tabs[key] = frame
         self.stats_notebook.bind("<<NotebookTabChanged>>", self._stats_tab_changed, add="+")
+        p.bind("<Destroy>", lambda event, page=p: self._stats_page_destroyed(event, page), add="+")
 
         self._build_stats_overview_tab(self._stats_scroll_area("overview"))
         self._build_stats_reach_tab(self._stats_scroll_area("reach"))
@@ -433,12 +473,10 @@ class StatsFeatureMixin:
         operator: str,
         all_operators_label: str,
     ) -> list[dict]:
+        """Filter by OPERATOR; an empty OPERATOR counts as the station call."""
         if operator and operator not in {"Alle Operatoren", all_operators_label}:
-            wanted = operator.upper()
-            return [
-                q for q in qsos
-                if str(q.get("operator_call") or "").upper() == wanted
-            ]
+            wanted = operator.strip().upper()
+            return [q for q in qsos if qso_operator(q) == wanted]
         return list(qsos)
 
     # ------------------------------------------------- confirmation services
@@ -460,13 +498,49 @@ class StatsFeatureMixin:
             return DEFAULT_CONFIRM_SERVICES
         return tuple(service for service in CONFIRM_SERVICES if self.stats_confirm_vars[service].get())
 
-    def _stats_confirm_changed(self):
+    def _stats_confirm_changed(self, service: str | None = None):
         db = getattr(self, "db", None)
+        if db is not None and db is not self._stats_confirm_db:
+            # The profile changed since the boxes were loaded: never write the
+            # old profile's choice into the new one.  Keep only this click.
+            clicked = self.stats_confirm_vars[service].get() if service in self.stats_confirm_vars else None
+            self._stats_load_confirm_services()
+            if clicked is not None:
+                self.stats_confirm_vars[service].set(clicked)
         if db is not None:
             try:
                 db.set_setting(CONFIRM_SETTING_KEY, format_confirm_services(self._stats_selected_services()))
             except Exception as exc:
                 self._stats_log("Statistik-Einstellung konnte nicht gespeichert werden: " + repr(exc))
+        job = self._stats_confirm_job
+        if job is not None:
+            try:
+                self.after_cancel(job)
+            except (tk.TclError, ValueError):
+                pass
+        try:
+            self._stats_confirm_job = self.after(STATS_CONFIRM_DEBOUNCE_MS, self._stats_confirm_refresh)
+        except (tk.TclError, RuntimeError):
+            self._stats_confirm_job = None
+            self.refresh_stats()
+
+    def _stats_page_destroyed(self, event, page):
+        """Window closing: drop the pending recalculation and stop the worker."""
+        if event.widget is not page:
+            return
+        job, self._stats_confirm_job = self._stats_confirm_job, None
+        if job is not None:
+            try:
+                self.after_cancel(job)
+            except (tk.TclError, ValueError):
+                pass
+        self._stats_queued_request = None
+        worker = self._stats_worker
+        if worker is not None:
+            worker.cancel.set()
+
+    def _stats_confirm_refresh(self):
+        self._stats_confirm_job = None
         self.refresh_stats()
 
     # ------------------------------------------------------------- helpers
@@ -623,26 +697,11 @@ class StatsFeatureMixin:
         add_row("Aktivitäten", f"POTA {pota}  ·  SOTA {sota}  ·  WWFF {wwff}")
 
     # ------------------------------------------------------------- refresh
-    def refresh_stats(self):
-        if not hasattr(self, "stats_metric_vars"):
-            return
-
-        # Statistics depend on the shared QSO cache. If it is still loading or
-        # dirty, keep the page responsive and wait for the fresh snapshot.
-        if (
-            not getattr(self, "_qso_view_loaded", False)
-            or getattr(self, "_qso_view_dirty", False)
-        ):
-            self.stats_hint.configure(text="Statistiken werden im Hintergrund aktualisiert …")
-            self.refresh_qsos(force=False, immediate=True)
-            return
-
-        self._stats_load_confirm_services()
+    def _stats_current_key(self) -> tuple:
+        """Request key of what the controls ask for right now."""
         period = self._canonical_choice(self.stats_period_var.get(), STATS_PERIODS)
-        all_operators_label = self._tr("Alle Operatoren")
-        operator = self.stats_operator_var.get() or all_operators_label
+        operator = self.stats_operator_var.get() or self._tr("Alle Operatoren")
         cache_generation = int(getattr(self, "_qso_cache_generation", 0))
-        services = self._stats_selected_services()
         home_locator = ""
         db = getattr(self, "db", None)
         if db is not None:
@@ -650,19 +709,85 @@ class StatsFeatureMixin:
                 home_locator = str(db.get_setting("locator", "") or "").strip().upper()
             except Exception:
                 home_locator = ""
-        key = (cache_generation, period, operator, services, home_locator)
+        return (cache_generation, period, operator, self._stats_selected_services(), home_locator)
 
-        if self._stats_rendered_key == key:
+    def _stats_show_result_hint(self):
+        result = self._stats_result
+        if result is None:
+            self.stats_hint.configure(text="")
+            return
+        count = int(result.get("count") or 0)
+        self.stats_hint.configure(
+            text=f"{self._tr('lokale ADI-Daten')} · {self._stats_number(count)} QSOs"
+        )
+
+    def _stats_abandon_request(self):
+        """Drop the outstanding request: its result will be ignored."""
+        self._stats_request_generation += 1
+        self._stats_refresh_running = False
+        self._stats_pending_key = None
+        self._stats_queued_request = None
+        worker = self._stats_worker
+        if worker is not None:
+            worker.cancel.set()
+
+    def _stats_reap_lost_worker(self):
+        """Forget a worker whose thread died without delivering a result.
+
+        That only happens when ``after()`` failed in the thread (window
+        closing); without this the page would wait for it forever.
+        """
+        worker = self._stats_worker
+        if worker is None or not worker.lost():
+            return
+        self._stats_worker = None
+        if worker.generation == self._stats_request_generation:
+            self._stats_refresh_running = False
+            self._stats_pending_key = None
+        queued = self._stats_queued_request
+        self._stats_queued_request = None
+        if queued is not None and queued["generation"] == self._stats_request_generation \
+                and self._stats_refresh_running:
+            self._stats_start_worker(queued)
+
+    def refresh_stats(self):
+        if not hasattr(self, "stats_metric_vars"):
             return
 
-        # If the exact same request is already running, there is nothing else
-        # to do. A changed filter increments the request generation so the old
-        # worker result is discarded.
+        # A profile switch replaces self.db: show (and later persist) the new
+        # profile's confirmation services before anything else.
+        self._stats_load_confirm_services()
+        self._stats_reap_lost_worker()
+
+        # Statistics depend on the shared QSO cache. If it is still loading or
+        # dirty, keep the page responsive and wait for the fresh snapshot; a
+        # request for the old snapshot is obsolete.
+        if (
+            not getattr(self, "_qso_view_loaded", False)
+            or getattr(self, "_qso_view_dirty", False)
+        ):
+            if self._stats_refresh_running:
+                self._stats_abandon_request()
+            self.stats_hint.configure(text="Statistiken werden im Hintergrund aktualisiert …")
+            self.refresh_qsos(force=False, immediate=True)
+            return
+
+        key = self._stats_current_key()
+        if self._stats_rendered_key == key:
+            # Back at what is shown (e.g. LoTW off and on again): a running
+            # request for another key must not overwrite it later.
+            if self._stats_refresh_running:
+                self._stats_abandon_request()
+            self._stats_show_result_hint()
+            return
+
+        # If the exact same request is already outstanding, there is nothing
+        # else to do. A changed filter increments the request generation so
+        # the old worker result is discarded.
         if self._stats_refresh_running and self._stats_pending_key == key:
             return
 
         self._stats_request_generation += 1
-        request_generation = self._stats_request_generation
         self._stats_refresh_running = True
         self._stats_pending_key = key
         self.stats_hint.configure(text="Statistiken werden berechnet …")
@@ -670,122 +795,156 @@ class StatsFeatureMixin:
         # The shared cache lists/dicts are replaced (never mutated) on refresh
         # and the worker only reads them, so no copy of every QSO is needed on
         # the Tk thread.
-        qsos = getattr(self, "_qso_cached_qsos", [])
-        meta_by_id = getattr(self, "_qso_cached_meta_by_id", {})
-        qsl_by_wid = getattr(self, "_qso_cached_qsl_by_wid", {})
-        now = datetime.now(timezone.utc)
-        country_db = getattr(self, "country_db", None)
+        request = {
+            "generation": self._stats_request_generation,
+            "key": key,
+            "qsos": getattr(self, "_qso_cached_qsos", []),
+            "meta_by_id": getattr(self, "_qso_cached_meta_by_id", {}),
+            "qsl_by_wid": getattr(self, "_qso_cached_qsl_by_wid", {}),
+            "now": datetime.now(timezone.utc),
+            "country_db": getattr(self, "country_db", None),
+            "all_operators_label": self._tr("Alle Operatoren"),
+        }
+        if self._stats_worker is not None:
+            # One worker at a time: stop the running one early and start the
+            # latest request once it has ended.
+            self._stats_worker.cancel.set()
+            self._stats_queued_request = request
+            return
+        self._stats_start_worker(request)
 
-        def worker():
+    def _stats_start_worker(self, request: dict):
+        self._stats_worker_token += 1
+        worker = _StatsWorker(self._stats_worker_token, request["generation"], request["key"])
+        self._stats_worker = worker
+
+        def run():
             try:
-                operators_all = sorted({
-                    str(q.get("operator_call") or "").upper()
-                    for q in qsos
-                    if str(q.get("operator_call") or "").strip()
-                })
-
-                period_qsos = self._stats_filter_period(qsos, period, now)
-                operator_counts = Counter(
-                    (q.get("operator_call") or "Unbekannt").upper()
-                    for q in period_qsos
-                )
-                filtered = self._stats_filter_operator(
-                    period_qsos,
-                    operator,
-                    all_operators_label,
-                )
-
-                # Everything per QSO (DXCC from CTY.DAT first, distances,
-                # zones, times, reports, map points) in one pass.
-                extended = compute_extended_stats(
-                    filtered,
-                    meta_by_id=meta_by_id,
-                    qsl_by_wid=qsl_by_wid,
-                    country_lookup=country_db.lookup if country_db is not None else None,
-                    services=services,
-                    home_locator=home_locator,
-                )
-                bands = Counter(
-                    q.get("band", "") for q in filtered if q.get("band")
-                )
-                modes = Counter(
-                    q.get("mode", "") for q in filtered if q.get("mode")
-                )
-                calls = Counter(
-                    q.get("call", "") for q in filtered if q.get("call")
-                )
-
-                linked = local = issues = 0
-                qsl = {
-                    name: Counter()
-                    for name in ("qrz", "lotw", "eqsl", "clublog", "dcl")
-                }
-                pota = sota = wwff = 0
-
-                for q in filtered:
-                    local_id = str(q.get("local_id") or "")
-                    meta = meta_by_id.get(local_id)
-                    wid = meta.get("wavelog_id") if meta else None
-                    if wid is not None:
-                        linked += 1
-                        try:
-                            st = qsl_by_wid.get(int(wid), {})
-                        except (TypeError, ValueError):
-                            st = {}
-                        for svc in qsl:
-                            qsl[svc][str(st.get(svc, "unknown"))] += 1
-                    else:
-                        local += 1
-                    if meta and meta.get("status") in (
-                        "modified", "conflict", "error", "pending_delete",
-                    ):
-                        issues += 1
-                    pota += 1 if q.get("pota_ref") or q.get("my_pota_ref") else 0
-                    sota += 1 if q.get("sota_ref") or q.get("my_sota_ref") else 0
-                    wwff += 1 if q.get("wwff_ref") or q.get("my_wwff_ref") else 0
-
-                result = {
-                    "key": key,
-                    "operators_all": operators_all,
-                    "count": len(filtered),
-                    "countries": extended["entities"],
-                    "bands": bands,
-                    "modes": modes,
-                    "calls": calls,
-                    "operator_counts": operator_counts,
-                    "extended": extended,
-                    "sync": {
-                        "linked": linked,
-                        "local": local,
-                        "issues": issues,
-                        "qsl": qsl,
-                        "pota": pota,
-                        "sota": sota,
-                        "wwff": wwff,
-                    },
-                }
-                if not self.closing:
-                    self.after(
-                        0,
-                        lambda: self._stats_refresh_ready(
-                            request_generation, result,
-                        ),
-                    )
+                outcome = ("ready", self._stats_compute(request, worker.cancel.is_set))
+            except StatsCancelled:
+                outcome = ("cancelled", None)
             except Exception as exc:
-                if not self.closing:
-                    message = repr(exc)
-                    self.after(
-                        0,
-                        lambda: self._stats_refresh_failed(
-                            request_generation, message,
-                        ),
-                    )
+                outcome = ("failed", repr(exc))
+            # Outside the try: a failing after() must not trigger another one.
+            self._stats_post(worker, lambda: self._stats_worker_finished(worker, *outcome))
 
-        threading.Thread(
-            target=worker,
-            name="stats-refresh",
-            daemon=True,
-        ).start()
+        thread = threading.Thread(target=run, name="stats-refresh", daemon=True)
+        worker.thread = thread
+        try:
+            thread.start()
+        except RuntimeError as exc:
+            self._stats_worker = None
+            self._stats_refresh_failed(request["generation"], repr(exc))
+
+    def _stats_post(self, worker: _StatsWorker, callback) -> bool:
+        """Hand ``callback`` to the Tk thread (called from the worker)."""
+        if getattr(self, "closing", False):
+            return False
+        try:
+            self.after(0, callback)
+        except Exception:
+            # Window gone or Tk refuses: the Tk thread reaps the worker.
+            return False
+        worker.posted = True
+        return True
+
+    def _stats_worker_finished(self, worker: _StatsWorker, kind: str, payload):
+        if self._stats_worker is worker:
+            self._stats_worker = None
+        if kind == "ready":
+            self._stats_refresh_ready(worker.generation, payload)
+        elif kind == "failed":
+            self._stats_refresh_failed(worker.generation, payload)
+        elif worker.generation == self._stats_request_generation:
+            # Cancelled although still wanted (should not happen): recover.
+            self._stats_refresh_running = False
+            self._stats_pending_key = None
+            self._stats_show_result_hint()
+        queued = self._stats_queued_request
+        if queued is not None and self._stats_worker is None:
+            self._stats_queued_request = None
+            if queued["generation"] == self._stats_request_generation and self._stats_refresh_running:
+                self._stats_start_worker(queued)
+
+    def _stats_compute(self, request: dict, cancelled) -> dict:
+        """Worker thread: build the complete statistics result (no Tk)."""
+        qsos = request["qsos"]
+        meta_by_id = request["meta_by_id"]
+        qsl_by_wid = request["qsl_by_wid"]
+        country_db = request["country_db"]
+        key = request["key"]
+        _generation, period, operator, services, home_locator = key
+
+        def check():
+            if cancelled():
+                raise StatsCancelled()
+
+        operators_all = sorted({op for op in map(qso_operator, qsos) if op})
+        check()
+        period_qsos = self._stats_filter_period(qsos, period, request["now"])
+        operator_counts = Counter(qso_operator(q) or "Unbekannt" for q in period_qsos)
+        filtered = self._stats_filter_operator(period_qsos, operator, request["all_operators_label"])
+        check()
+
+        # Everything per QSO (DXCC from CTY.DAT first, distances, zones,
+        # times, reports, map points) in one pass.
+        extended = compute_extended_stats(
+            filtered,
+            meta_by_id=meta_by_id,
+            qsl_by_wid=qsl_by_wid,
+            country_lookup=country_db.lookup if country_db is not None else None,
+            services=services,
+            home_locator=home_locator,
+            cancel=cancelled,
+        )
+        bands = Counter(q.get("band", "") for q in filtered if q.get("band"))
+        modes = Counter(q.get("mode", "") for q in filtered if q.get("mode"))
+        calls = Counter(q.get("call", "") for q in filtered if q.get("call"))
+        check()
+
+        linked = local = issues = 0
+        qsl = {name: Counter() for name in ("qrz", "lotw", "eqsl", "clublog", "dcl")}
+        pota = sota = wwff = 0
+        for q in filtered:
+            local_id = str(q.get("local_id") or "")
+            meta = meta_by_id.get(local_id)
+            wid = meta.get("wavelog_id") if meta else None
+            if wid is not None:
+                linked += 1
+                try:
+                    st = qsl_by_wid.get(int(wid), {})
+                except (TypeError, ValueError):
+                    st = {}
+                for svc in qsl:
+                    qsl[svc][str(st.get(svc, "unknown"))] += 1
+            else:
+                local += 1
+            if meta and meta.get("status") in ("modified", "conflict", "error", "pending_delete"):
+                issues += 1
+            pota += 1 if q.get("pota_ref") or q.get("my_pota_ref") else 0
+            sota += 1 if q.get("sota_ref") or q.get("my_sota_ref") else 0
+            wwff += 1 if q.get("wwff_ref") or q.get("my_wwff_ref") else 0
+
+        return {
+            "key": key,
+            "operators_all": operators_all,
+            "count": len(filtered),
+            "countries": extended["entities"],
+            "bands": bands,
+            "modes": modes,
+            "calls": calls,
+            "operator_counts": operator_counts,
+            "extended": extended,
+            "sync": {
+                "linked": linked,
+                "local": local,
+                "issues": issues,
+                "qsl": qsl,
+                "pota": pota,
+                "sota": sota,
+                "wwff": wwff,
+            },
+        }
 
     def _stats_refresh_ready(self, request_generation: int, result: dict):
         if request_generation != self._stats_request_generation:
@@ -794,27 +953,27 @@ class StatsFeatureMixin:
         self._stats_refresh_running = False
         self._stats_pending_key = None
 
-        # The QSO cache may have been refreshed while the stats worker was
-        # running. Never render statistics calculated from an old snapshot.
-        if result.get("key", (None,))[0] != getattr(self, "_qso_cache_generation", 0):
-            self.refresh_stats()
-            return
-
         operators_all = list(result.get("operators_all") or [])
         all_operators = self._tr("Alle Operatoren")
         values = [all_operators] + operators_all
         if tuple(self.stats_operator_combo.cget("values") or ()) != tuple(values):
             self.stats_operator_combo.configure(values=values)
         if self.stats_operator_var.get() not in values:
+            # The selected operator is gone (other profile/cache): show all.
             self.stats_operator_var.set(all_operators)
 
-        count = int(result.get("count") or 0)
-        self.stats_hint.configure(
-            text=f"{self._tr('lokale ADI-Daten')} · {self._stats_number(count)} QSOs"
-        )
+        # The QSO cache or a control may have changed while the worker ran
+        # (including the operator reset above). Never render a result that
+        # does not match the controls; compute the current key instead.
+        if tuple(result.get("key") or ()) != self._stats_current_key():
+            self._stats_show_result_hint()
+            self.refresh_stats()
+            return
+
         self._stats_result = result
         self._stats_tab_rendered = {}
         self._stats_rendered_key = result["key"]
+        self._stats_show_result_hint()
         self._stats_render_tab(self._stats_selected_tab())
 
     def _stats_tab_changed(self, _event=None):
@@ -997,20 +1156,19 @@ class StatsFeatureMixin:
         dxcc = getattr(self, "_stats_dxcc_data", None) or {}
         tree = self.stats_dxcc_tree
         bands = list(dxcc.get("bands") or [])
-        columns = ("entity", "prefix", "cont", *[f"band:{b}" for b in bands], "status", "count")
+        # Status and QSOs before the bands: they stay visible at 900x580.
+        columns = ("entity", "prefix", "cont", "status", "count", *[f"band:{b}" for b in bands])
         if columns != self._stats_dxcc_columns:
             tree.configure(columns=columns, displaycolumns=columns)
             self._stats_dxcc_columns = columns
-            headings = {"entity": ("DXCC", 170, "w"), "prefix": ("Präfix", 62, "w"),
-                        "cont": ("Kont.", 52, "center"), "status": ("Status", 64, "center"),
-                        "count": ("QSOs", 58, "e")}
+            self._stats_dxcc_display = columns
             for column in columns:
                 if column.startswith("band:"):
-                    text, width, anchor = column[5:], 52, "center"
+                    text, width, anchor = column[5:], _DXCC_BAND_WIDTH, "center"
                 else:
-                    text, width, anchor = headings[column]
+                    text, width, anchor = _DXCC_COLUMNS[column]
                 tree.heading(column, text=self._tr(text), command=lambda c=column: self._stats_dxcc_sort_by(c))
-                tree.column(column, width=width, minwidth=40, anchor=anchor, stretch=False)
+                tree.column(column, width=width, minwidth=36, anchor=anchor, stretch=False)
             self._stats_fit_dxcc_columns()
         sort_column, reverse = self._stats_dxcc_sort
         if sort_column not in columns:
@@ -1039,28 +1197,46 @@ class StatsFeatureMixin:
         tree.delete(*tree.get_children())
         per_band = dxcc.get("per_band") or {}
         total_values = [
-            self._tr("Σ gearbeitet / bestätigt"), "", "",
-            *[f"{per_band.get(b, {}).get('worked', 0)}/{per_band.get(b, {}).get('confirmed', 0)}" for b in bands],
+            "Σ", "", "",
             f"{dxcc.get('worked', 0)}/{dxcc.get('confirmed', 0)}",
             self._stats_number(sum(int(r.get("count") or 0) for r in rows)),
+            *[f"{per_band.get(b, {}).get('worked', 0)}/{per_band.get(b, {}).get('confirmed', 0)}" for b in bands],
         ]
         tree.insert("", "end", iid="__total__", values=total_values, tags=("total",))
+        self._stats_size_dxcc_band_columns(bands, total_values[5:])
         marks = {"confirmed": "✓", "worked": "●"}
         for index, row in enumerate(rows):
             values = [
                 row["entity"], row.get("prefix") or "", row.get("cont") or "",
-                *[marks.get(row["bands"].get(b), "") for b in bands],
                 "✓" if row.get("confirmed") else "●",
                 str(row.get("count") or 0),
+                *[marks.get(row["bands"].get(b), "") for b in bands],
             ]
             tree.insert("", "end", iid=f"e{index}", values=values,
                         tags=("confirmed",) if row.get("confirmed") else ())
+
+    def _stats_size_dxcc_band_columns(self, bands, totals):
+        """Band columns as wide as their total ("133/103"), not wider."""
+        tree = self.stats_dxcc_tree
+        try:
+            measure = tkfont.Font(root=tree, font=_DXCC_TOTAL_FONT).measure
+            changed = False
+            for band, total in zip(bands, totals):
+                width = max(_DXCC_BAND_WIDTH, measure(str(total)) + 12, measure(band) + 22)
+                if int(tree.column(f"band:{band}", "width")) != width:
+                    tree.column(f"band:{band}", width=width)
+                    changed = True
+        except (tk.TclError, ValueError):
+            return
+        if changed:
+            self._stats_fit_dxcc_columns()
 
     def _stats_fit_dxcc_columns(self):
         """Give the DXCC column the free width, never less than 150 px.
 
         No column stretches: with stretch the entity names were squeezed to a
-        few pixels at 900x580; a narrow window scrolls horizontally instead.
+        few pixels at 900x580.  When the matrix does not fit, Präfix/Kont. are
+        hidden first; a still too narrow window scrolls horizontally.
         """
         tree = getattr(self, "stats_dxcc_tree", None)
         columns = self._stats_dxcc_columns
@@ -1068,8 +1244,16 @@ class StatsFeatureMixin:
             return
         try:
             available = int(tree.winfo_width())
-            fixed = sum(int(tree.column(c, "width")) for c in columns if c != "entity")
-            wanted = max(150, available - fixed - 4)
+            if available <= 1:
+                return
+            widths = {c: int(tree.column(c, "width")) for c in columns if c != "entity"}
+            full = sum(widths.values()) + _DXCC_ENTITY_MIN + 4
+            display = columns if available >= full else tuple(c for c in columns if c not in ("prefix", "cont"))
+            if display != getattr(self, "_stats_dxcc_display", None):
+                tree.configure(displaycolumns=display)
+                self._stats_dxcc_display = display
+            fixed = sum(widths[c] for c in display if c != "entity")
+            wanted = max(_DXCC_ENTITY_MIN, available - fixed - 4)
             if abs(int(tree.column("entity", "width")) - wanted) > 2:
                 tree.column("entity", width=wanted)
         except (tk.TclError, ValueError):
@@ -1322,6 +1506,7 @@ class StatsFeatureMixin:
         if request_generation != self._stats_request_generation:
             return
         self._stats_refresh_running = False
+        self._stats_queued_request = None
         self._stats_pending_key = None
         self.stats_hint.configure(text="Statistiken konnten nicht aktualisiert werden")
         self._stats_log("Statistik-Refresh fehlgeschlagen: " + message)
