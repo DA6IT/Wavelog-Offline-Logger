@@ -302,7 +302,8 @@ def _read_line(conn: socket.socket, total_timeout: float = 2.0) -> bytes:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise socket.timeout("request line too slow")
-        conn.settimeout(remaining)
+        # min(): float rounding of deadline - now can exceed total_timeout by ~1e-15.
+        conn.settimeout(min(remaining, total_timeout))
         chunk = conn.recv(_MAX_MESSAGE_BYTES - len(data))
         if not chunk:
             break
