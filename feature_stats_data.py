@@ -576,13 +576,16 @@ def compute_extended_stats(
                     "count": 0,
                     "bands": Counter(),
                     "calls": [],
+                    "call_set": set(),
                     "confirmed": False,
                 }
             point["count"] += 1
             if band:
                 point["bands"][band] += 1
-            if call and len(point["calls"]) < 5 and call not in point["calls"]:
-                point["calls"].append(call)
+            if call:
+                point["call_set"].add(call)
+                if len(point["calls"]) < 5 and call not in point["calls"]:
+                    point["calls"].append(call)
             if is_confirmed:
                 point["confirmed"] = True
 
@@ -821,7 +824,8 @@ def compute_extended_stats(
         map_points.append({
             "grid": point["grid"], "lat": point["lat"], "lon": point["lon"],
             "count": point["count"], "band": dominant, "bands": dict(bands),
-            "calls": list(point["calls"]), "confirmed": point["confirmed"],
+            "calls": list(point["calls"]), "call_count": len(point["call_set"]),
+            "confirmed": point["confirmed"],
         })
     home = None
     home_grid = own_grids.most_common(1)[0][0] if own_grids else ""

@@ -449,9 +449,10 @@ class StatsPageTests(TestCase):
         calls = []
 
         class FakeMap(tk.Frame):
-            def __init__(self, master, *, tr):
+            def __init__(self, master, *, tr, number_format=None):
                 super().__init__(master)
                 self.tr = tr
+                self.number_format = number_format
 
             def set_data(self, points, home):
                 calls.append((points, home))
@@ -465,6 +466,7 @@ class StatsPageTests(TestCase):
         points, home = calls[0]
         self.assertEqual({p["grid"] for p in points}, {"JN58", "PM95", "FN42"})
         self.assertEqual(home["grid"], "JO31EJ")
+        self.assertTrue(all(p["call_count"] >= len(p["calls"]) for p in points))
 
     def test_missing_map_module_shows_placeholder(self):
         app = self.make(map_view=None)

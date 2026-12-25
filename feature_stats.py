@@ -424,7 +424,7 @@ class StatsFeatureMixin:
         tab.rowconfigure(0, weight=1)
         if StatsMapView is not None:
             try:
-                self._stats_map_view = StatsMapView(tab, tr=self._tr)
+                self._stats_map_view = StatsMapView(tab, tr=self._tr, number_format=self._stats_number)
                 self._stats_map_view.grid(row=0, column=0, sticky="nsew")
                 return
             except Exception as exc:
