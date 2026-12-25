@@ -3,8 +3,14 @@
 Usage (from the repository root; the GeoJSON is downloaded beforehand, the
 generator itself never touches the network):
 
-    curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson
+    curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson
     python scripts/gen_stats_mapdata.py ne_110m_land.geojson feature_stats_mapdata.py
+
+The source is pinned to the Natural Earth release tag ``SOURCE_TAG``; the
+generator checks the file against ``SOURCE_SHA256`` and writes both into the
+data header, so a regenerated module is byte-identical for the same input.
+Pass ``--allow-other-source`` to build from a different file on purpose
+(then update SOURCE_TAG / SOURCE_SHA256).
 
 Natural Earth data is in the public domain (https://www.naturalearthdata.com/about/terms-of-use/).
 Coordinates are quantised to 0.1 degree integers; consecutive points closer
@@ -12,11 +18,15 @@ than ``MIN_STEP`` tenths of a degree are dropped.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
 
-SOURCE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson"
+SOURCE_TAG = "v5.1.2"
+SOURCE_URL = (f"https://raw.githubusercontent.com/nvkelso/natural-earth-vector/{SOURCE_TAG}"
+              "/geojson/ne_110m_land.geojson")
+SOURCE_SHA256 = "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"
 MIN_STEP = 2  # tenths of a degree (Chebyshev distance between kept points)
 LINE_WIDTH = 116
 
@@ -71,11 +81,12 @@ def format_rings(name: str, rings: list[list[int]]) -> list[str]:
     return lines
 
 
-def render(land: list[list[int]], holes: list[list[int]]) -> str:
+def render(land: list[list[int]], holes: list[list[int]], source_sha256: str = SOURCE_SHA256) -> str:
     points = sum(len(ring) // 2 for ring in land + holes)
     header = [
         "# Generated file - do not edit by hand.",
-        f"# Source: Natural Earth 1:110m land polygons, {SOURCE_URL}",
+        f"# Source: Natural Earth 1:110m land polygons, release {SOURCE_TAG}, {SOURCE_URL}",
+        f"# Source SHA-256: {source_sha256}",
         "# Licence: public domain (Natural Earth), https://www.naturalearthdata.com/about/terms-of-use/",
         "# Generator: curl -LO <source> && python scripts/gen_stats_mapdata.py ne_110m_land.geojson "
         "feature_stats_mapdata.py",
@@ -91,13 +102,20 @@ def render(land: list[list[int]], holes: list[list[int]]) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3:
+    allow_other = "--allow-other-source" in argv
+    args = [arg for arg in argv[1:] if arg != "--allow-other-source"]
+    if len(args) != 2:
         print(__doc__)
         return 2
-    geojson = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
+    raw = Path(args[0]).read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != SOURCE_SHA256 and not allow_other:
+        print(f"{args[0]}: SHA-256 {digest} does not match Natural Earth {SOURCE_TAG} ({SOURCE_SHA256})")
+        return 1
+    geojson = json.loads(raw.decode("utf-8"))
     land, holes = collect(geojson)
-    Path(argv[2]).write_text(render(land, holes), encoding="utf-8")
-    print(f"{len(land)} land rings, {len(holes)} lakes -> {argv[2]}")
+    Path(args[1]).write_text(render(land, holes, digest), encoding="utf-8", newline="\n")
+    print(f"{len(land)} land rings, {len(holes)} lakes -> {args[1]}")
     return 0
 
 
