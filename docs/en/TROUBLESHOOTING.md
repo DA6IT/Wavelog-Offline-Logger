@@ -62,6 +62,10 @@ Under **Settings → DX alert** check that the alert is on and at least one sour
 
 Space weather is on by default and loads from `hamqsl.com` at most once per hour. Offline or when hamqsl.com does not answer there is deliberately no error message: the line keeps the last values (grey when older than 3 hours) or shows "SFI – · K – · A –" if nothing was ever loaded. The tooltip shows the state ("last updated … ago · offline"); `startup.log` gets a line when the error changes. Right-click → **Refresh space weather now** tries again. Grey (stale) values are not written into QSOs. Switch it off under **Settings → General → Show space weather**.
 
+## Statistics show a different DXCC count than before
+
+Since v0.26.0 the statistics derive the DXCC entity from the callsign (CTY.DAT); WAE areas such as Sicily or European Turkey count for their DXCC entity (Italy or Turkey), and different spellings of imported QSOs no longer count twice. The number can therefore be lower than in 0.25. Choose what counts as "confirmed" under **Confirmed by** at the top (LoTW, QRZ, eQSL, ClubLog, DCL). Distances need your own locator (Settings) and at least 4-character locators of the other stations.
+
 ## Reporting a problem
 
 Include OS, app version, exact steps and exact error text. Remove API tokens, passwords, personal ADI records and profile databases before sharing logs or screenshots.

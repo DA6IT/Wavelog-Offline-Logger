@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective date: 11 September 2026
+Effective date: 25 December 2026
 
 The DA6IT.de Wavelog Offline Logger is an open-source, offline-first desktop application. Local logging does not require a DA6IT.de account and the application does not contain advertising or a crash-reporting service.
 
