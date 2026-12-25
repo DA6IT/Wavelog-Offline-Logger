@@ -172,7 +172,7 @@ class QsoFieldTests(unittest.TestCase):
         self.assertEqual(qso_index_fields(None, self.fetched, qso, self.now), {})
         late = self.fetched + 3 * 3600 + 1  # fetched more than 3 h ago
         self.assertEqual(qso_index_fields(self.data, self.fetched, _qso_at(late), late), {})
-        old = dict(self.data, updated_ts=self.now - 3 * 3600 - 1)  # HamQSL stand older than 3 h
+        old = dict(self.data, updated_ts=self.now - 60 - 3 * 3600 - 1)  # page rendered > 3 h before our fetch
         self.assertEqual(qso_index_fields(old, self.now - 60, qso, self.now), {})
         no_stamp = dict(self.data, updated_ts=None)
         self.assertEqual(qso_index_fields(no_stamp, self.fetched, qso, self.now), {})
@@ -380,7 +380,7 @@ class BackgroundTests(unittest.TestCase):
         self.assertIn("Funkwetter (hamqsl.com) nicht erreichbar", self.log[0])
         model = app._spacewx_tooltip_model()
         self.assertIn("Noch keine Daten · offline", model["status"])
-        self.assertEqual(model["credit"], "Daten: N0NBH · hamqsl.com")
+        self.assertEqual(model["credit"], "Daten: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada, LGDC)")
         # The same error again (next hour) is not logged twice.
         app.spacewx_last_attempt -= 3601
         app._spacewx_tick()
@@ -516,7 +516,7 @@ class CacheAndPreferenceTests(unittest.TestCase):
         text = "\n".join(model["lines"] + model["status"] + [model["period"], model["credit"]])
         for expected in ("SFI 92 · Sonnenflecken 25", "A-Index 44 · K-Index 5", "Röntgen B2.2 · Sonnenwind 634 km/s",
                          "Erdmagnetfeld: MIN STRM", "Rauschen: S4-S6 · Polarlicht: 2", "Jetzt: Nacht",
-                         "HamQSL-Stand: 25 Dec 2026 0012 GMT", "Abgerufen vor 20 min", "Daten: N0NBH · hamqsl.com"):
+                         "HamQSL-Stand: 25 Dec 2026 0012 GMT", "Abgerufen vor 20 min", "Daten: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada, LGDC)"):
             self.assertIn(expected, text)
         self.assertEqual(model["bands"][2][:3], ("17m-15m", "mittel", "mittel"))
         english = tooltip_model(data, SAMPLE_UPDATED, SAMPLE_UPDATED + 60, offline=False, loading=False,
@@ -526,8 +526,8 @@ class CacheAndPreferenceTests(unittest.TestCase):
     def test_english_strings_present(self):
         from ui_preferences import ENGLISH
         source = (Path(__file__).resolve().parent / "feature_spaceweather.py").read_text(encoding="utf-8")
-        for key in ("Funkwetter (HamQSL)", "Daten: N0NBH · hamqsl.com", "Jetzt: Tag",
-                    "SFI, A- und K-Index in neue QSOs eintragen", "Funkwetter anzeigen\n(lädt stündlich von hamqsl.com)",
+        for key in ("Funkwetter (HamQSL)", "Daten: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada, LGDC)", "Jetzt: Tag",
+                    "SFI, A- und K-Index\nin neue QSOs eintragen", "Funkwetter anzeigen\n(lädt stündlich von hamqsl.com)",
                     "zuletzt aktualisiert vor {age} · offline", "Funkwetter ausblenden"):
             self.assertIn(key, ENGLISH)
         self.assertNotRegex(source, r"(?m)^\s*(import|from)\s+xml\b")  # bandit B314/B318
@@ -657,7 +657,7 @@ class RealLoggerAppHeaderTests(unittest.TestCase):
                 collect(child)
 
         collect(app.spacewx_tip)
-        self.assertIn("Daten: N0NBH · hamqsl.com", texts)
+        self.assertIn("Daten: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada, LGDC)", texts)
         self.assertTrue(any(text.startswith("SFI 92") for text in texts))
         app._spacewx_hide_tip()
         self.assertIsNone(app.spacewx_tip)
@@ -665,3 +665,35 @@ class RealLoggerAppHeaderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewFixTests(unittest.TestCase):
+    """Review round 1 (P3): hostile feed, clock skew, corrupt cache, persisted attempt."""
+
+    def test_unclosed_solardata_is_rejected_fast(self):
+        hostile = "<solardata>" * 5957
+        started = time.perf_counter()
+        self.assertIsNone(parse_hamqsl(hostile))
+        self.assertLess(time.perf_counter() - started, 0.5)
+
+    def test_pc_clock_behind_server_still_fresh(self):
+        data = parse_hamqsl(SAMPLE_XML)
+        now = data["updated_ts"] - 20 * 60  # PC clock 20 min behind
+        self.assertTrue(data_is_fresh(data, now, now))
+        self.assertFalse(data_is_fresh(data, now - 4 * 3600, now))
+
+    def test_deeply_nested_cache_does_not_raise(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / fs.SPACEWX_CACHE_FILE).write_text("[" * 200000, encoding="utf-8")
+            self.assertEqual(load_spaceweather_cache(Path(tmp)), (None, 0.0))
+            self.assertEqual(fs.load_spaceweather_attempt(Path(tmp)), 0.0)
+
+    def test_failed_attempt_is_persisted_and_keeps_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = parse_hamqsl(SAMPLE_XML)
+            store_spaceweather_cache(Path(tmp), data, 1000.0)
+            fs.store_spaceweather_attempt(Path(tmp), 5000.0)
+            self.assertEqual(fs.load_spaceweather_attempt(Path(tmp)), 5000.0)
+            cached, fetched = load_spaceweather_cache(Path(tmp))
+            self.assertEqual(fetched, 1000.0)
+            self.assertEqual(cached["sfi"], data["sfi"])

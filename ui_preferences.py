@@ -794,7 +794,7 @@ ENGLISH.update({
     'Abgerufen vor {age}': 'Fetched {age} ago',
     'zuletzt aktualisiert vor {age} · offline': 'last updated {age} ago · offline',
     'Noch keine Daten · offline': 'No data yet · offline',
-    'Daten: N0NBH · hamqsl.com': 'Data: N0NBH · hamqsl.com',
+    'Daten: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada, LGDC)': 'Data: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada, LGDC)',
     'Rechtsklick: aktualisieren oder ausblenden': 'Right-click: refresh or hide',
     '1 Tag': '1 day',
     '{n} Tagen': '{n} days',
@@ -804,7 +804,7 @@ ENGLISH.update({
     'Funkwetter ausgeblendet · wieder einschalten unter Einstellungen → Allgemein':
         'Space weather hidden · switch it on again under Settings → General',
     'Funkwetter anzeigen\n(lädt stündlich von hamqsl.com)': 'Show space weather\n(loads hourly from hamqsl.com)',
-    'SFI, A- und K-Index in neue QSOs eintragen': 'Add SFI, A and K index to new QSOs',
+    'SFI, A- und K-Index\nin neue QSOs eintragen': 'Add SFI, A and K index\nto new QSOs',
     (
         'Standardmäßig an: SFI, K- und A-Index plus HamQSL-Bandbedingungen oben neben dem Profil '
         '(Daten N0NBH, höchstens stündlich, offline ohne Meldung). Die Indizes kommen nur in frisch '

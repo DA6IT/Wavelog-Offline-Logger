@@ -51,14 +51,14 @@ from ui_preferences import save_ui_preferences
 from ui_theme import theme
 
 SPACEWX_URL = "https://www.hamqsl.com/solarxml.php"
-SPACEWX_CREDIT = "Daten: N0NBH · hamqsl.com"
+SPACEWX_CREDIT = "Daten: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada, LGDC)"
 SPACEWX_MAX_RESPONSE_BYTES = 64 * 1024
 SPACEWX_TIMEOUT_SECONDS = 15
 SPACEWX_CACHE_FILE = "spaceweather_cache.json"
 # Automatic downloads: at most once per hour (Wavelog itself refreshes hourly).
 SPACEWX_MIN_FETCH_INTERVAL = 3600
 # A cache younger than this is not downloaded again after an app restart.
-SPACEWX_CACHE_REUSE_SECONDS = 55 * 60
+SPACEWX_CACHE_REUSE_SECONDS = 60 * 60
 # Manual "refresh now": at most once a minute.
 SPACEWX_MANUAL_MIN_INTERVAL = 60
 # One timer while the feature is ON: re-render (day/night, age) and download
@@ -80,7 +80,6 @@ QSO_INDEX_FIELDS = (("SFI", "sfi", 300), ("A_INDEX", "a_index", 400), ("K_INDEX"
 _MONTHS = {name: index for index, name in enumerate(
     ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), start=1)}
 
-_SOLARDATA_RE = re.compile(r"<solardata>(.*?)</solardata>", re.IGNORECASE | re.DOTALL)
 _UPDATED_RE = re.compile(r"(\d{1,2}) ([A-Z][a-z]{2}) (\d{4}) (\d{2})(\d{2}) GMT")
 _BAND_RE = re.compile(
     r"<band\s+name=\"(80m-40m|30m-20m|17m-15m|12m-10m)\"\s+time=\"(day|night)\"\s*>\s*(Good|Fair|Poor)\s*</band>",
@@ -199,10 +198,17 @@ def parse_hamqsl(text: Any) -> dict[str, Any] | None:
         text = text.decode("utf-8", errors="replace")
     if not isinstance(text, str) or len(text) > SPACEWX_MAX_RESPONSE_BYTES * 2:
         return None
-    block_match = _SOLARDATA_RE.search(text)
-    if block_match is None:
+    # Plain find() instead of a lazy DOTALL regex: a hostile response without a
+    # closing tag would otherwise make the search quadratic (holding the GIL).
+    lowered = text.lower()
+    start = lowered.find("<solardata>")
+    if start < 0:
         return None
-    block = block_match.group(1)
+    start += len("<solardata>")
+    end = lowered.find("</solardata>", start)
+    if end < 0:
+        return None
+    block = text[start:end]
     raw: dict[str, Any] = {
         "updated": _field_text(block, "updated") or "",
         "sfi": _field_text(block, "solarflux"),
@@ -233,9 +239,45 @@ def fetch_hamqsl(*, timeout: int = SPACEWX_TIMEOUT_SECONDS) -> str:
     return payload.decode("utf-8", errors="replace")
 
 
+_SPACEWX_CACHE_MAX_BYTES = 256 * 1024
+
+
+def _read_cache_payload(data_dir: Path) -> dict[str, Any] | None:
+    path = Path(data_dir) / SPACEWX_CACHE_FILE
+    try:
+        if path.stat().st_size > _SPACEWX_CACHE_MAX_BYTES:
+            return None
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # missing, unreadable, corrupt, absurdly nested JSON ...
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def load_spaceweather_attempt(data_dir: Path) -> float:
+    """Time of the last download attempt (also failed ones) from the cache file."""
+    payload = _read_cache_payload(data_dir) or {}
+    try:
+        value = float(payload.get("last_attempt") or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+    return value if math.isfinite(value) and value > 0 else 0.0
+
+
+def store_spaceweather_attempt(data_dir: Path, attempt: float) -> None:
+    payload = _read_cache_payload(data_dir) or {"version": 1}
+    payload["last_attempt"] = attempt
+    path = Path(data_dir) / SPACEWX_CACHE_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+    os.replace(temporary, path)
+
+
 def load_spaceweather_cache(data_dir: Path) -> tuple[dict[str, Any] | None, float]:
     try:
-        payload = json.loads((Path(data_dir) / SPACEWX_CACHE_FILE).read_text(encoding="utf-8"))
+        payload = _read_cache_payload(data_dir)
+        if payload is None:
+            return None, 0.0
         if not isinstance(payload, dict):
             return None, 0.0
         fetched = float(payload.get("fetched") or 0.0)
@@ -243,7 +285,7 @@ def load_spaceweather_cache(data_dir: Path) -> tuple[dict[str, Any] | None, floa
         if data is None or not math.isfinite(fetched) or fetched <= 0:
             return None, 0.0
         return data, fetched
-    except (OSError, ValueError, TypeError):
+    except Exception:
         return None, 0.0
 
 
@@ -251,7 +293,8 @@ def store_spaceweather_cache(data_dir: Path, data: dict[str, Any], fetched: floa
     path = Path(data_dir) / SPACEWX_CACHE_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps({"version": 1, "fetched": fetched, "data": data}, indent=1), encoding="utf-8")
+    temporary.write_text(json.dumps({"version": 1, "fetched": fetched, "last_attempt": fetched, "data": data}, indent=1),
+                         encoding="utf-8")
     os.replace(temporary, path)
 
 
@@ -311,7 +354,14 @@ def qso_epoch(qso: dict[str, Any]) -> float | None:
 
 
 def data_is_fresh(data: dict[str, Any] | None, fetched: float, now: float) -> bool:
-    """Fetched ≤ 3 h ago AND HamQSL's own "updated" ≤ 3 h old (small clock skew allowed)."""
+    """Fetched ≤ 3 h ago (local clock) and the feed was not a stale cached page.
+
+    HamQSL's <updated> is the time the page was rendered (server clock). It is
+    compared with OUR fetch time, not with "now": a page rendered more than 3 h
+    before we fetched it is stale (e.g. an old proxy copy). Up to 2 h in the
+    other direction is tolerated, so a PC clock that runs behind does not
+    silently disable the QSO fields.
+    """
     if not data:
         return False
     if not -300 <= now - float(fetched or 0.0) <= SPACEWX_FRESH_SECONDS:
@@ -319,7 +369,7 @@ def data_is_fresh(data: dict[str, Any] | None, fetched: float, now: float) -> bo
     updated = data.get("updated_ts")
     if updated is None:
         return False
-    return -900 <= now - float(updated) <= SPACEWX_FRESH_SECONDS
+    return -7200 <= float(fetched) - float(updated) <= SPACEWX_FRESH_SECONDS
 
 
 def qso_index_fields(data: dict[str, Any] | None, fetched: float, qso: dict[str, Any], now: float) -> dict[str, str]:
@@ -469,6 +519,11 @@ class SpaceWeatherFeatureMixin:
         data, fetched = load_spaceweather_cache(self._spacewx_data_dir())
         if data is not None:
             self.spacewx_data, self.spacewx_fetched = data, fetched
+        attempt = load_spaceweather_attempt(self._spacewx_data_dir())
+        if 0 < attempt <= time.time():
+            # Persisted so a restart (also offline) does not download again
+            # within the hour.
+            self.spacewx_last_attempt = attempt
 
     # -- settings ----------------------------------------------------------------
     def _spacewx_data_dir(self) -> Path:
@@ -502,7 +557,7 @@ class SpaceWeatherFeatureMixin:
             parent, text="Funkwetter anzeigen\n(lädt stündlich von hamqsl.com)", variable=self.set_spacewx_enabled,
         ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(8, 0))
         self.spacewx_qso_check = ttk.Checkbutton(
-            parent, text="SFI, A- und K-Index in neue QSOs eintragen", variable=self.set_spacewx_qso_fields,
+            parent, text="SFI, A- und K-Index\nin neue QSOs eintragen", variable=self.set_spacewx_qso_fields,
         )
         self.spacewx_qso_check.grid(row=row + 1, column=0, columnspan=2, sticky="w", padx=(22, 0), pady=(4, 0))
         ttk.Label(
@@ -615,6 +670,10 @@ class SpaceWeatherFeatureMixin:
             return
         self.spacewx_fetch_running = True
         self.spacewx_last_attempt = time.time()
+        try:
+            store_spaceweather_attempt(self._spacewx_data_dir(), self.spacewx_last_attempt)
+        except OSError:
+            pass
 
         def worker():
             data = None
@@ -631,7 +690,9 @@ class SpaceWeatherFeatureMixin:
             try:
                 self.after(0, lambda: self._spacewx_fetch_done(data, error, received))
             except (RuntimeError, tk.TclError):
-                pass  # window already destroyed
+                # Window gone or no mainloop: release the flag so the next tick
+                # can try again (plain attribute, no Tk call from this thread).
+                self.spacewx_fetch_running = False
 
         threading.Thread(target=worker, name="spaceweather-fetch", daemon=True).start()
 
@@ -677,7 +738,7 @@ class SpaceWeatherFeatureMixin:
         host = getattr(self, "header_side", None)
         if host is None:
             return
-        strip = tk.Frame(host, bg=theme.BG, cursor="hand2")
+        strip = tk.Frame(host, bg=theme.BG)
         self.spacewx_strip = strip
         font = ("Segoe UI", 8)
         self.spacewx_value_labels = []

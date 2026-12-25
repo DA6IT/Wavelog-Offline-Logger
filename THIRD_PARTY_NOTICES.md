@@ -61,9 +61,11 @@ credited here as a courtesy.
 The space weather display ("Funkwetter") shows solar and band-condition data
 from the public feed `https://www.hamqsl.com/solarxml.php`, provided by Paul
 Herrman, N0NBH (hamqsl.com). The data is fetched at runtime and not bundled.
-HamQSL permits its use as long as the credit to N0NBH/hamqsl.com is kept; the
-application shows "Daten: N0NBH · hamqsl.com" / "Data: N0NBH · hamqsl.com" in
-the display's tooltip.
+HamQSL permits its use as long as the credit to N0NBH and to the original data
+providers is kept intact: solar data and conditions from NOAA SWPC, solar flux
+from Space Weather Canada, MUF data from the Lowell GIRO Data Center (LGDC).
+The application shows "Daten: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada,
+LGDC)" / "Data: …" in the display's tooltip.
 
 - Source and terms: https://www.hamqsl.com/solar.html
 

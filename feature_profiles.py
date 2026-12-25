@@ -182,6 +182,9 @@ class ProfilesFeatureMixin:
                 500,
                 reason="profile",
             )
+            if hasattr(self, "_spacewx_render"):
+                # Day/night of the space-weather strip depends on the locator.
+                self.after_idle(self._spacewx_render)
         except Exception as e:
             messagebox.showerror("Profil wechseln", str(e), parent=self)
             self._refresh_profile_selector()
