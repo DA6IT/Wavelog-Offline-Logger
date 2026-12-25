@@ -139,7 +139,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9, published 2026-12-22): Pillow
+          # ImageMath integer div/mod by -1 on INT32_MIN can crash. No fixed
+          # Pillow release exists yet (13.0.0 is the latest); the logger never
+          # uses ImageMath, so the path is unreachable. Remove the ignore and
+          # bump the pin once a fixed Pillow release is out.
           python -m pip_audit \
+            --ignore-vuln CVE-2026-137940 \
             -r "${RUNNER_TEMP}/wavelog-runtime-audit.txt"
 
       - name: detect-secrets - reject new findings

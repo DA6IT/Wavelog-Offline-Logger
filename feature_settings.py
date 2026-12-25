@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import threading
 from pathlib import Path
 import tkinter as tk
@@ -11,7 +12,7 @@ from callbook import (
 from dx_cluster import DEFAULT_SPOTTER_HOST, DEFAULT_SPOTTER_PORT, DxClusterConfig, DxSpotterConfig
 from logger_core import WavelogClient, WavelogOnlineSettings
 from qsl_client import QSL_API_BASE, QslClient
-from ui_preferences import UiPreferences, save_ui_preferences
+from ui_preferences import save_ui_preferences
 from wsjtx_sync import WsjtxSyncSettingsPanel
 from xota import ActivationReferenceService, ReverseGeocodeService
 from ui_theme import theme
@@ -76,9 +77,12 @@ class SettingsFeatureMixin:
             text="Systemhinweis nach gespeichertem QSO",
             variable=self.set_qso_notifications,
         ).grid(row=4, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        next_row = 5
+        if hasattr(self, "_build_spaceweather_settings"):
+            next_row = self._build_spaceweather_settings(general_left, next_row)
         ttk.Button(
             general_left, text="Was ist neu?", command=lambda: self._show_whats_new(mark_seen=False),
-        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=(14, 0))
+        ).grid(row=next_row, column=0, columnspan=2, sticky="w", pady=(14, 0))
 
         general_right = self._card(general_tab, row=0, column=1, sticky="nsew", padx=(8, 0))
         ttk.Label(general_right, text="Daten & Backup", style="CardTitle.TLabel").pack(anchor="w")
@@ -711,11 +715,12 @@ class SettingsFeatureMixin:
             self.db.set_setting("xota_reverse_geocode_url", self.set_xota_geocode_url.get().strip())
             if hasattr(self, "wsjtx_settings_panel"):
                 self.wsjtx_settings_panel.save_to_db(self.db)
-            new_ui_preferences = UiPreferences(
+            # replace(): keeps app-wide toggles saved elsewhere (Funkwetter, last "Was ist neu?").
+            new_ui_preferences = dataclasses.replace(
+                self.ui_preferences,
                 language="en" if self.set_ui_language.get() == "English" else "de",
                 theme="dark" if self.set_ui_theme.get() == "Dunkel / Dark" else "light",
                 qso_notifications=self.set_qso_notifications.get(),
-                last_whats_new_version=self.ui_preferences.last_whats_new_version,
             )
             restart_required = (
                 new_ui_preferences.language != self.ui_preferences.language
@@ -755,6 +760,8 @@ class SettingsFeatureMixin:
                 self._schedule_callbook_lookup(self.call_var.get().strip().upper(), force=True)
             self._reset_wavelog_monitor(delay_ms=300)
             self._restart_wavelog_gate_after_settings()
+            if hasattr(self, "_spacewx_render"):
+                self.after_idle(self._spacewx_render)  # locator may have changed
             self.status_var.set("Einstellungen gespeichert")
             message = "Einstellungen wurden gespeichert."
             if restart_required:

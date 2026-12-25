@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	appVersion      = "0.25.0"
+	appVersion      = "0.26.0"
 	pythonURLx64    = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe"
 	pythonSHA256x64 = "67b5635e80ea51072b87941312d00ec8927c4db9ba18938f7ad2d27b328b95fb" // pragma: allowlist secret (public installer SHA-256)
 	// Official 32-bit installer; signature checked with the python.org Sigstore bundle

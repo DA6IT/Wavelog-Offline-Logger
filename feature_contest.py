@@ -364,6 +364,8 @@ class ContestFeatureMixin:
                "srx_string":rxtext if preset.get("use_text") else ""}
             if not q["contest_id"]: raise ValueError("Im Contest-Preset fehlt die ADIF Contest-ID")
             if not valid_contest_adif_name(q["contest_id"]): raise ValueError("Der Contest benötigt einen ADIF-Namen wie DARC-WAG oder DARC-FT4 – keine numerische Wavelog-ID")
+            if hasattr(self, "_spacewx_fill_new_qso"):
+                self._spacewx_fill_new_qso(q)  # SFI/A/K before the record is stored
             q=self.store.add(q); self.db.ensure_local(q["local_id"],qso_hash(q)); self._bind_active_xota_qso(q)
             presets = self._contest_presets()
             for item in presets:

@@ -14,6 +14,9 @@ class UiPreferences:
     theme: str = "light"
     qso_notifications: bool = True
     last_whats_new_version: str = ""
+    # Funkwetter (HamQSL, v0.26): on by default, also for existing installs.
+    spaceweather_enabled: bool = True
+    spaceweather_qso_fields: bool = True
 
     def normalized(self) -> "UiPreferences":
         language = self.language if self.language in {"de", "en"} else "de"
@@ -23,6 +26,8 @@ class UiPreferences:
             theme=theme,
             qso_notifications=bool(self.qso_notifications),
             last_whats_new_version=str(self.last_whats_new_version or "").strip(),
+            spaceweather_enabled=bool(self.spaceweather_enabled),
+            spaceweather_qso_fields=bool(self.spaceweather_qso_fields),
         )
 
 
@@ -59,6 +64,8 @@ def load_ui_preferences(data_dir: Path) -> UiPreferences:
             theme=str(payload.get("theme", "light")),
             qso_notifications=bool(payload.get("qso_notifications", True)),
             last_whats_new_version=str(payload.get("last_whats_new_version", "")),
+            spaceweather_enabled=bool(payload.get("spaceweather_enabled", True)),
+            spaceweather_qso_fields=bool(payload.get("spaceweather_qso_fields", True)),
         ).normalized()
     except (OSError, ValueError, TypeError):
         return UiPreferences()
@@ -76,6 +83,8 @@ def save_ui_preferences(data_dir: Path, preferences: UiPreferences) -> None:
             "theme": normalized.theme,
             "qso_notifications": normalized.qso_notifications,
             "last_whats_new_version": normalized.last_whats_new_version,
+            "spaceweather_enabled": normalized.spaceweather_enabled,
+            "spaceweather_qso_fields": normalized.spaceweather_qso_fields,
         }, indent=2) + "\n",
         encoding="utf-8",
     )
@@ -666,3 +675,143 @@ PHRASES = (
      " is already in use. Is another logger or your own rotctld still running? Please close that program "
      "or choose another local port in the rotor settings."),
 )
+
+
+# Extended statistics (v0.26): tabs, distances, DXCC/awards, time, signal, map.
+ENGLISH.update({
+    'Übersicht': 'Overview',
+    'Reichweite': 'Distance',
+    'DXCC & Diplome': 'DXCC & awards',
+    'Signal': 'Signal',
+    'Karte': 'Map',
+    'Bestätigt durch:': 'Confirmed by:',
+    'Ø Entfernung': 'Avg. distance',
+    'QSOs mit Entfernung': 'QSOs with distance',
+    'Aktive Tage': 'Active days',
+    'Stärkster Tag': 'Busiest day',
+    'Erstes QSO': 'First QSO',
+    'Letztes QSO': 'Last QSO',
+    'Ø gesendet': 'Avg. sent',
+    'Ø empfangen': 'Avg. received',
+    'Digitale Rapporte': 'Digital reports',
+    'Schwächstes QSO': 'Weakest QSO',
+    'Entfernungsklassen': 'Distance classes',
+    'ODX je Band': 'ODX per band',
+    'Entfernung je Band': 'Distance per band',
+    'ODX je Betriebsart': 'ODX per mode group',
+    'Weiteste QSOs': 'Longest QSOs',
+    'Diplome': 'Awards',
+    'DXCC je Band': 'DXCC per band',
+    '✓ bestätigt · ● gearbeitet': '✓ confirmed · ● worked',
+    'QSOs pro Monat': 'QSOs per month',
+    'Uhrzeit (UTC) × Band': 'Time (UTC) × band',
+    'QSOs nach Wochentag': 'QSOs by weekday',
+    'QSOs pro Jahr': 'QSOs per year',
+    'Rapport-Verteilung (digitale Modes, dB)': 'Report distribution (digital modes, dB)',
+    'Gesendet': 'Sent',
+    'Empfangen': 'Received',
+    'wie ich die Gegenstation hörte': 'how I heard the other station',
+    'wie die Gegenstation mich hörte': 'how the other station heard me',
+    'Rapporte je Band (dB)': 'Reports per band (dB)',
+    'Phone-/CW-Rapporte': 'Phone/CW reports',
+    'Die Weltkarte ist in dieser Version nicht verfügbar.': 'The world map is not available in this version.',
+    'lokale ADI-Daten': 'local ADI data',
+    'über alle QSOs mit Locator': 'over all QSOs with a locator',
+    'die Hälfte der QSOs war weiter': 'half of the QSOs were farther',
+    '{n} von {total} QSOs': '{n} of {total} QSOs',
+    'Ø km': 'Avg. km',
+    'Betriebsart': 'Mode group',
+    'Kein Bestätigungsdienst gewählt': 'No confirmation service selected',
+    'gearbeitet · bestätigt': 'worked · confirmed',
+    'Kontinente': 'Continents',
+    'CQ-Zonen': 'CQ zones',
+    'ITU-Zonen': 'ITU zones',
+    'Locator-Felder': 'Grid squares',
+    'US-Staaten': 'US states',
+    'DXCC je Betriebsart': 'DXCC per mode group',
+    'Noch nicht gearbeitet': 'Not worked yet',
+    'Präfix': 'Prefix',
+    'Kont.': 'Cont.',
+    'Σ gearbeitet / bestätigt': 'Σ worked / confirmed',
+    'Ø {n} QSOs pro aktivem Tag': 'avg. {n} QSOs per active day',
+    'Mo': 'Mon',
+    'Di': 'Tue',
+    'Mi': 'Wed',
+    'Do': 'Thu',
+    'Fr': 'Fri',
+    'Sa': 'Sat',
+    'So': 'Sun',
+    '{n} Rapporte': '{n} reports',
+    '{pct} % aller QSOs': '{pct} % of all QSOs',
+    'Bester empf.': 'Best rcvd',
+    'Schwächster empf.': 'Weakest rcvd',
+    'Keine Phone-/CW-Rapporte im Zeitraum': 'No phone/CW reports in this period',
+    'Statistiken werden berechnet …': 'Calculating statistics …',
+    'Statistiken werden im Hintergrund aktualisiert …': 'Statistics are being updated in the background …',
+    'Statistiken konnten nicht aktualisiert werden': 'Statistics could not be updated',
+})
+
+
+# Statistics world map (v0.26.0, feature_stats_map.py).
+ENGLISH.update({
+    'Weltkarte': 'World map',
+    'Großkreiskarte': 'Great-circle map',
+    'Keine QSOs mit Locator im gewählten Zeitraum': 'No QSOs with a locator in the selected period',
+    '{fields} Felder · {qsos} QSOs': '{fields} grids · {qsos} QSOs',
+    'Für die Großkreiskarte fehlt der eigene Locator': 'The great-circle map needs your own locator',
+    'Bestätigt': 'Confirmed',
+    'Nur gearbeitet': 'Worked only',
+    'ohne Band': 'no band',
+    'Ost': 'East',
+    'Bänder: {bands}': 'Bands: {bands}',
+    'Rufzeichen: {calls}': 'Calls: {calls}',
+    'Entfernung {km} km · Richtung {deg}°': 'Distance {km} km · bearing {deg}°',
+})
+
+
+# Statistics world map review fixes (v0.26.0, feature_stats_map.py).
+ENGLISH.update({
+    '{fields} Felder · {qsos} QSOs mit Locator': '{fields} grids · {qsos} QSOs with a locator',
+    '(+{n} weitere)': '(+{n} more)',
+})
+
+
+# Funkwetter / space weather from HamQSL (v0.26.0, feature_spaceweather.py).
+ENGLISH.update({
+    'Funkwetter (HamQSL)': 'Space weather (HamQSL)',
+    'SFI {sfi} · Sonnenflecken {ssn}': 'SFI {sfi} · sunspots {ssn}',
+    'A-Index {a} · K-Index {k}': 'A index {a} · K index {k}',
+    'Röntgen {xray} · Sonnenwind {wind} km/s': 'X-ray {xray} · solar wind {wind} km/s',
+    'Erdmagnetfeld: {value}': 'Geomagnetic field: {value}',
+    'Rauschen: {value} · Polarlicht: {aurora}': 'Noise: {value} · aurora: {aurora}',
+    'Tag': 'Day',
+    'Nacht': 'Night',
+    'Jetzt: Tag': 'Now: day',
+    'Jetzt: Nacht': 'Now: night',
+    '(Sonnenstand am eigenen Locator)': '(sun position at your locator)',
+    '(ohne Locator: 06–18 UTC)': '(no locator: 06–18 UTC)',
+    'HamQSL-Stand: {updated}': 'HamQSL updated: {updated}',
+    'Abgerufen vor {age}': 'Fetched {age} ago',
+    'zuletzt aktualisiert vor {age} · offline': 'last updated {age} ago · offline',
+    'Noch keine Daten · offline': 'No data yet · offline',
+    'Daten: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada, LGDC)': 'Data: N0NBH · hamqsl.com (NOAA SWPC, Space WX Canada, LGDC)',
+    'Rechtsklick: aktualisieren oder ausblenden': 'Right-click: refresh or hide',
+    '1 Tag': '1 day',
+    '{n} Tagen': '{n} days',
+    'Funkwetter jetzt aktualisieren': 'Refresh space weather now',
+    'Funkwetter ausblenden': 'Hide space weather',
+    'Funkwetter-Einstellungen …': 'Space weather settings …',
+    'Funkwetter ausgeblendet · wieder einschalten unter Einstellungen → Allgemein':
+        'Space weather hidden · switch it on again under Settings → General',
+    'Funkwetter anzeigen\n(lädt stündlich von hamqsl.com)': 'Show space weather\n(loads hourly from hamqsl.com)',
+    'SFI, A- und K-Index\nin neue QSOs eintragen': 'Add SFI, A and K index\nto new QSOs',
+    (
+        'Standardmäßig an: SFI, K- und A-Index plus HamQSL-Bandbedingungen oben neben dem Profil '
+        '(Daten N0NBH, höchstens stündlich, offline ohne Meldung). Die Indizes kommen nur in frisch '
+        'geloggte QSOs, nie in Importe. Wirkt sofort.'
+    ): (
+        'On by default: SFI, K and A index plus HamQSL band conditions at the top next to the profile '
+        '(data N0NBH, at most hourly, silent when offline). The indices go into freshly logged QSOs only, '
+        'never into imports. Takes effect immediately.'
+    ),
+})

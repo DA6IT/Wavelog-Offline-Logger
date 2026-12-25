@@ -1,6 +1,6 @@
 # Wavelog Offline Logger — architecture and developer notes
 
-> Version: 0.25.0
+> Version: 0.26.0
 > Goal: keep large functional areas independently maintainable without growing `app.py` back into a monolith.
 
 ## Overview
@@ -23,11 +23,15 @@ app.py
 ├── feature_qso_sync.py
 ├── feature_qsl.py
 ├── feature_stats.py
+├── feature_stats_data.py
+├── feature_stats_map.py
+├── feature_stats_mapdata.py
 ├── feature_cat.py
 ├── feature_rotor.py
 ├── feature_dxalarm.py
 ├── feature_dxcluster.py
 ├── feature_dxpeditions.py
+├── feature_spaceweather.py
 ├── feature_udp.py
 ├── feature_backup.py
 └── feature_settings.py
@@ -68,12 +72,15 @@ usage_stats.py
 | `feature_xota.py` | xOTA UI and orchestration |
 | `feature_qso_sync.py` | QSO view, Wavelog sync and WSJT-X sync orchestration |
 | `feature_qsl.py` | QSL Card Manager UI, templates, local eQSL recommendations and delivery orchestration |
-| `feature_stats.py` | statistics |
+| `feature_stats.py` | statistics (page, tabs, background worker) |
+| `feature_stats_data.py` | Tk-free statistics computation: reach, DXCC & awards (WAE areas folded into their DXCC entity), time, reports, map points |
+| `feature_stats_map.py` / `feature_stats_mapdata.py` | statistics world map (canvas view) and its map data |
 | `feature_cat.py` | CAT, Hamlib, FLRig and TUNE |
 | `feature_rotor.py` | rotor UI, `rotctld` lifecycle, live position and QSO bearing control |
 | `feature_dxalarm.py` | DX alert: desktop notification for a new DXCC/band/mode from cluster spots and Live DXpeditions |
 | `feature_dxcluster.py` | DX Cluster and spotting |
 | `feature_dxpeditions.py` | Active DXpeditions (DA6IT.de calendar, spots, worked status) |
+| `feature_spaceweather.py` | Space weather: HamQSL header line (SFI/K/A, band traffic lights, tooltip), hourly download, SFI/A_INDEX/K_INDEX in new QSOs |
 | `feature_udp.py` | UDP and WSJT-X live logging |
 | `feature_backup.py` | backup and restore |
 | `feature_settings.py` | settings pages |
@@ -111,7 +118,7 @@ The Windows executable is a Go launcher. `bootstrap_windows.go` embeds all `feat
 
 Non-feature modules such as `app_common.py`, `ui_theme.py`, `dialogs.py`, `wsjtx_sync.py`, `qsl_eqsl.py` and `usage_stats.py` must be embedded explicitly.
 
-The runtime directory is derived from `appVersion`. For example, `0.25.0` becomes `app-v0250`, so a new release does not require a second hard-coded runtime-path update.
+The runtime directory is derived from `appVersion`. For example, `0.26.0` becomes `app-v0260`, so a new release does not require a second hard-coded runtime-path update.
 
 Linux and macOS use PyInstaller with `app.py`; normal Python imports are discovered automatically, but real platform builds still need release smoke testing.
 
@@ -121,12 +128,12 @@ At minimum these values must match:
 
 ```python
 # logger_core.py
-VERSION = "0.25.0"
+VERSION = "0.26.0"
 ```
 
 ```go
 // bootstrap_windows.go
-appVersion = "0.25.0"
+appVersion = "0.26.0"
 ```
 
 The Windows build script verifies this relationship. `whats_new.py`, changelogs, user guides and release notes should be updated for every published version.

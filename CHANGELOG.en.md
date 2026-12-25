@@ -2,6 +2,23 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 0.26.0 — 2026-12-25
+
+### Added
+
+- **Statistics with tabs:** Overview, Distance, DXCC & awards, Time, Signal and Map. **Distance:** distance from your own and the other station's locator (at least 4 characters), ODX overall, per band and per mode group, distance classes, average/median per band, longest QSOs. **DXCC & awards:** DXCC worked/confirmed per band as a sortable table, continents, CQ and ITU zones, grid squares, US states, IOTA, missing CQ zones. **Time:** QSOs per month/year, weekday and time (UTC) × band. **Signal:** distribution of dB reports of digital modes, sent and received, per band. **Map:** all grid squares on a world map or a great-circle map centred on your QTH (distance rings), coloured by band, confirmed squares filled, details on hover; land outlines from Natural Earth (public domain), offline. **Confirmed by:** choose which services count as a confirmation (LoTW, QRZ, eQSL, ClubLog on by default, DCL optional), saved per profile. Calculated in the background; only the visible tab is drawn.
+- **Space weather (on by default):** a compact line at the top of every page with SFI, K and A index (K amber from 4, red from 5) and a traffic light each for 80–40, 30–20, 17–15 and 12–10 m – day or night from the sun position at your own locator. The tooltip shows all values (sunspots, X-ray, solar wind, geomagnetic field, noise, band conditions day and night, timestamp, source N0NBH · hamqsl.com); right-click refreshes or hides it. Data from HamQSL, at most hourly, last result cached; silent when offline. Can be switched off under Settings → General.
+- **SFI, A and K index in new QSOs (on by default):** QSOs logged live (QSO form, Fast Log, contest, UDP from WSJT-X/WS) get the current space-weather values if they are at most 3 hours old; existing values are never overwritten, imports and syncs are never filled. They are sent when uploading to Wavelog (Wavelog stores them on create; the Wavelog API does not transfer later local edits of these fields).
+
+### Fixed
+
+- **WSJT-X/WS sync no longer creates duplicate QSOs:** WS/WSJT-X sometimes logs one QSO several times (repeated final exchange, "Log QSO" confirmed again) with times a few minutes apart. So far the sync only treated entries within 90 seconds as the same QSO; when the existing QSO (e.g. from Wavelog) was further away, the repeat was imported as a new QSO and uploaded to Wavelog. Now, for FT8/FT4 and similar modes, entries with the same station and band that follow each other directly in the WS log (start at most 90 seconds after the previous entry ended) count as one QSO – even if the reports differ slightly, as is usual for WS repeats. In addition, an entry counts as already present when the logbook (or, in the other direction, the WS file) holds the same QSO with identical reports (sent and received, "-3" = "-03") within 10 minutes. A second QSO with the same station that starts more than 90 seconds after the first one ended and has different reports stays a QSO of its own. ADIF file import and UDP logging check duplicates as before.
+
+### Changed
+
+- **Statistics overview:** the DXCC count and "Top countries / DXCC" now derive the entity from the callsign (CTY.DAT). Different spellings in imported QSOs no longer count as several entities; the number may differ from 0.25.
+- The sync result message (German only) now says "QSL-Status geprüft N" instead of "QSL-Status N": the number counts the linked QSOs whose QSL status is queried on every sync, not changes to transfer.
+
 ## 0.25.0 — 2026-12-15
 
 ### Added

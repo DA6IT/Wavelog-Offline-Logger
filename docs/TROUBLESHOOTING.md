@@ -125,6 +125,14 @@ Seit v0.25.0 läuft der Logger pro Benutzer nur einmal. Ein zweiter Start holt d
 
 Unter **Einstellungen → DX-Alarm** prüfen, ob der Alarm eingeschaltet ist und mindestens eine Quelle, ein Auslöser und passende Band-/Mode-Filter aktiv sind. Die Statuszeile dort zeigt, wann zuletzt geprüft wurde, ob DXpeditionen erreichbar sind und ob der DX Cluster verbunden ist. Offline gibt es bewusst keine Fehlermeldung. „PC-Uhr weicht ab?“ bedeutet, dass Cluster-Spots wegen falscher Uhrzeit verworfen werden. Dieselbe Station meldet sich auf gleichem Band und Mode höchstens alle 30 Minuten.
 
+## Funkwetter zeigt nur Striche oder graue Werte
+
+Das Funkwetter ist standardmäßig an und lädt höchstens stündlich von `hamqsl.com`. Ohne Internet oder wenn hamqsl.com nicht antwortet, erscheint bewusst keine Fehlermeldung: Die Zeile zeigt die zuletzt geladenen Werte (grau, wenn älter als 3 Stunden) oder „SFI – · K – · A –“, wenn noch nie geladen wurde. Der Tooltip nennt den Stand („zuletzt aktualisiert vor … · offline“); `startup.log` enthält eine Zeile, wenn sich der Fehler ändert. Rechtsklick → **Funkwetter jetzt aktualisieren** startet einen neuen Versuch. Graue Werte werden nicht in QSOs eingetragen. Abschalten: **Einstellungen → Allgemein → Funkwetter anzeigen**.
+
+## Statistik zeigt eine andere DXCC-Zahl als früher
+
+Seit v0.26.0 bestimmt die Statistik das DXCC aus dem Rufzeichen (CTY.DAT); WAE-Gebiete wie Sizilien oder die europäische Türkei zählen zu ihrem DXCC (Italien bzw. Türkei), unterschiedliche Schreibweisen importierter QSOs zählen nicht mehr doppelt. Die Zahl kann deshalb kleiner sein als in 0.25. Was als „bestätigt“ gilt, stellst du oben unter **Bestätigt durch** ein (LoTW, QRZ, eQSL, ClubLog, DCL). Die Entfernungen brauchen einen eigenen Locator (Einstellungen) und mindestens vierstellige Locatoren der Gegenstationen.
+
 ## Diagnoseinformationen für ein Issue
 
 - Programmversion

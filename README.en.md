@@ -30,6 +30,8 @@ An offline-first desktop logger for amateur radio: log contacts in the field eve
 - Hamlib `rotctld` rotor control with live position, compass, bearing target, STOP and hardware-free Dummy testing
 - Telnet DX Cluster, filters, worked markers and public spotting
 - **DX alert** (optional, off by default): desktop notification for a new DXCC, a new band or (optionally) a new mode from DX Cluster spots and Live DXpeditions, with band and mode filters
+- **Statistics with tabs**: distance (ODX, distance classes per band), DXCC & awards (DXCC per band worked/confirmed, continents, CQ/ITU zones, grid squares, US states, IOTA), time, signal and a **map** of your QSOs as a world map or a great-circle map centred on your QTH; choose which services count as a confirmation (LoTW, QRZ, eQSL, ClubLog, DCL)
+- **Space weather** (on by default, can be switched off): compact line in the header with SFI, K and A index and a traffic light per HamQSL band group for day/night at your locator, details in the tooltip; writes SFI, A and K index into newly logged QSOs automatically (data: N0NBH, hamqsl.com, hourly)
 - **Live DXpeditions** page: only DXpeditions spotted in the last 30 minutes, with band/mode/frequency, worked status per band and mode, heading and distance (data from the DA6IT.de DXpedition calendar)
 - bidirectional WSJT-X file synchronization through `wsjtx_log.adi` with backup, duplicate protection and optional startup/shutdown synchronization
 - WSJT-X live status and logged-contact reception remain available over UDP
@@ -89,6 +91,7 @@ The logger complements Wavelog for portable operation, DXpeditions, pileups, con
 
 - ADI is the primary QSO logbook. SQLite contains settings, caches and synchronization metadata.
 - Without internet, the app silently remains `LOCAL ONLY`.
+- Space weather is on by default and loads the public HamQSL feed from `hamqsl.com` at most once per hour (a plain request with the app name and version, no callsigns or QSOs); switch it off under **Settings → General**. It stays silent when offline.
 - Runtime online push transfers only new, unlinked QSOs.
 - Changes, downloads, deletions and conflicts are handled by full synchronization.
 - Deleting a logger profile is local-only and never deletes Wavelog data.

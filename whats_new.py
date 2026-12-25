@@ -6,6 +6,12 @@ from __future__ import annotations
 
 WHATS_NEW: dict[str, tuple[str, ...]] = {
 
+    "0.26.0": (
+        "Die Statistik hat jetzt Reiter: Reichweite (ODX, Entfernungen je Band), DXCC & Diplome (DXCC je Band, Kontinente, CQ-/ITU-Zonen, Locator-Felder, US-Staaten, IOTA), Zeit (Monate, Wochentage, Uhrzeit × Band), Signal (Rapporte) und eine Karte deiner QSOs – als Weltkarte oder als Großkreiskarte ab deinem QTH. Welche Dienste als Bestätigung zählen (LoTW, QRZ, eQSL, ClubLog, DCL), stellst du selbst ein.",
+        "Funkwetter oben im Fenster: SFI, K- und A-Index und eine Ampel je Bandgruppe für Tag oder Nacht an deinem QTH, Details beim Überfahren (Daten: N0NBH · hamqsl.com). Neu geloggte QSOs bekommen SFI, A- und K-Index automatisch eingetragen. Beides lässt sich unter Einstellungen → Allgemein abschalten.",
+        "WSJT-X/WS-Abgleich: Hat WS ein QSO mehrfach geloggt (z. B. nach einem wiederholten RR73), wird daraus kein zusätzliches QSO mehr – weder im Logbuch noch in Wavelog. Ein zweites, echtes QSO mit derselben Station, das einige Minuten später mit anderen Rapporten geloggt wurde, bleibt erhalten.",
+        "Im Sync-Ergebnis heißt es jetzt „QSL-Status geprüft“: Die Zahl nennt die QSOs, deren QSL-Status abgefragt wurde, nicht zu übertragende Änderungen.",
+    ),
     "0.25.0": (
         "DX-Alarm (standardmäßig aus): Systemhinweis bei neuem DXCC, neuem Band oder optional neuem Mode – aus deinem DX Cluster und den Live DXpeditionen, geprüft gegen dein Logbuch. Schalter unter Einstellungen → DX-Alarm und direkt auf den Seiten DX Cluster und Live DXpeditionen; offline gibt es keine Fehlermeldungen.",
         "Nur noch ein Logger gleichzeitig: Ein zweiter Start holt das offene Fenster nach vorne. Ist beim Start ein Port belegt (z. B. 2237 für UDP Logging), zeigt ein Hinweis oben, welcher und warum. Ein an die Taskleiste angeheftetes Fenster startet den Logger jetzt richtig.",
@@ -120,6 +126,12 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
 
 WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 
+    "0.26.0": (
+        "Statistics now have tabs: Distance (ODX, distances per band), DXCC & awards (DXCC per band, continents, CQ/ITU zones, grid squares, US states, IOTA), Time (months, weekdays, time × band), Signal (reports) and a map of your QSOs – as a world map or a great-circle map centred on your QTH. You choose which services count as a confirmation (LoTW, QRZ, eQSL, ClubLog, DCL).",
+        "Space weather at the top of the window: SFI, K and A index and a traffic light per band group for day or night at your QTH, details on hover (data: N0NBH · hamqsl.com). Newly logged QSOs get SFI, A and K index filled in automatically. Both can be switched off under Settings → General.",
+        "WSJT-X/WS sync: if WS logged one QSO several times (e.g. after a repeated RR73), no extra QSO is created any more – neither in the logbook nor in Wavelog. A second, genuine QSO with the same station that was logged a few minutes later with different reports is kept.",
+        "The sync result now says \"QSL-Status geprüft\" (QSL status checked): the number counts the QSOs whose QSL status was queried, not changes to transfer.",
+    ),
     "0.25.0": (
         "DX alert (off by default): desktop notification for a new DXCC, a new band or optionally a new mode – from your DX cluster and Live DXpeditions, checked against your logbook. Switch under Settings → DX alert and directly on the DX Cluster and Live DXpeditions pages; no error messages when offline.",
         "Only one logger at a time: starting it again brings the open window to the front. If a port is busy at startup (e.g. 2237 for UDP logging), a notice at the top says which one and why. A window pinned to the taskbar now starts the logger correctly.",

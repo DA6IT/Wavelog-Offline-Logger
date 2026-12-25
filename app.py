@@ -34,6 +34,7 @@ from feature_rotor import RotorFeatureMixin
 from feature_qso_sync import QsoSyncFeatureMixin
 from feature_qsl import QslFeatureMixin
 from feature_settings import SettingsFeatureMixin
+from feature_spaceweather import SpaceWeatherFeatureMixin
 from feature_stats import StatsFeatureMixin
 from feature_udp import UdpFeatureMixin
 from feature_ui_shell import UiShellFeatureMixin
@@ -68,6 +69,7 @@ class LoggerApp(
     DxClusterFeatureMixin,
     DxpeditionsFeatureMixin,
     DxAlarmFeatureMixin,
+    SpaceWeatherFeatureMixin,
     UdpFeatureMixin,
     BackupFeatureMixin,
     SettingsFeatureMixin,
@@ -133,6 +135,7 @@ class LoggerApp(
         self._init_dxcluster_feature()
         self._init_dxpeditions_feature()
         self._init_dxalarm_feature()
+        self._init_spaceweather_feature()
         self._init_fastlog_feature()
         self._init_stats_feature()
         self._init_logbook_feature()
@@ -145,6 +148,7 @@ class LoggerApp(
     def _build_interface(self) -> None:
         self._setup_style()
         self._build_shell()
+        self._build_spaceweather_strip()
         self._build_log_page()
         self._build_fast_log_page()
         self._build_contest_page()
@@ -182,6 +186,10 @@ class LoggerApp(
         self.after(1300, self._maybe_startup_wsjtx_sync)
         self.after(1800, self._start_update_check)
         self.after(2500, self._start_wavelog_monitor)
+        # Funkwetter (HamQSL): first download after the autostarts; the
+        # feature's own hourly timer exists only while it is switched on.
+        if hasattr(self, "_spacewx_startup"):  # fake apps in tests lack the mixin
+            self.after(4000, self._spacewx_startup)
         self.after(
             3200,
             lambda: self._schedule_qsl_background_sync(
