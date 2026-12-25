@@ -125,6 +125,10 @@ Seit v0.25.0 läuft der Logger pro Benutzer nur einmal. Ein zweiter Start holt d
 
 Unter **Einstellungen → DX-Alarm** prüfen, ob der Alarm eingeschaltet ist und mindestens eine Quelle, ein Auslöser und passende Band-/Mode-Filter aktiv sind. Die Statuszeile dort zeigt, wann zuletzt geprüft wurde, ob DXpeditionen erreichbar sind und ob der DX Cluster verbunden ist. Offline gibt es bewusst keine Fehlermeldung. „PC-Uhr weicht ab?“ bedeutet, dass Cluster-Spots wegen falscher Uhrzeit verworfen werden. Dieselbe Station meldet sich auf gleichem Band und Mode höchstens alle 30 Minuten.
 
+## Funkwetter zeigt nur Striche oder graue Werte
+
+Das Funkwetter ist standardmäßig an und lädt höchstens stündlich von `hamqsl.com`. Ohne Internet oder wenn hamqsl.com nicht antwortet, erscheint bewusst keine Fehlermeldung: Die Zeile zeigt die zuletzt geladenen Werte (grau, wenn älter als 3 Stunden) oder „SFI – · K – · A –“, wenn noch nie geladen wurde. Der Tooltip nennt den Stand („zuletzt aktualisiert vor … · offline“); `startup.log` enthält eine Zeile, wenn sich der Fehler ändert. Rechtsklick → **Funkwetter jetzt aktualisieren** startet einen neuen Versuch. Graue Werte werden nicht in QSOs eingetragen. Abschalten: **Einstellungen → Allgemein → Funkwetter anzeigen**.
+
 ## Diagnoseinformationen für ein Issue
 
 - Programmversion

@@ -807,6 +807,8 @@ class LogbookFeatureMixin:
     def save_qso(self):
         try:
             q = self._collect_qso()
+            if hasattr(self, "_spacewx_fill_new_qso"):
+                self._spacewx_fill_new_qso(q)  # SFI/A/K before the record is stored
             q = self.store.add(q)
             self.db.ensure_local(q["local_id"], qso_hash(q))
             self._remember_qsl_recipient_hint(q)

@@ -259,6 +259,8 @@ class FastLogFeatureMixin:
                 profile,
                 self._country_fields_for_call(call),
             )
+            if hasattr(self, "_spacewx_fill_new_qso"):
+                self._spacewx_fill_new_qso(qso)  # SFI/A/K before the record is stored
             saved = self.store.add(qso)
             self.db.ensure_local(saved["local_id"], qso_hash(saved))
             self._bind_active_xota_qso(saved)

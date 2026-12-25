@@ -28,6 +28,7 @@ app.py
 ├── feature_dxalarm.py
 ├── feature_dxcluster.py
 ├── feature_dxpeditions.py
+├── feature_spaceweather.py
 ├── feature_udp.py
 ├── feature_backup.py
 └── feature_settings.py
@@ -74,6 +75,7 @@ usage_stats.py
 | `feature_dxalarm.py` | DX alert: desktop notification for a new DXCC/band/mode from cluster spots and Live DXpeditions |
 | `feature_dxcluster.py` | DX Cluster and spotting |
 | `feature_dxpeditions.py` | Active DXpeditions (DA6IT.de calendar, spots, worked status) |
+| `feature_spaceweather.py` | Space weather: HamQSL header line (SFI/K/A, band traffic lights, tooltip), hourly download, SFI/A_INDEX/K_INDEX in new QSOs |
 | `feature_udp.py` | UDP and WSJT-X live logging |
 | `feature_backup.py` | backup and restore |
 | `feature_settings.py` | settings pages |

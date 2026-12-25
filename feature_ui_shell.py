@@ -164,6 +164,8 @@ class UiShellFeatureMixin:
         if not force and abs(scale - self._ui_scale) < 0.001:
             self._apply_settings_responsive_layout()
             self._apply_xota_responsive_layout()
+            if hasattr(self, "_spacewx_apply_layout"):
+                self._spacewx_apply_layout()
             return
         self._ui_scale = scale
 
@@ -215,6 +217,8 @@ class UiShellFeatureMixin:
             self._update_qso_worked_history(self.call_var.get().strip().upper())
         self._apply_settings_responsive_layout()
         self._apply_xota_responsive_layout()
+        if hasattr(self, "_spacewx_apply_layout"):
+            self.after_idle(self._spacewx_apply_layout)  # fonts changed: re-measure
         self._render_brand_logo()
         if self.callbook_image_bytes:
             self._render_callbook_image(self.callbook_image_bytes)
@@ -539,8 +543,15 @@ class UiShellFeatureMixin:
         self.page_subtitle = ttk.Label(title_block, text="Schnell, lokal und unabhängig von einer Internetverbindung.", foreground=theme.MUTED)
         self.page_subtitle.pack(anchor="w", pady=(2, 0))
 
-        profile_card = tk.Frame(header, bg=theme.CARD, highlightbackground=theme.BORDER, highlightthickness=1)
-        profile_card.grid(row=0, column=1, sticky="e", padx=(10, 10))
+        # Column 1 stacks the profile card and (row 1) the compact Funkwetter
+        # strip, so the strip needs no header row of its own.
+        side_block = ttk.Frame(header)
+        side_block.grid(row=0, column=1, sticky="e", padx=(10, 10))
+        side_block.columnconfigure(0, weight=1)
+        self.header_side = side_block
+        profile_card = tk.Frame(side_block, bg=theme.CARD, highlightbackground=theme.BORDER, highlightthickness=1)
+        profile_card.grid(row=0, column=0, sticky="e")
+        self.header_profile_card = profile_card
         tk.Label(profile_card, text="PROFIL", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI Semibold", 8)).pack(side="left", padx=(10, 6))
         self.active_profile_var = tk.StringVar()
         self.profile_combo = ttk.Combobox(profile_card, textvariable=self.active_profile_var, state="readonly", width=22)

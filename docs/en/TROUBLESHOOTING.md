@@ -58,6 +58,10 @@ Since v0.25.0 the logger runs only once per user. Starting it again brings the o
 
 Under **Settings → DX alert** check that the alert is on and at least one source, one trigger and matching band/mode filters are active. Its status line shows the last check, whether DXpeditions are reachable and whether the DX cluster is connected. There are deliberately no error messages when offline. "PC clock off?" means cluster spots are dropped because of a wrong clock. The same station alerts at most every 30 minutes per band and mode.
 
+## Space weather shows only dashes or grey values
+
+Space weather is on by default and loads from `hamqsl.com` at most once per hour. Offline or when hamqsl.com does not answer there is deliberately no error message: the line keeps the last values (grey when older than 3 hours) or shows "SFI – · K – · A –" if nothing was ever loaded. The tooltip shows the state ("last updated … ago · offline"); `startup.log` gets a line when the error changes. Right-click → **Refresh space weather now** tries again. Grey (stale) values are not written into QSOs. Switch it off under **Settings → General → Show space weather**.
+
 ## Reporting a problem
 
 Include OS, app version, exact steps and exact error text. Remove API tokens, passwords, personal ADI records and profile databases before sharing logs or screenshots.

@@ -56,6 +56,17 @@ credited here as a courtesy.
 - Project: https://www.naturalearthdata.com/
 - Terms of use: https://www.naturalearthdata.com/about/terms-of-use/
 
+## HamQSL solar data (N0NBH)
+
+The space weather display ("Funkwetter") shows solar and band-condition data
+from the public feed `https://www.hamqsl.com/solarxml.php`, provided by Paul
+Herrman, N0NBH (hamqsl.com). The data is fetched at runtime and not bundled.
+HamQSL permits its use as long as the credit to N0NBH/hamqsl.com is kept; the
+application shows "Daten: N0NBH · hamqsl.com" / "Data: N0NBH · hamqsl.com" in
+the display's tooltip.
+
+- Source and terms: https://www.hamqsl.com/solar.html
+
 ## Truststore
 
 Release packages include truststore 0.10.4 so HTTPS certificate validation can
