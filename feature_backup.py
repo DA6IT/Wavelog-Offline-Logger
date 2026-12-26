@@ -65,6 +65,10 @@ class BackupFeatureMixin:
             parent=self,
         ):
             return
+        if getattr(self, "sync_busy", False):
+            messagebox.showwarning(
+                "Backup wiederherstellen", "Bitte warten, bis die laufende Synchronisierung beendet ist.", parent=self)
+            return
         recovery_dir = self.data_dir / "backups"
         recovery = recovery_dir / f"Vor-Wiederherstellung_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.zip"
         progress = tk.Toplevel(self)

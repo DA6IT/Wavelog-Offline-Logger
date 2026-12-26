@@ -20,6 +20,7 @@ stores the per-service status (table ``online_service_state``).
 from __future__ import annotations
 
 import html
+import http.client
 import json
 import os
 import re
@@ -69,7 +70,7 @@ QRZCQ_UPLOAD_URL = "https://ssl.qrzcq.com/api/logupload"
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 MAX_CARD_BYTES = 12 * 1024 * 1024
 EQSL_BATCH = 100
-LOTW_BATCH = 5000
+LOTW_BATCH = 500
 CLUBLOG_BATCH = 5000
 CLUBLOG_REALTIME_MAX = 3
 QRZCQ_BATCH = 1000
@@ -100,6 +101,10 @@ class OnlineServiceError(RuntimeError):
 
 class OnlineAuthError(OnlineServiceError):
     """Wrong credentials: stop, never retry automatically."""
+
+
+class ConfigError(OnlineServiceError):
+    """Local setup problem; nothing was sent."""
 
 
 class OutcomeUnknownError(OnlineServiceError):
@@ -188,12 +193,30 @@ class ServiceStateStore:
             self.db._commit()
         return len(set(dates) - known)
 
-    def reset_problems(self, service: str) -> int:
-        """Let rejected/unsure QSOs be uploaded again (explicit user action)."""
+    def count(self, service: str, state: str) -> int:
+        with self.db.lock:
+            return int(self.db.conn.execute(
+                "SELECT COUNT(*) FROM online_service_state WHERE service=? AND upload=?", (service, state)).fetchone()[0])
+
+    def problem(self, local_id: str) -> list[tuple[str, str, str]]:
+        """``[(service, state, reason)]`` of open problems of one QSO."""
+        with self.db.lock:
+            return [(str(r["service"]), str(r["upload"]), str(r["error"])) for r in self.db.conn.execute(
+                "SELECT service,upload,error FROM online_service_state WHERE local_id=? AND upload IN (?,?) ORDER BY service",
+                (local_id, REJECTED, UNSURE))]
+
+    def reset_problems(self, service: str, *, include_unsure: bool | None = None) -> int:
+        """Let refused QSOs be uploaded again (explicit user action).
+
+        ``unsure`` QSOs may already be at the service, so by default they are
+        only released where the service detects duplicates.
+        """
+        if include_unsure is None:
+            include_unsure = service in REPEAT_SAFE
         with self.db.lock:
             cursor = self.db.conn.execute(
                 "UPDATE online_service_state SET upload='',error='' WHERE service=? AND upload IN (?,?)",
-                (service, REJECTED, UNSURE))
+                (service, REJECTED, UNSURE if include_unsure else REJECTED))
             self.db._commit()
             return int(cursor.rowcount or 0)
 
@@ -262,6 +285,12 @@ def save_config(db, cfg: ServiceConfig) -> None:
     if cfg.since:
         datetime.strptime(cfg.since, "%Y-%m-%d")
     s = cfg.service
+    old = load_config(db, s)
+    if any(getattr(old, name) != getattr(cfg, name)
+           for name in ("enabled", "username", "secret", "extra", "api_key", "tqsl_path")):
+        # Only changed access data lift a pause after "access denied".
+        for direction in ("up", "down"):
+            db.set_setting(f"online_{s}_paused_{direction}", "0")
     db.set_setting(f"online_{s}_enabled", "1" if cfg.enabled else "0")
     db.set_setting(f"online_{s}_since", cfg.since)
     if s == EQSL:
@@ -283,7 +312,19 @@ def save_config(db, cfg: ServiceConfig) -> None:
 
 
 def wavelog_configured(db) -> bool:
-    return bool(db.get_setting("wavelog_url", "").strip() and db.get_token().strip())
+    # The stored value counts, not the decrypted one: an unreadable token must
+    # not turn the direct upload on.
+    return bool(db.get_setting("wavelog_url", "").strip() and db.get_setting("wavelog_token", "").strip())
+
+
+def service_paused(db, service: str, direction: str) -> bool:
+    return db.get_setting(f"online_{service}_paused_{direction}", "0") == "1"
+
+
+def callsign_changed(db, service: str) -> bool:
+    """True when the service was set up for another station callsign."""
+    known = db.get_setting(f"online_{service}_call", "")
+    return bool(known and known != profile_callsign(db))
 
 
 def profile_callsign(db) -> str:
@@ -389,9 +430,13 @@ def _scrub(text: str, secrets: Iterable[str]) -> str:
     return text
 
 
-def _plain(text: str, limit: int = 200) -> str:
-    text = re.sub(r"<!--.*?-->|<[^>]+>", " ", text, flags=re.S)
-    return re.sub(r"\s+", " ", html.unescape(text)).strip()[:limit]
+def _plain(text: str, limit: int = 200, secrets: Iterable[str] = ()) -> str:
+    """Readable service text: decode first, then mask, shorten last."""
+    secrets = tuple(secrets)
+    text = _scrub(text, secrets)
+    text = html.unescape(re.sub(r"<!--.*?-->|<[^>]+>", " ", text, flags=re.S))
+    text = _scrub(html.unescape(text), secrets)
+    return _scrub(re.sub(r"\s+", " ", text).strip(), secrets)[:limit]
 
 
 class Http:
@@ -417,6 +462,8 @@ class Http:
                 body = exc.read(65536)
             except Exception:
                 body = b""
+            finally:
+                exc.close()
             return int(exc.code), body
         except urllib.error.URLError as exc:
             reason = getattr(exc, "reason", exc)
@@ -424,7 +471,7 @@ class Http:
             # DNS/refused/TLS errors happen before the request was sent.
             sent = isinstance(reason, TimeoutError) or "timed out" in str(reason).lower()
             raise (OutcomeUnknownError if data is not None and sent else OnlineServiceError)(message) from None
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, http.client.HTTPException) as exc:
             message = _scrub(f"Verbindung zu {host} abgebrochen: {exc}", secrets)
             raise (OutcomeUnknownError if data is not None else OnlineServiceError)(message) from None
         if len(body) > limit:
@@ -459,7 +506,7 @@ def _record(fields: dict[str, str]) -> str:
 def _document(records: Iterable[dict[str, str]]) -> bytes:
     head = (f"Wavelog Offline Logger {VERSION}\n" + adif_field("ADIF_VER", "3.1.4")
             + adif_field("PROGRAMID", "WavelogOfflineLogger") + adif_field("PROGRAMVERSION", VERSION) + "<EOH>\n")
-    return (head + "".join(_record(r) for r in records)).encode("ascii", "ignore")
+    return (head + "".join(_record(r) for r in records)).encode("ascii")
 
 
 # --------------------------------------------------------------------- uploads
@@ -477,8 +524,8 @@ class Outcome:
     unsure: dict[str, str] = field(default_factory=dict)
 
 
-def _server_problem(label: str, status: int, text: str) -> OnlineServiceError:
-    return OnlineServiceError(f"{label} antwortet mit HTTP {status}: {_plain(text, 120)}")
+def _server_problem(label: str, status: int, text: str, secrets: Iterable[str]) -> OnlineServiceError:
+    return OnlineServiceError(f"{label} antwortet mit HTTP {status}: {_plain(text, 120, secrets)}")
 
 
 def _eqsl_post(cfg: ServiceConfig, items: list[Item], http: Http) -> str:
@@ -493,26 +540,28 @@ def _eqsl_post(cfg: ServiceConfig, items: list[Item], http: Http) -> str:
     status, raw = http(EQSL_UPLOAD_URL, data=body, content_type=content_type, secrets=(cfg.secret,))
     text = _text(raw)
     if status != 200:
-        raise _server_problem("eQSL.cc", status, text)
+        raise _server_problem("eQSL.cc", status, text, (cfg.secret,))
     return text
 
 
 _EQSL_RESULT = re.compile(r"Result:\s*(\d+)\s+out of\s+(\d+)\s+records added", re.I)
 
 
-def upload_eqsl(cfg: ServiceConfig, items: list[Item], http: Http) -> Outcome:
+def upload_eqsl(cfg: ServiceConfig, items: list[Item], http: Http, check: Callable[[], None] = lambda: None) -> Outcome:
+    if not cfg.extra.isascii():
+        raise ConfigError("eQSL.cc: Der QTH-Nickname darf keine Umlaute oder Sonderzeichen enthalten")
     text = _eqsl_post(cfg, items, http)
     error = re.search(r"Error:\s*([^<\r\n]+)", text, re.I)
     result = _EQSL_RESULT.search(text)
     if error:
-        message = error.group(1).strip()
+        message = _plain(error.group(1), 200, (cfg.secret,))
         if re.search(r"No match on eQSL_User|Missing eQSL|Multiple accounts", message, re.I):
             raise OnlineAuthError(f"eQSL.cc: {message}")
         raise OnlineServiceError(f"eQSL.cc: {message}")
     if not result:
         raise OnlineServiceError("eQSL.cc hat kein auswertbares Ergebnis geliefert")
     added, total = int(result.group(1)), int(result.group(2))
-    warnings = [_plain(w) for w in re.findall(r"Warning:\s*([^<\r\n]+)", text, re.I)]
+    warnings = [_plain(w, 200, (cfg.secret,)) for w in re.findall(r"Warning:\s*([^<\r\n]+)", text, re.I)]
     duplicates = [w for w in warnings if "duplicate" in w.lower()]
     if total == len(items) and added + len(duplicates) >= total:
         return Outcome(sent=[i.local_id for i in items])
@@ -522,6 +571,7 @@ def upload_eqsl(cfg: ServiceConfig, items: list[Item], http: Http) -> Outcome:
     # were accepted above simply come back as duplicates.
     outcome = Outcome()
     for item in items:
+        check()
         single = upload_eqsl(cfg, [item], http)
         outcome.sent += single.sent
         outcome.rejected.update(single.rejected)
@@ -536,9 +586,9 @@ def upload_clublog(cfg: ServiceConfig, items: list[Item], http: Http, callsign: 
     def check(status: int, text: str) -> None:
         if status == 403:
             # Club Log firewalls clients that keep sending after a 403.
-            raise OnlineAuthError(f"Club Log lehnt den Zugang ab: {_plain(_scrub(text, secrets), 160)}")
+            raise OnlineAuthError(f"Club Log lehnt den Zugang ab: {_plain(text, 160, secrets)}")
         if status != 200:
-            raise _server_problem("Club Log", status, _scrub(text, secrets))
+            raise _server_problem("Club Log", status, text, secrets)
 
     if len(items) <= CLUBLOG_REALTIME_MAX:
         for item in items:
@@ -547,7 +597,7 @@ def upload_clublog(cfg: ServiceConfig, items: list[Item], http: Http, callsign: 
                                content_type="application/x-www-form-urlencoded", secrets=secrets)
             text = _text(raw)
             if status == 400:
-                outcome.rejected[item.local_id] = _plain(_scrub(text, secrets)) or "Von Club Log abgelehnt"
+                outcome.rejected[item.local_id] = _plain(text, 200, secrets) or "Von Club Log abgelehnt"
                 continue
             check(status, text)
             outcome.sent.append(item.local_id)
@@ -585,11 +635,11 @@ def _qrz_call(cfg: ServiceConfig, params: dict[str, str], http: Http) -> dict[st
     data = urllib.parse.urlencode({"KEY": cfg.secret, **params}).encode("utf-8")
     status, raw = http(QRZ_API_URL, data=data, content_type="application/x-www-form-urlencoded",
                        secrets=(cfg.secret,))
-    text = _text(raw)
+    text = raw.decode("latin-1")
     if status != 200:
-        raise _server_problem("QRZ.com", status, _scrub(text, (cfg.secret,)))
+        raise _server_problem("QRZ.com", status, text, (cfg.secret,))
     reply = _qrz_reply(text)
-    reason = reply.get("REASON", "")
+    reason = reply["REASON"] = _plain(reply.get("REASON", ""), 200, (cfg.secret,))
     if reply.get("RESULT") == "AUTH" or re.search(r"invalid api key|api key|subscription|privilege", reason, re.I):
         raise OnlineAuthError(f"QRZ.com: {reason or 'Zugriff verweigert (Schlüssel oder Abo prüfen)'}")
     return reply
@@ -603,8 +653,8 @@ def upload_qrz(cfg: ServiceConfig, items: list[Item], http: Http) -> Outcome:
         reason = reply.get("REASON", "")
         if reply.get("RESULT") in ("OK", "REPLACE") or "duplicate" in reason.lower():
             outcome.sent.append(item.local_id)
-        elif reply.get("RESULT") == "FAIL":
-            outcome.rejected[item.local_id] = reason or "Von QRZ.com abgelehnt"
+        elif reply.get("RESULT") == "FAIL" and reason and not re.search(r"temporar|internal|timeout|try again|busy", reason, re.I):
+            outcome.rejected[item.local_id] = reason
         else:
             raise OnlineServiceError("QRZ.com hat kein auswertbares Ergebnis geliefert")
     return outcome
@@ -619,8 +669,10 @@ def upload_qrzcq(cfg: ServiceConfig, items: list[Item], http: Http, callsign: st
     text = _text(raw)
     if status in (401, 403):
         raise OnlineAuthError("QRZCQ lehnt Rufzeichen oder API-Schlüssel ab")
+    if status >= 500:
+        raise OutcomeUnknownError(f"QRZCQ antwortet mit HTTP {status}")
     if status != 200:
-        raise _server_problem("QRZCQ", status, _scrub(text, (cfg.secret,)))
+        raise _server_problem("QRZCQ", status, text, (cfg.secret,))
     try:
         reply = json.loads(text)
         result, message = str(reply.get("status") or ""), str(reply.get("message") or "")
@@ -628,7 +680,7 @@ def upload_qrzcq(cfg: ServiceConfig, items: list[Item], http: Http, callsign: st
         raise OutcomeUnknownError("QRZCQ hat kein auswertbares Ergebnis geliefert") from None
     if result.upper() == "OK":
         return Outcome(sent=[i.local_id for i in items])
-    message = _plain(_scrub(message, (cfg.secret,))) or result or "unbekannter Fehler"
+    message = _plain(message, 200, (cfg.secret,)) or result or "unbekannter Fehler"
     if re.search(r"auth|key|call", message, re.I):
         raise OnlineAuthError(f"QRZCQ: {message}")
     raise OnlineServiceError(f"QRZCQ: {message}")
@@ -706,15 +758,39 @@ def _child_env() -> dict[str, str]:
 _TQSL_ERRORS = {
     1: "in TQSL abgebrochen", 2: "von LoTW abgelehnt", 3: "unerwartete Antwort des LoTW-Servers",
     4: "TQSL-Fehler", 5: "TQSL-Bibliotheksfehler", 6: "Logdatei nicht lesbar", 7: "Ausgabedatei nicht schreibbar",
-    10: "ungültiger TQSL-Aufruf", 11: "keine Verbindung zu LoTW",
+    10: "TQSL kennt den Stationsstandort nicht", 11: "keine Verbindung zu LoTW",
+    13: "TQSL ist gerade belegt", 14: "Zertifikat braucht ein Passwort",
 }
+
+
+def cancellable_run(cancel: threading.Event) -> Callable[..., Any]:
+    """``subprocess.run`` that gives up soon after the user closes the app."""
+    def run(args, *, timeout: float, check: bool = False, **options):
+        deadline, shortened = time.monotonic() + timeout, False
+        process = subprocess.Popen(args, **options)  # nosec B603 - fixed argument list, no shell
+        while True:
+            try:
+                output, _none = process.communicate(timeout=1)
+                return subprocess.CompletedProcess(args, process.returncode, output)
+            except subprocess.TimeoutExpired:
+                if cancel.is_set() and not shortened:
+                    deadline, shortened = min(deadline, time.monotonic() + 15), True
+                if time.monotonic() >= deadline:
+                    process.kill()
+                    process.communicate()
+                    raise
+    return run
 
 
 def upload_lotw(cfg: ServiceConfig, items: list[Item], run: Callable[..., Any] = subprocess.run) -> Outcome:
     """Sign and upload with TQSL.  TQSL skips duplicates on its own."""
     tqsl = find_tqsl(cfg.tqsl_path)
     if not tqsl:
-        raise OnlineAuthError("TQSL wurde nicht gefunden. Bitte TQSL installieren oder den Pfad eintragen.")
+        raise ConfigError("TQSL wurde nicht gefunden. Bitte TQSL installieren oder den Pfad eintragen.")
+    call = items[0].fields.get("STATION_CALLSIGN", "") if items else ""
+    location_call = dict(tqsl_locations()).get(cfg.extra, "")
+    if location_call and location_call != call:
+        raise ConfigError(f"Der TQSL-Stationsstandort gehört zu {location_call}, das Profil zu {call}")
     with tempfile.TemporaryDirectory(prefix="wol-lotw-") as folder:
         path = Path(folder) / "wavelog-offline-logger.adi"
         path.write_bytes(_document(i.fields for i in items))
@@ -737,13 +813,10 @@ def upload_lotw(cfg: ServiceConfig, items: list[Item], run: Callable[..., Any] =
         return Outcome(sent=ids)
     lines = [line.strip() for line in output.splitlines() if line.strip() and not line.startswith("Final Status")]
     if code in (8, 9):
-        # Skipped QSOs are duplicates or outside the certificate dates.  TQSL
-        # translates its output, so only a clear English text counts as sent;
-        # everything else is settled by the next LoTW download.
-        text = " ".join(lines).lower()
-        if "duplicate" in text and "range" not in text and "invalid" not in text:
-            return Outcome(sent=ids)
-        note = "TQSL hat QSOs übersprungen (Dublette oder außerhalb des Zertifikatszeitraums); der nächste Abruf klärt es"
+        # TQSL does not say which QSOs it skipped or why; its output is also
+        # translated.  The next LoTW download settles it.
+        note = ("TQSL hat QSOs übersprungen (schon gesendet, anderes Rufzeichen oder außerhalb des Zertifikatszeitraums). "
+                "Der nächste LoTW-Abruf klärt es, dafür sind Benutzername und Passwort nötig")
         return Outcome(unsure={lid: note for lid in ids})
     last = _plain(lines[-1], 160) if lines else ""
     message = f"LoTW: {_TQSL_ERRORS.get(code, f'TQSL-Code {code}')}" + (f" ({last})" if last else "")
@@ -776,9 +849,9 @@ def fetch_lotw(cfg: ServiceConfig, http: Http, *, callsign: str, since: str, con
               "qso_qsl": "yes" if confirmed else "no", "qso_owncall": callsign}
     params["qso_qslsince" if confirmed else "qso_qsorxsince"] = since or "1945-01-01"
     status, raw = http(LOTW_REPORT_URL + "?" + urllib.parse.urlencode(params), secrets=(cfg.secret,))
-    text = _text(raw)
+    text = raw.decode("latin-1")
     if status != 200:
-        raise _server_problem("LoTW", status, _scrub(text, (cfg.secret,)))
+        raise _server_problem("LoTW", status, text, (cfg.secret,))
     if not re.search(r"<eoh>", text, re.I):
         if re.search(r"password|username|login", text, re.I):
             raise OnlineAuthError("LoTW: Benutzername oder Passwort falsch")
@@ -804,7 +877,7 @@ def _eqsl_get(url: str, params: dict[str, str], cfg: ServiceConfig, http: Http) 
     status, raw = http(url, data=data, content_type="application/x-www-form-urlencoded", secrets=(cfg.secret,))
     text = _text(raw)
     if status != 200:
-        raise _server_problem("eQSL.cc", status, _scrub(text, (cfg.secret,)))
+        raise _server_problem("eQSL.cc", status, text, (cfg.secret,))
     return text
 
 
@@ -830,9 +903,9 @@ def fetch_eqsl(cfg: ServiceConfig, http: Http, *, since: str) -> list[Confirmati
         return []
     link = re.search(r"href\s*=\s*[\"']?([^\"'>\s]+\.adi)\b", text, re.I)
     if not link:
-        raise OnlineServiceError("eQSL.cc hat keine ADIF-Datei bereitgestellt: " + _plain(_scrub(text, (cfg.secret,)), 120))
+        raise OnlineServiceError("eQSL.cc hat keine ADIF-Datei bereitgestellt: " + _plain(text, 120, (cfg.secret,)))
     status, raw = http(_eqsl_file_url(EQSL_INBOX_URL, link.group(1)))
-    adif = _text(raw)
+    adif = raw.decode("latin-1")  # ADIF lengths may count bytes
     if status != 200 or not re.search(r"<eoh>", adif, re.I) or not re.search(r"<eo[hr]>\s*$", adif, re.I):
         raise OnlineServiceError("eQSL.cc hat eine unvollständige ADIF-Datei geliefert")
     return [
@@ -850,8 +923,8 @@ def fetch_qrz(cfg: ServiceConfig, http: Http, *, since: str) -> list[Confirmatio
             option += f",MODSINCE:{since[:10]}"
         reply = _qrz_call(cfg, {"ACTION": "FETCH", "OPTION": option}, http)
         if reply.get("RESULT") != "OK":
-            # An empty result is reported as FAIL without a reason or COUNT=0.
-            if reply.get("COUNT", "0") in ("", "0") and not re.search(r"error|param", reply.get("REASON", ""), re.I):
+            # Verified: an empty result is exactly "RESULT=FAIL&COUNT=0".
+            if reply.get("COUNT") == "0" and not reply.get("REASON"):
                 return out
             raise OnlineServiceError(f"QRZ.com: {reply.get('REASON') or 'Abruf fehlgeschlagen'}")
         records = _records(reply.get("ADIF", ""))
@@ -879,6 +952,34 @@ def _mode_group(mode: str) -> str:
     return "CW" if mode in ("CW", "PCW") else "DATA"
 
 
+# Generic spellings a service may use instead of the exact digital mode.
+_GENERIC_DATA = frozenset({"DATA", "DIGI", "DIGITAL", "MFSK"})
+
+
+def _mode_rank(local: str, remote: str) -> int | None:
+    """0 = same mode, 1 = compatible spelling, None = different mode."""
+    local, remote = local.strip().upper(), remote.strip().upper()
+    if not local or not remote:
+        return None
+    if local == remote:
+        return 0
+    if _mode_group(local) != _mode_group(remote):
+        return None
+    if _mode_group(local) != "DATA" or {local, remote} & _GENERIC_DATA:
+        return 1
+    return 1 if local.startswith(remote) or remote.startswith(local) else None  # PSK/PSK31, JT65/JT65A
+
+
+def _qso_band(q: dict[str, Any]) -> str:
+    band = str(q.get("band") or "").strip().lower()
+    if band and band != "sat":
+        return band
+    try:
+        return str(band_from_mhz(float(str(q.get("freq") or "").replace(",", "."))) or "").lower()
+    except ValueError:
+        return ""
+
+
 def _moment(q: dict[str, Any]) -> datetime | None:
     digits = re.sub(r"\D", "", str(q.get("qso_date") or ""))[:8] + (re.sub(r"\D", "", str(q.get("time_on") or "")) + "000000")[:6]
     try:
@@ -889,37 +990,41 @@ def _moment(q: dict[str, Any]) -> datetime | None:
 
 def match_confirmations(confirmations: Iterable[Confirmation], qsos: Iterable[dict[str, Any]], *,
                         callsign: str, tolerance_minutes: int) -> tuple[dict[str, str], int]:
-    """``({local_id: date}, unmatched)``; nearest QSO wins, equal mode first."""
+    """``({local_id: date}, unmatched)``; every QSO is used once, best pair first."""
     index: dict[tuple[str, str], list[tuple[datetime, dict[str, Any]]]] = {}
     for q in qsos:
         station = str(q.get("station_call") or "").strip().upper()
         moment = _moment(q)
         if moment is None or (station and callsign and station != callsign):
             continue
-        key = (str(q.get("call") or "").strip().upper(), str(q.get("band") or "").strip().lower())
-        index.setdefault(key, []).append((moment, q))
+        index.setdefault((str(q.get("call") or "").strip().upper(), _qso_band(q)), []).append((moment, q))
     limit = timedelta(minutes=tolerance_minutes)
-    matched: dict[str, str] = {}
-    unmatched = 0
-    for conf in confirmations:
+    pairs: list[tuple[int, timedelta, str, int]] = []
+    dates: list[str] = []
+    for number, conf in enumerate(confirmations):
         c = conf.qso
+        dates.append(conf.date)
+        station = str(c.get("station_call") or "").strip().upper()
         moment = _moment(c)
-        mode = str(c.get("mode") or "").strip().upper()
-        best: tuple[int, timedelta, str] | None = None
-        key = (str(c.get("call") or "").strip().upper(), str(c.get("band") or "").strip().lower())
-        for local_moment, q in index.get(key, ()) if moment else ():
+        if moment is None or (station and callsign and station != callsign):
+            continue
+        key = (str(c.get("call") or "").strip().upper(), _qso_band(c))
+        for local_moment, q in index.get(key, ()):
             distance = abs(local_moment - moment)
-            local_mode = str(q.get("mode") or "").strip().upper()
-            if distance > limit or _mode_group(local_mode) != _mode_group(mode):
-                continue
-            rank = (0 if local_mode == mode else 1, distance, str(q.get("local_id")))
-            if best is None or rank < best:
-                best = rank
-        if best is None:
-            unmatched += 1
-        else:
-            matched[best[2]] = conf.date
-    return matched, unmatched
+            rank = _mode_rank(str(q.get("mode") or ""), str(c.get("mode") or ""))
+            if distance <= limit and rank is not None:
+                pairs.append((rank, distance, str(q.get("local_id")), number))
+    matched: dict[str, str] = {}
+    settled: set[int] = set()
+    for _rank, distance, local_id, number in sorted(pairs):
+        if number in settled:
+            continue
+        if local_id not in matched:
+            matched[local_id] = dates[number]
+            settled.add(number)
+        elif distance <= timedelta(minutes=2):
+            settled.add(number)  # the same QSO confirmed twice, not its neighbour
+    return matched, len(dates) - len(settled)
 
 
 # ----------------------------------------------------------------- eQSL card
@@ -968,7 +1073,7 @@ def fetch_eqsl_card(cfg: ServiceConfig, qso: dict[str, Any], folder: Path, http:
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
     error = re.search(r"Error:\s*([^<\r\n]+)", text, re.I)
     if error:
-        message = error.group(1).strip()
+        message = _plain(error.group(1), 200, (cfg.secret,))
         if re.search(r"No match on Username|Missing Password", message, re.I):
             raise OnlineAuthError(f"eQSL.cc: {message}")
         if "cannot find" in message.lower():
@@ -1008,18 +1113,25 @@ class ServiceResult:
     blocked: str = ""
     error: str = ""
     auth_error: bool = False
+    paused: bool = False
+    verified: int = 0
     first_reason: str = ""
+
+
+_qrzcq_last_post = 0.0
 
 
 class OnlineServiceEngine:
     """Runs uploads and confirmation downloads of one profile (worker thread)."""
 
-    def __init__(self, store, db, *, http: Http | None = None, run: Callable[..., Any] = subprocess.run,
-                 cancel: threading.Event | None = None, progress: Callable[[str], None] | None = None):
+    def __init__(self, store, db, *, http: Http | None = None, run: Callable[..., Any] | None = None,
+                 cancel: threading.Event | None = None, progress: Callable[[str], None] | None = None,
+                 manual: bool = True):
         self.store, self.db = store, db
         self.http = http or Http()
-        self.run = run
+        self.manual = manual
         self.cancel = cancel or threading.Event()
+        self.run = run or cancellable_run(self.cancel)
         self.progress = progress or (lambda _text: None)
         self.states = ServiceStateStore(db)
         self.callsign = profile_callsign(db)
@@ -1035,62 +1147,116 @@ class OnlineServiceEngine:
             self.store.scan() if qsos is None else qsos, service=service, callsign=self.callsign, since=cfg.since,
             states=self.states.rows(service), meta_by_id=meta, wavelog_active=wavelog_configured(self.db))
 
-    def upload(self, service: str) -> ServiceResult:
-        result = ServiceResult(service)
-        cfg = load_config(self.db, service)
+    def _guarded(self, service: str, direction: str, cfg: ServiceConfig, result: ServiceResult,
+                 work: Callable[[], None]) -> ServiceResult:
+        """Run one direction; one failing service never affects the others."""
+        # Club Log blocks clients that go on after "access denied", so its
+        # pause also holds for manual runs until the access data change.
+        if service_paused(self.db, service, direction) and (service == CLUBLOG or not self.manual):
+            result.paused = True
+            if self.manual:
+                result.error = "pausiert, bitte Zugangsdaten prüfen und neu speichern"
+            return result
         try:
-            if not self.callsign:
-                raise OnlineAuthError("Im Profil ist kein Stationsrufzeichen eingetragen")
-            selection = self.selection(service)
-            result.blocked = selection.blocked
-            result.via_wavelog, result.other_call = selection.via_wavelog, selection.other_call
-            if selection.blocked or not selection.qsos:
-                return result
-            if cfg.missing():
-                raise OnlineAuthError(cfg.missing())
-            hashes = {str(q["local_id"]): qso_hash(q) for q in selection.qsos}
-            items = []
-            for q in selection.qsos:
-                item = Item(str(q["local_id"]), upload_fields(q, service, self.callsign))
-                reason = invalid_reason(item.fields)
-                if reason:
-                    self._store(result, service, Outcome(rejected={item.local_id: reason}), hashes)
-                else:
-                    items.append(item)
-            size = {EQSL: EQSL_BATCH, LOTW: LOTW_BATCH, CLUBLOG: CLUBLOG_BATCH, QRZ: 1, QRZCQ: QRZCQ_BATCH}[service]
-            done = 0
-            for start in range(0, len(items), size):
-                batch = items[start:start + size]
-                result.waiting = len(items) - start
-                self._check()
-                if service == QRZCQ and not self._qrzcq_slot():
-                    return result  # at most one request per minute; rest next run
-                self.progress(f"{SERVICE_LABELS[service]}: {done} von {len(items)} QSOs übertragen")
-                try:
-                    outcome = self._send(service, cfg, batch)
-                except OutcomeUnknownError as exc:
-                    if service not in REPEAT_SAFE:
-                        self._store(result, service, Outcome(unsure={i.local_id: str(exc) for i in batch}), hashes)
-                    raise
-                self._store(result, service, outcome, hashes)
-                done += len(batch)
-            result.waiting = 0
+            work()
+            if self.manual:
+                self.db.set_setting(f"online_{service}_paused_{direction}", "0")
         except Cancelled:
             result.error = "Abgebrochen"
         except OnlineAuthError as exc:
             result.error, result.auth_error = str(exc), True
+            self.db.set_setting(f"online_{service}_paused_{direction}", "1")
         except OnlineServiceError as exc:
             result.error = str(exc)
+        except Exception as exc:
+            result.error = f"Unerwarteter Fehler ({type(exc).__name__})"
+        result.error = _scrub(result.error, (cfg.secret, cfg.api_key))
         return result
+
+    def upload(self, service: str) -> ServiceResult:
+        result = ServiceResult(service)
+        cfg = load_config(self.db, service)
+        return self._guarded(service, "up", cfg, result, lambda: self._upload(service, cfg, result))
+
+    def _upload(self, service: str, cfg: ServiceConfig, result: ServiceResult) -> None:
+        if service in WAVELOG_SERVICES and wavelog_configured(self.db):
+            result.blocked = "wavelog"
+            return
+        if not self.callsign:
+            raise ConfigError("Im Profil ist kein Stationsrufzeichen eingetragen")
+        if callsign_changed(self.db, service):
+            raise ConfigError("Das Stationsrufzeichen wurde geändert, bitte die Online-Logbücher prüfen und neu speichern")
+        selection = self.selection(service)
+        result.blocked = selection.blocked
+        result.via_wavelog, result.other_call = selection.via_wavelog, selection.other_call
+        if selection.blocked or not selection.qsos:
+            return
+        if cfg.missing():
+            raise ConfigError(cfg.missing())
+        hashes = {str(q["local_id"]): qso_hash(q) for q in selection.qsos}
+        items = []
+        invalid: dict[str, str] = {}
+        for q in selection.qsos:
+            item = Item(str(q["local_id"]), upload_fields(q, service, self.callsign))
+            reason = invalid_reason(item.fields)
+            if reason:
+                invalid[item.local_id] = reason
+            else:
+                items.append(item)
+        self._store(result, service, Outcome(rejected=invalid), hashes)
+        had_meta = {i.local_id for i in items if self.db.get_meta(i.local_id)}
+        size = {EQSL: EQSL_BATCH, LOTW: LOTW_BATCH, CLUBLOG: CLUBLOG_BATCH, QRZ: 1, QRZCQ: QRZCQ_BATCH}[service]
+        repeat_safe = service in REPEAT_SAFE
+        for start in range(0, len(items), size):
+            result.waiting = len(items) - start
+            self._check()
+            # The profile may have changed since the selection was made.
+            if not repeat_safe or not wavelog_configured(self.db):
+                batch = [i for i in items[start:start + size] if self._still_wanted(service, i.local_id, had_meta)]
+            else:
+                result.blocked = "wavelog"
+                return
+            if not batch:
+                continue
+            if service == QRZCQ and not self._qrzcq_slot():
+                return  # at most one request per minute; rest next run
+            self.progress(f"{SERVICE_LABELS[service]}: {start} von {len(items)} QSOs übertragen")
+            ids = [i.local_id for i in batch]
+            if not repeat_safe:
+                # Written first: whatever happens from here on, these QSOs
+                # are never sent a second time without the user's decision.
+                self.states.set_upload(service, ids, UNSURE, hashes=hashes, error="Übertragung ohne klare Antwort")
+            try:
+                outcome = self._send(service, cfg, batch)
+            except OutcomeUnknownError as exc:
+                if not repeat_safe:
+                    self._store(result, service, Outcome(unsure={lid: str(exc) for lid in ids}), hashes)
+                raise
+            except OnlineServiceError:
+                if not repeat_safe:  # a clear "no": nothing was accepted
+                    self.states.set_upload(service, ids, "")
+                raise
+            self._store(result, service, outcome, hashes)
+        result.waiting = 0
+
+    def _still_wanted(self, service: str, local_id: str, had_meta: set[str]) -> bool:
+        meta = self.db.get_meta(local_id)
+        if meta is None:
+            return local_id not in had_meta  # deleted meanwhile
+        return meta.get("status") != "pending_delete" and not (
+            service in WAVELOG_SERVICES and meta.get("wavelog_id") is not None)
 
     def _qrzcq_slot(self) -> bool:
         try:
             last = float(self.db.get_setting("online_qrzcq_last_post", "0") or 0)
         except ValueError:
             last = 0.0
+        global _qrzcq_last_post
         now = time.time()
-        if abs(now - last) < QRZCQ_MIN_INTERVAL:
+        # Per computer, not per profile: only one logger runs at a time.
+        if min(abs(now - last), abs(now - _qrzcq_last_post)) < QRZCQ_MIN_INTERVAL:
             return False
+        _qrzcq_last_post = now
         self.db.set_setting("online_qrzcq_last_post", f"{now:.0f}")
         return True
 
@@ -1098,7 +1264,7 @@ class OnlineServiceEngine:
         if service == LOTW:
             return upload_lotw(cfg, batch, self.run)
         if service == EQSL:
-            return upload_eqsl(cfg, batch, self.http)
+            return upload_eqsl(cfg, batch, self.http, self._check)
         if service == CLUBLOG:
             return upload_clublog(cfg, batch, self.http, self.callsign)
         if service == QRZ:
@@ -1109,8 +1275,11 @@ class OnlineServiceEngine:
         if outcome.sent:
             self.states.set_upload(service, outcome.sent, SENT, hashes=hashes)
         for state, reasons in ((REJECTED, outcome.rejected), (UNSURE, outcome.unsure)):
+            grouped: dict[str, list[str]] = {}
             for lid, reason in reasons.items():
-                self.states.set_upload(service, [lid], state, hashes=hashes, error=reason)
+                grouped.setdefault(reason, []).append(lid)
+            for reason, ids in grouped.items():
+                self.states.set_upload(service, ids, state, hashes=hashes, error=reason)
                 result.first_reason = result.first_reason or reason
         result.uploaded += len(outcome.sent)
         result.rejected += len(outcome.rejected)
@@ -1118,62 +1287,57 @@ class OnlineServiceEngine:
 
     def download(self, service: str) -> ServiceResult:
         result = ServiceResult(service)
+        if service not in DOWNLOAD_SERVICES:
+            return result
         cfg = load_config(self.db, service)
-        try:
-            if service not in DOWNLOAD_SERVICES:
-                return result
-            if not (cfg.secret and (cfg.username or service == QRZ)):
-                raise OnlineAuthError("Zugangsdaten für den Abruf fehlen")
-            self._check()
-            self.progress(f"{SERVICE_LABELS[service]}: Bestätigungen werden abgeholt")
-            # Watermarks belong to callsign + account, not just to the service.
-            scope = f"online_{service}_since_mark:{self.callsign}:{cfg.username.upper()}:{cfg.extra if service == EQSL else ''}"
-            # A QSO may reach the logbook after its confirmation did, so the
-            # complete list is matched again from time to time.
-            full = self.db.get_setting(scope + ":full", "")[:10]
-            full_due = full < f"{datetime.now(timezone.utc) - timedelta(days=FULL_DOWNLOAD_DAYS):%Y-%m-%d}"
-            mark = "" if full_due else self.db.get_setting(scope, "")
-            started = datetime.now(timezone.utc)
-            qsos = self.store.scan()
-            if service == LOTW:
-                confirmations, new_mark = fetch_lotw(cfg, self.http, callsign=self.callsign, since=mark, confirmed=True)
-                tolerance = 30
-            else:
-                fetch = fetch_eqsl if service == EQSL else fetch_qrz
-                confirmations = fetch(cfg, self.http, since=mark)
-                # One day of overlap; repeated confirmations are harmless.
-                new_mark, tolerance = f"{started - timedelta(days=1):%Y-%m-%d}", 30
-            confirmations = [c for c in confirmations if c.confirmed]
-            matched, result.unmatched = match_confirmations(
-                confirmations, qsos, callsign=self.callsign, tolerance_minutes=tolerance)
-            result.confirmed_total = len(confirmations)
-            result.confirmed_new = self.states.set_confirmed(service, matched)
-            if service == LOTW:
-                self._verify_lotw(cfg, qsos)
-            if new_mark:
-                self.db.set_setting(scope, new_mark)
-            if full_due:
-                self.db.set_setting(scope + ":full", f"{started:%Y-%m-%d}")
-        except Cancelled:
-            result.error = "Abgebrochen"
-        except OnlineAuthError as exc:
-            result.error, result.auth_error = str(exc), True
-        except OnlineServiceError as exc:
-            result.error = str(exc)
-        return result
+        return self._guarded(service, "down", cfg, result, lambda: self._download(service, cfg, result))
 
-    def _verify_lotw(self, cfg: ServiceConfig, qsos: list[dict[str, Any]]) -> None:
+    def _download(self, service: str, cfg: ServiceConfig, result: ServiceResult) -> None:
+        if not (cfg.secret and (cfg.username or service == QRZ)):
+            raise ConfigError("Zugangsdaten für den Abruf fehlen")
+        self._check()
+        self.progress(f"{SERVICE_LABELS[service]}: Bestätigungen werden abgeholt")
+        # Watermarks belong to callsign + account, not just to the service.
+        scope = f"online_{service}_since_mark:{self.callsign}:{cfg.username.upper()}:{cfg.extra if service == EQSL else ''}"
+        # A QSO may reach the logbook after its confirmation did, so the
+        # complete list is matched again from time to time.
+        full = self.db.get_setting(scope + ":full", "")[:10]
+        full_due = full < f"{datetime.now(timezone.utc) - timedelta(days=FULL_DOWNLOAD_DAYS):%Y-%m-%d}"
+        mark = "" if full_due else self.db.get_setting(scope, "")
+        started = datetime.now(timezone.utc)
+        qsos = self.store.scan()
+        if service == LOTW:
+            confirmations, new_mark = fetch_lotw(cfg, self.http, callsign=self.callsign, since=mark, confirmed=True)
+            tolerance = 5  # LoTW returns the times of the own QSO
+        else:
+            fetch = fetch_eqsl if service == EQSL else fetch_qrz
+            confirmations = fetch(cfg, self.http, since=mark)
+            # One day of overlap; repeated confirmations are harmless.
+            new_mark, tolerance = f"{started - timedelta(days=1):%Y-%m-%d}", 30
+        confirmations = [c for c in confirmations if c.confirmed]
+        matched, result.unmatched = match_confirmations(
+            confirmations, qsos, callsign=self.callsign, tolerance_minutes=tolerance)
+        result.confirmed_total = len(confirmations)
+        result.confirmed_new = self.states.set_confirmed(service, matched)
+        if service == LOTW:
+            result.verified = self._verify_lotw(cfg, qsos)
+        if new_mark:
+            self.db.set_setting(scope, new_mark)
+        if full_due:
+            self.db.set_setting(scope + ":full", f"{started:%Y-%m-%d}")
+    def _verify_lotw(self, cfg: ServiceConfig, qsos: list[dict[str, Any]]) -> int:
         """Clear ``unsure`` uploads that LoTW lists as accepted."""
         open_ids = {lid for lid, row in self.states.rows(LOTW).items() if row["upload"] == UNSURE}
         candidates = [q for q in qsos if str(q.get("local_id")) in open_ids]
         if not candidates:
-            return
+            return 0
         self._check()
         accepted, _mark = fetch_lotw(cfg, self.http, callsign=self.callsign, since="", confirmed=False)
         matched, _rest = match_confirmations(accepted, candidates, callsign=self.callsign, tolerance_minutes=2)
         if matched:
             hashes = {str(q["local_id"]): qso_hash(q) for q in candidates}
             self.states.set_upload(LOTW, matched, SENT, hashes=hashes)
+        return len(matched)
 
 
 def today_utc() -> str:

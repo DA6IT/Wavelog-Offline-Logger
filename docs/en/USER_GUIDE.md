@@ -77,14 +77,15 @@ ADIF import validates records, creates a ZIP backup, skips duplicates and verifi
 
 - **Start date:** "Upload QSOs from" is set to today at first. Clear the field for the whole log.
 - **Manually:** **Logbook & Sync → Sync online logs** shows how many QSOs would be uploaded per service and asks first. "No" only fetches confirmations.
-- **Automatically:** if enabled, new QSOs are uploaded every 15 minutes and confirmations fetched every 12 hours. If a service rejects the credentials, it pauses until you save the settings again.
+- **Automatically:** if enabled, new QSOs are uploaded every 15 minutes and confirmations fetched every 12 hours. If a service rejects the credentials, its automatic runs pause until you change them or a manual sync succeeds. For Club Log only changed credentials help, because Club Log blocks repeated failed attempts.
 - **Only your callsign:** QSOs with the station callsign of the profile are uploaded. Use a separate profile for e.g. DA6IT/P.
 - **Not a full sync:** the logger changes and deletes nothing at the services. If you edit or delete a QSO that was already uploaded, do the same at the service.
+- **Rejected QSOs:** select the QSO in the logbook; the reason is shown below the list. "Retry rejected QSOs" in the settings releases them. "Unclear" means the reply of the service was missing. For LoTW the next download settles it, which needs username and password there.
 - **QRZCQ** only queues the log; whether every QSO arrived is visible only there.
 
 **Together with Wavelog:** Wavelog uploads to LoTW, eQSL.cc, Club Log and QRZ.com itself. To avoid duplicates, the logger uploads nothing there while Wavelog is configured in the profile, nor later any QSO that was once linked to Wavelog. It still fetches confirmations. If you set up Wavelog afterwards, Wavelog also uploads QSOs the logger has already sent; the four services detect such duplicates.
 
-**eQSL cards:** click **✓** in the eQSL column of the logbook, or select the QSO and choose **eQSL card**. The card is loaded once, can be saved and stays available offline. eQSL.cc allows at most six cards per minute, so the next one may take a few seconds.
+**eQSL cards:** click **✓** in the eQSL column of the logbook, or select the QSO and choose **eQSL card**. The card is loaded once, can be saved and stays available offline. eQSL.cc allows at most six cards per minute, so the next one may take a few seconds. Cards are not part of the backup; they can be loaded again.
 
 ## 7. Statistics
 

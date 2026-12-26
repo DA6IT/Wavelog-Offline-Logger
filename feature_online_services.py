@@ -16,9 +16,10 @@ from tkinter import filedialog, messagebox, ttk
 from app_common import write_startup_log
 from clublog_key import CLUBLOG_API_KEY
 from online_services import (
-    CLUBLOG, DOWNLOAD_SERVICES, EQSL, LOTW, QRZ, QRZCQ, SERVICE_LABELS, SERVICES, WAVELOG_SERVICES,
+    CLUBLOG, DOWNLOAD_SERVICES, EQSL, LOTW, QRZ, QRZCQ, REJECTED, REPEAT_SAFE, SERVICE_LABELS, SERVICES, UNSURE,
+    WAVELOG_SERVICES,
     Http, OnlineServiceEngine, OnlineServiceError, ServiceConfig, ServiceResult, ServiceStateStore, card_path,
-    fetch_eqsl_card, load_config, profile_callsign, save_config, today_utc, tqsl_locations,
+    callsign_changed, fetch_eqsl_card, load_config, service_paused, profile_callsign, save_config, today_utc, tqsl_locations,
     wavelog_configured,
 )
 from ui_preferences import ENGLISH
@@ -105,6 +106,26 @@ ONLINE_ENGLISH = {
     "Club-Log-API-Schlüssel der App fehlt": "The Club Log API key of the app is missing",
     "Im Profil ist kein Stationsrufzeichen eingetragen": "No station callsign is set in the profile",
     "Zugangsdaten für den Abruf fehlen": "Credentials for fetching are missing",
+    "Neues Stationsrufzeichen": "New station callsign",
+    "Gehören die eingetragenen Zugangsdaten auch zu diesem Rufzeichen? Bei „Nein“ werden diese Dienste ausgeschaltet.":
+        "Do the entered credentials also belong to this callsign? “No” switches these services off.",
+    "QSOs ohne klare Antwort. Sie könnten dort schon angekommen sein und wären dann doppelt. "
+    "Bitte erst beim Dienst nachsehen.\n\nTrotzdem noch einmal senden?":
+        "QSOs without a clear reply. They may already have arrived and would then exist twice. "
+        "Please check at the service first.\n\nSend them again anyway?",
+    "Das Stationsrufzeichen wurde geändert, bitte die Online-Logbücher prüfen und neu speichern":
+        "The station callsign was changed, please check the online logbooks and save them again",
+    "eQSL.cc: Der QTH-Nickname darf keine Umlaute oder Sonderzeichen enthalten":
+        "eQSL.cc: the QTH nickname must not contain umlauts or special characters",
+    "pausiert, bitte Zugangsdaten prüfen und neu speichern": "paused, please check the credentials and save them again",
+    "Übertragung ohne klare Antwort": "Transfer without a clear reply",
+    "Datum oder Uhrzeit des QSOs ist ungültig": "Date or time of the QSO is invalid",
+    "eQSL.cc hat kein gültiges Bild geliefert": "eQSL.cc did not return a valid image",
+    "eQSL.cc verweist auf eine fremde Adresse": "eQSL.cc points to a foreign address",
+    "eQSL.cc hat eine unvollständige ADIF-Datei geliefert": "eQSL.cc returned an incomplete ADIF file",
+    "LoTW hat keine ADIF-Daten geliefert": "LoTW returned no ADIF data",
+    "QRZ.com liefert unerwartet viele Seiten": "QRZ.com returns unexpectedly many pages",
+    "Von eQSL.cc nicht angenommen": "Not accepted by eQSL.cc", "Von Club Log abgelehnt": "Rejected by Club Log",
     "Abgebrochen": "Cancelled",
     "TQSL wurde nicht gefunden. Bitte TQSL installieren oder den Pfad eintragen.":
         "TQSL was not found. Please install TQSL or enter its path.",
@@ -144,20 +165,32 @@ _FIELDS = {
 
 
 # Fixed parts of messages that also contain a service answer or a number.
-_ENGLISH_PARTS = (
-    ("lehnt den Zugang ab", "refuses access"), ("lehnt Rufzeichen oder API-Schlüssel ab", "refuses the callsign or API key"),
-    ("antwortet mit HTTP", "answers with HTTP"), (" nicht erreichbar", " not reachable"),
-    ("Verbindung zu ", "Connection to "), (" abgebrochen", " interrupted"),
+_ENGLISH_PARTS = (  # longer phrases first
+    ("TQSL hat QSOs übersprungen (schon gesendet, anderes Rufzeichen oder außerhalb des Zertifikatszeitraums). "
+     "Der nächste LoTW-Abruf klärt es, dafür sind Benutzername und Passwort nötig",
+     "TQSL skipped QSOs (already sent, other callsign or outside the certificate dates). "
+     "The next LoTW download settles it, which needs username and password"),
     ("Zugriff verweigert (Schlüssel oder Abo prüfen)", "access denied (check key or subscription)"),
-    ("fehlt oder ist ungültig", "missing or invalid"), ("von LoTW abgelehnt", "rejected by LoTW"),
-    ("keine Verbindung zu LoTW", "no connection to LoTW"), ("TQSL-Fehler", "TQSL error"),
+    ("Der TQSL-Stationsstandort gehört zu ", "The TQSL station location belongs to "), (", das Profil zu ", ", the profile to "),
+    ("lehnt Rufzeichen oder API-Schlüssel ab", "refuses the callsign or API key"),
     ("hat kein auswertbares Ergebnis geliefert", "returned no usable result"),
-    ("LoTW-Antwort ist unvollständig", "LoTW reply is incomplete"),
-    ("TQSL hat QSOs übersprungen (Dublette oder außerhalb des Zertifikatszeitraums); der nächste Abruf klärt es",
-     "TQSL skipped QSOs (duplicate or outside the certificate dates); the next download settles it"),
+    ("hat keine ADIF-Datei bereitgestellt", "provided no ADIF file"),
     ("TQSL hat nicht rechtzeitig geantwortet", "TQSL did not answer in time"),
-    ("QSOs übertragen", "QSOs transferred"), (" von ", " of "),
-    ("Bestätigungen werden abgeholt", "fetching confirmations"),
+    ("TQSL konnte nicht gestartet werden", "TQSL could not be started"),
+    ("TQSL kennt den Stationsstandort nicht", "TQSL does not know the station location"),
+    ("TQSL ist gerade belegt", "TQSL is busy"), ("Zertifikat braucht ein Passwort", "the certificate needs a password"),
+    ("unerwartete Antwort des LoTW-Servers", "unexpected reply from the LoTW server"),
+    ("TQSL-Bibliotheksfehler", "TQSL library error"), ("Logdatei nicht lesbar", "log file not readable"),
+    ("Ausgabedatei nicht schreibbar", "output file not writable"), ("in TQSL abgebrochen", "cancelled in TQSL"),
+    ("LoTW-Antwort ist unvollständig", "LoTW reply is incomplete"), ("keine Verbindung zu LoTW", "no connection to LoTW"),
+    ("von LoTW abgelehnt", "rejected by LoTW"), ("Unerwarteter Fehler", "Unexpected error"),
+    ("lehnt den Zugang ab", "refuses access"), ("antwortet mit HTTP", "answers with HTTP"),
+    ("Antwort von ", "Reply from "), ("ist unerwartet groß", "is unexpectedly large"),
+    ("fehlt oder ist ungültig", "missing or invalid"), ("Bestätigungen werden abgeholt", "fetching confirmations"),
+    ("QSOs übertragen", "QSOs transferred"), ("Abruf fehlgeschlagen", "download failed"),
+    ("unbekannter Fehler", "unknown error"), ("Rufzeichen", "Callsign"), ("Uhrzeit", "Time"), ("Datum", "Date"),
+    ("Verbindung zu ", "Connection to "), (" nicht erreichbar", " not reachable"), (" abgebrochen", " interrupted"),
+    ("TQSL-Fehler", "TQSL error"), (" von ", " of "),
 )
 
 
@@ -330,13 +363,26 @@ class OnlineServicesPanel(ttk.Frame):
         return out
 
     def save_to_db(self, db) -> None:
-        for cfg in self.configs():
+        configs = self.configs()
+        call = profile_callsign(db)
+        moved = [cfg for cfg in configs if cfg.enabled and callsign_changed(db, cfg.service)]
+        if moved and not messagebox.askyesno(
+            self._t("Online-Logbücher"),
+            f"{self._t('Neues Stationsrufzeichen')}: {call}\n{', '.join(SERVICE_LABELS[c.service] for c in moved)}\n\n"
+            + self._t("Gehören die eingetragenen Zugangsdaten auch zu diesem Rufzeichen? Bei „Nein“ werden diese Dienste ausgeschaltet."),
+            default="no", parent=self,
+        ):
+            for cfg in moved:
+                cfg.enabled = False
+                self.vars[cfg.service]["enabled"].set(False)
+        for cfg in configs:
             # An untouched service keeps its "never configured" state.
             untouched = db.get_setting(f"online_{cfg.service}_enabled", "") == "" and not (
                 cfg.enabled or cfg.username or cfg.secret or cfg.extra or cfg.api_key or cfg.tqsl_path)
             if not untouched:
                 save_config(db, cfg)
-            db.set_setting(f"online_{cfg.service}_paused", "0")
+                if cfg.enabled:
+                    db.set_setting(f"online_{cfg.service}_call", call)
         db.set_setting("online_auto", "1" if self.auto_var.get() else "0")
 
 
@@ -345,6 +391,7 @@ class OnlineServicesFeatureMixin:
         self.online_cancel: threading.Event | None = None
         self.online_auto_job = None
         self.online_auto_last_upload = 0.0
+        self.online_logged_problem = ""
         self.eqsl_card_busy = False
         self.eqsl_card_window: tk.Toplevel | None = None
         self.eqsl_card_photo = None
@@ -382,6 +429,15 @@ class OnlineServicesFeatureMixin:
         states = ServiceStateStore(self.db)
         for service in self._enabled_online_services():
             states.reset_problems(service)
+            unsure = 0 if service in REPEAT_SAFE else states.count(service, UNSURE)
+            if unsure and messagebox.askyesno(
+                self._online_t("Online-Logbücher"),
+                f"{SERVICE_LABELS[service]}: {unsure} "
+                + self._online_t("QSOs ohne klare Antwort. Sie könnten dort schon angekommen sein und wären dann doppelt. "
+                                 "Bitte erst beim Dienst nachsehen.\n\nTrotzdem noch einmal senden?"),
+                default="no", icon="warning", parent=self,
+            ):
+                states.reset_problems(service, include_unsure=True)
         self.sync_online_services_now()
 
     def _enabled_online_services(self) -> list[str]:
@@ -434,7 +490,7 @@ class OnlineServicesFeatureMixin:
             error, value = "", None
             try:
                 self._wait_profile_index()
-                value = work(OnlineServiceEngine(store, db, cancel=cancel, progress=progress))
+                value = work(OnlineServiceEngine(store, db, cancel=cancel, progress=progress, manual=manual))
             except Exception as exc:
                 error = str(exc) or repr(exc)
             if not self.closing:
@@ -457,6 +513,9 @@ class OnlineServicesFeatureMixin:
             done(value)
         if self.close_requested:
             self._begin_close_sequence()
+        elif not self.sync_busy and hasattr(self, "_request_auto_sync"):
+            # A Wavelog upload that became due meanwhile was skipped.
+            self._request_auto_sync()
 
     def _online_status(self, text: str) -> None:
         self.status_var.set(text)
@@ -485,18 +544,19 @@ class OnlineServicesFeatureMixin:
     def _online_run_finished(self, results, manual: bool) -> None:
         lines = [format_result(up, down, self.language) for up, down in results]
         text = "\n".join(lines)
-        for up, down in results:
-            if any(r is not None and r.auth_error for r in (up, down)):
-                # Never hammer a service with rejected credentials.
-                self.db.set_setting(f"online_{(up or down).service}_paused", "1")
         failed = any(r is not None and r.error for pair in results for r in pair)
         if text:
             self.db.set_setting("online_last_result", f"{time.strftime('%Y-%m-%d %H:%M')}\n{text}")
             if hasattr(self, "online_services_panel"):
                 self.online_services_panel.result_var.set(self.db.get_setting("online_last_result", ""))
-        if failed:
-            write_startup_log("Online-Logbücher: " + " | ".join(lines))
-        changed = sum((up.uploaded + up.rejected + up.unsure if up else 0) + (down.confirmed_new if down else 0)
+        log_line = " | ".join(lines) if failed else ""
+        if log_line and (manual or log_line != self.online_logged_problem):
+            write_startup_log("Online-Logbücher: " + log_line)  # not every 15 minutes while offline
+        self.online_logged_problem = log_line
+        downloads = [down for _up, down in results if down is not None and not down.paused]
+        if downloads and not any(down.error for down in downloads):
+            self.db.set_setting("online_last_download", f"{time.time():.0f}")
+        changed = sum((up.uploaded + up.rejected + up.unsure if up else 0) + (down.confirmed_new + down.verified if down else 0)
                       for up, down in results)
         self._online_status(self._online_t(
             "Online-Logbücher mit Fehlern abgeglichen" if failed else "Online-Logbücher abgeglichen"))
@@ -528,7 +588,8 @@ class OnlineServicesFeatureMixin:
             return
         if time.monotonic() - self.online_auto_last_upload < AUTO_UPLOAD_SECONDS and self.online_auto_last_upload:
             return
-        services = [s for s in self._enabled_online_services() if self.db.get_setting(f"online_{s}_paused", "0") != "1"]
+        services = [s for s in self._enabled_online_services()
+                    if not (service_paused(self.db, s, "up") and (s not in DOWNLOAD_SERVICES or service_paused(self.db, s, "down")))]
         if not services:
             return
         self.online_auto_last_upload = time.monotonic()
@@ -537,9 +598,14 @@ class OnlineServicesFeatureMixin:
         except ValueError:
             last_download = 0.0
         download = services if abs(time.time() - last_download) >= AUTO_DOWNLOAD_SECONDS else []
-        if download:
-            self.db.set_setting("online_last_download", f"{time.time():.0f}")
         self._start_online_run(services, services, download, manual=False)
+
+    def _online_problem_text(self, local_id: str) -> str:
+        """Why a service refused the selected QSO (detail line of the logbook)."""
+        labels = {REJECTED: "abgelehnt", UNSURE: "unklar"}
+        return " · ".join(
+            f"{SERVICE_LABELS.get(service, service)} {self._online_t(labels[state])}: {self._online_t(reason)}"
+            for service, state, reason in ServiceStateStore(self.db).problem(local_id))
 
     # -- eQSL cards --------------------------------------------------------
     def _eqsl_card_folder(self) -> Path:

@@ -351,9 +351,12 @@ class ProfileManager:
                     finally:
                         con.close()
                     for key, value in settings:
-                        # Online logbooks: a copy starts with its own (empty)
-                        # log, so download marks and automatic runs stay behind.
-                        if key in ("log_dir", "online_auto") or str(key).startswith("online_last_") or "_since_mark:" in str(key):
+                        # Online logbooks: a copy starts with an empty log and is
+                        # often used for another callsign, so services are off
+                        # until the user enables them; download marks stay behind.
+                        if key in ("log_dir", "online_auto") or (str(key).startswith("online_") and (
+                                str(key).endswith("_enabled") or "_paused_" in str(key) or "_since_mark:" in str(key)
+                                or str(key).startswith("online_last_"))):
                             continue
                         target.set_setting(str(key), value)
             target.set_setting("log_dir", str(self.default_log_dir(pid)))

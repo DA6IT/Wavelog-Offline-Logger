@@ -1032,7 +1032,9 @@ class QsoSyncFeatureMixin:
             }
             self.sync_detail_label.configure(text=self._tr("KONFLIKT: ") + self._tr(explanations.get(reason, reason))[:900], fg=theme.ERR)
         elif local_id:
-            self.sync_detail_label.configure(text=self._tr("Keine offenen Sync-Details."), fg=theme.MUTED)
+            problem = self._online_problem_text(local_id) if hasattr(self, "_online_problem_text") else ""
+            self.sync_detail_label.configure(
+                text=problem[:900] or self._tr("Keine offenen Sync-Details."), fg=theme.WARN if problem else theme.MUTED)
         else:
             self.sync_detail_label.configure(text=self._tr("QSO auswählen, um Sync-Details anzuzeigen."), fg=theme.MUTED)
 

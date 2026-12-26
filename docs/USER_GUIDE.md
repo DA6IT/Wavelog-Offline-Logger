@@ -305,14 +305,15 @@ Unter **Einstellungen → Online-Logbücher** verbindest du den Logger direkt mi
 
 - **Ab wann:** „QSOs hochladen ab“ steht beim ersten Einrichten auf heute. Für das ganze Logbuch das Feld leeren.
 - **Von Hand:** **Logbuch & Sync → Online-Logs abgleichen** zeigt, wie viele QSOs je Dienst hochgeladen würden, und fragt nach. Bei „Nein“ werden nur Bestätigungen geholt.
-- **Automatisch:** Auf Wunsch lädt der Logger alle 15 Minuten neue QSOs hoch und holt alle 12 Stunden Bestätigungen. Lehnt ein Dienst die Zugangsdaten ab, pausiert er, bis du die Einstellungen neu speicherst.
+- **Automatisch:** Auf Wunsch lädt der Logger alle 15 Minuten neue QSOs hoch und holt alle 12 Stunden Bestätigungen. Lehnt ein Dienst die Zugangsdaten ab, pausiert die Automatik für ihn, bis du die Zugangsdaten änderst oder ein Abgleich von Hand klappt. Bei Club Log hilft nur das Ändern der Zugangsdaten, weil Club Log wiederholte Fehlversuche sperrt.
 - **Nur dein Rufzeichen:** Hochgeladen werden QSOs mit dem Stationsrufzeichen des Profils. Für DA6IT/P legst du ein eigenes Profil an.
 - **Kein Voll-Sync:** Der Logger ändert und löscht bei den Diensten nichts. Änderst oder löschst du ein schon hochgeladenes QSO, musst du das beim Dienst selbst nachziehen.
+- **Abgelehnte QSOs:** Markiere das QSO im Logbuch, der Grund steht darunter. „Abgelehnte QSOs erneut versuchen“ in den Einstellungen gibt sie wieder frei. „Unklar“ heißt: Die Antwort des Dienstes fehlte. Bei LoTW klärt das der nächste Abruf, dafür brauchst du dort Benutzername und Passwort.
 - **QRZCQ** nimmt das Log nur in eine Warteschlange auf; ob jedes QSO angekommen ist, siehst du nur dort.
 
 **Zusammen mit Wavelog:** Wavelog lädt selbst zu LoTW, eQSL.cc, Club Log und QRZ.com hoch. Damit nichts doppelt ankommt, lädt der Logger dort nichts hoch, solange im Profil Wavelog eingerichtet ist, und auch später keine QSOs, die einmal mit Wavelog verknüpft waren. Bestätigungen holt er trotzdem. Richtest du Wavelog erst nachträglich ein, lädt Wavelog auch die schon vom Logger übertragenen QSOs hoch; die vier Dienste erkennen solche Dubletten.
 
-**eQSL-Karten:** Klicke im Logbuch auf **✓** in der Spalte eQSL oder markiere das QSO und wähle **eQSL-Karte**. Die Karte wird einmal geladen, lässt sich speichern und bleibt offline verfügbar. eQSL.cc erlaubt höchstens sechs Karten pro Minute, deshalb kann die nächste einige Sekunden dauern.
+**eQSL-Karten:** Klicke im Logbuch auf **✓** in der Spalte eQSL oder markiere das QSO und wähle **eQSL-Karte**. Die Karte wird einmal geladen, lässt sich speichern und bleibt offline verfügbar. eQSL.cc erlaubt höchstens sechs Karten pro Minute, deshalb kann die nächste einige Sekunden dauern. Im Backup sind die Karten nicht enthalten, sie lassen sich neu laden.
 
 ### ADIF importieren und exportieren
 

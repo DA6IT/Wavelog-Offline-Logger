@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -49,6 +51,7 @@ class Base(unittest.TestCase):
         self.db = MetadataDB(root / "meta.db")
         self.addCleanup(self.db.close)
         self.db.set_setting("station_call", "DA6IT")
+        osv._qrzcq_last_post = 0.0
 
     def add(self, *qsos):
         self.store.add_many(qsos)
@@ -75,6 +78,7 @@ class DuplicateProtectionTests(Base):
         self.db.set_setting("wavelog_url", "https://log.example")
         self.db.set_token("t")
         for service in osv.SERVICES:
+            osv._qrzcq_last_post = 0.0
             self.config(service, extra="Home")
             engine = self.engine(lambda url, body: (200, '{"status":"OK","message":"DATA_QUEUED"}'),
                                  run=lambda *a, **k: self.fail("TQSL darf nicht starten"))
@@ -121,7 +125,11 @@ class DuplicateProtectionTests(Base):
         result = self.engine([broken]).upload(osv.QRZCQ)
         self.assertEqual((result.unsure, self.upload_state(osv.QRZCQ)), (1, {"a": "unsure"}))
         self.db.set_setting("online_qrzcq_last_post", "0")
+        osv._qrzcq_last_post = 0.0
         self.assertEqual(self.engine([]).upload(osv.QRZCQ).uploaded, 0)  # never repeated blindly
+        states = osv.ServiceStateStore(self.db)
+        self.assertEqual(states.reset_problems(osv.QRZCQ), 0)  # not by "retry rejected" either
+        self.assertEqual(states.problem("a"), [("qrzcq", "unsure", "Verbindung abgebrochen")])
         # QRZ.com detects duplicates: stays queued and is repeated.
         self.config(osv.QRZ)
         self.assertTrue(self.engine([broken]).upload(osv.QRZ).error)
@@ -141,6 +149,140 @@ class DuplicateProtectionTests(Base):
         self.assertEqual(self.engine([fail]).upload(osv.QRZ).rejected, 1)
         self.assertEqual(osv.ServiceStateStore(self.db).reset_problems(osv.QRZ), 1)
         self.assertEqual(self.engine([(200, "RESULT=OK&COUNT=1&LOGID=5")]).upload(osv.QRZ).uploaded, 1)
+
+
+class ReviewTests(Base):
+    """Findings of the independent review before v1.0.0."""
+
+    def test_qrzcq_never_repeats_after_server_error_or_crash(self):
+        self.add(qso("a"))
+        self.config(osv.QRZCQ)
+        for reply in ((502, "Bad gateway"), RuntimeError("Absturz")):
+            osv._qrzcq_last_post = 0.0
+            self.db.set_setting("online_qrzcq_last_post", "0")
+            osv.ServiceStateStore(self.db).reset_problems(osv.QRZCQ, include_unsure=True)
+            self.assertTrue(self.engine([reply]).upload(osv.QRZCQ).error)
+            self.assertEqual(self.upload_state(osv.QRZCQ), {"a": "unsure"})
+        osv.ServiceStateStore(self.db).reset_problems(osv.QRZCQ, include_unsure=True)
+        self.db.set_setting("online_qrzcq_last_post", "0")
+        osv._qrzcq_last_post = 0.0
+        self.engine([(403, "nein")]).upload(osv.QRZCQ)  # clear "no": may be sent later
+        self.assertEqual(self.upload_state(osv.QRZCQ), {"a": ""})
+
+    def test_broken_http_reply_is_an_unknown_outcome(self):
+        def opener(_request, timeout):
+            raise http.client.IncompleteRead(b"x")
+        with self.assertRaises(osv.OutcomeUnknownError):
+            osv.Http(opener)("https://a.example/", data=b"x")
+
+    def test_echoed_secrets_are_masked_everywhere(self):
+        self.add(qso("a"))
+        encoded = SECRET.replace("&", "&amp;")
+        cases = ((osv.QRZ, f"RESULT=AUTH&REASON=invalid api key {urllib.parse.quote(SECRET)}"),
+                 (osv.QRZ, f"RESULT=FAIL&REASON=wrong {urllib.parse.quote(encoded)}"),
+                 (osv.EQSL, f"Error: No match on eQSL_User {encoded}<BR>"),
+                 (osv.CLUBLOG, f"<b>{encoded}</b>"))
+        for service, text in cases:
+            self.config(service, extra="")
+            result = self.engine([(403 if service == osv.CLUBLOG else 200, text)]).upload(service)
+            shown = result.error + result.first_reason + str(osv.ServiceStateStore(self.db).rows(service))
+            self.assertIn("***", shown, (service, text))
+            self.assertNotIn(SECRET, shown)
+            self.assertNotIn(encoded, shown)
+
+    def test_clublog_pause_survives_restart_and_unchanged_save(self):
+        self.add(qso("a"))
+        cfg = self.config(osv.CLUBLOG)
+        self.assertTrue(self.engine([(403, "denied")]).upload(osv.CLUBLOG).auth_error)
+        osv.save_config(self.db, cfg)
+        result = self.engine([]).upload(osv.CLUBLOG)  # manual run, no request
+        self.assertTrue(result.paused and result.error)
+        cfg.secret = "neu"  # pragma: allowlist secret
+        osv.save_config(self.db, cfg)
+        self.assertEqual(self.engine([(200, "OK")]).upload(osv.CLUBLOG).uploaded, 1)
+
+    def test_wrong_web_password_does_not_stop_lotw_uploads(self):
+        self.config(osv.LOTW, extra="Home")
+        self.engine([(200, "Username/password incorrect")]).download(osv.LOTW)
+        self.assertTrue(osv.service_paused(self.db, osv.LOTW, "down"))
+        self.assertFalse(osv.service_paused(self.db, osv.LOTW, "up"))
+
+    def test_wavelog_configured_or_qso_deleted_during_the_run(self):
+        self.config(osv.QRZ)
+        self.add(qso("a"), qso("b", "DL2XYZ"), qso("c", "DL3XYZ"))
+
+        def delete_next(_url, _body):
+            self.db.delete_meta("b")
+            return 200, "RESULT=OK&COUNT=1"
+
+        self.assertEqual(self.engine(delete_next).upload(osv.QRZ).uploaded, 2)
+        self.assertNotIn("b", self.upload_state(osv.QRZ))
+        self.add(qso("d", "DL4XYZ"), qso("e", "DL5XYZ"))
+
+        def configure(_url, _body):
+            self.db.set_setting("wavelog_url", "https://log.example")
+            self.db.set_token("t")
+            return 200, "RESULT=OK&COUNT=1"
+
+        result = self.engine(configure).upload(osv.QRZ)
+        self.assertEqual((result.uploaded, result.blocked), (1, "wavelog"))
+
+    def test_unreadable_wavelog_token_still_blocks(self):
+        self.db.set_setting("wavelog_url", "https://log.example")
+        self.db.set_setting("wavelog_token", "kaputt")
+        with mock.patch.object(self.db, "get_secret", return_value=""):
+            self.assertTrue(osv.wavelog_configured(self.db))
+
+    def test_changed_callsign_stops_uploads(self):
+        self.add(qso("a", station_call="DK0GN"))
+        self.config(osv.EQSL)
+        self.db.set_setting("online_eqsl_call", "DA6IT")
+        self.db.set_setting("station_call", "DK0GN")
+        result = self.engine([]).upload(osv.EQSL)
+        self.assertIn("Stationsrufzeichen", result.error)
+
+    def test_qrzcq_limit_is_shared_between_profiles(self):
+        self.add(qso("a"))
+        self.config(osv.QRZCQ)
+        self.engine([(200, '{"status":"OK"}')]).upload(osv.QRZCQ)
+        self.db.set_setting("online_qrzcq_last_post", "0")  # like another profile
+        self.add(qso("b", "DL2XYZ"))
+        self.engine([]).upload(osv.QRZCQ)
+        self.assertEqual(self.http.calls, [])
+
+    def test_qrz_error_is_not_an_empty_result(self):
+        self.config(osv.QRZ)
+        self.assertTrue(self.engine([(200, "RESULT=FAIL&REASON=database down")]).download(osv.QRZ).error)
+        self.assertEqual(self.engine([(200, "RESULT=FAIL&COUNT=0")]).download(osv.QRZ).error, "")
+
+    def test_umlauts(self):
+        self.add(qso("a"))
+        self.config(osv.EQSL, extra="Köln")
+        self.assertIn("Umlaute", self.engine([]).upload(osv.EQSL).error)
+        self.config(osv.EQSL)
+        adif = ("x<EOH><CALL:6>DL1ABC<NAME:5>Jörg<QSO_DATE:8>20261220<TIME_ON:4>1200<BAND:3>20M<MODE:3>FT8<EOR>\n")
+        result = self.engine([(200, '<a href="/d/x.adi">'), (200, adif)]).download(osv.EQSL)
+        self.assertEqual(result.confirmed_new, 1)
+
+    def test_matching_ignores_other_station_and_other_digital_modes(self):
+        find = lambda c, *q: osv.match_confirmations(  # noqa: E731
+            [osv.Confirmation(x, "2026-12-21") for x in c], q, callsign="DA6IT", tolerance_minutes=30)
+        self.assertEqual(find([qso("x", station_call="DK0GN")], qso("a")), ({}, 1))
+        for mode in ("RTTY", "FT4", ""):
+            self.assertEqual(find([qso("x", mode=mode)], qso("a")), ({}, 1), mode)
+        for local, remote in (("PSK31", "PSK"), ("FT4", "MFSK"), ("FT8", "DATA"), ("USB", "SSB")):
+            self.assertEqual(find([qso("x", mode=remote)], qso("a", mode=local))[1], 0, (local, remote))
+        self.assertEqual(find([qso("x")], qso("a", band="SAT"))[1], 0)
+        two = (qso("a"), qso("b", time="121000"))
+        self.assertEqual(set(find([qso("x"), qso("y", time="121000")], *two)[0]), {"a", "b"})
+        self.assertEqual(find([qso("x"), qso("y")], *two), ({"a": "2026-12-21"}, 0))  # confirmed twice
+
+    def test_tqsl_is_stopped_when_the_app_closes(self):
+        cancel = threading.Event()
+        cancel.set()
+        clock = iter(range(0, 1000, 10))
+        with mock.patch.object(osv.time, "monotonic", lambda: next(clock)), self.assertRaises(subprocess.TimeoutExpired):
+            osv.cancellable_run(cancel)([sys.executable, "-c", "import time; time.sleep(60)"], timeout=300)
 
 
 class UploadTests(Base):
@@ -240,15 +382,17 @@ class UploadTests(Base):
         self.assertEqual(args[1:-1], ["-q", "-d", "-a", "compliant", "-u", "-l", "Mein QTH"])
         self.assertEqual(parse_adif(adif)[0]["CALL"], "DL1ABC")
         dup = "x: 1 QSO records were duplicates\nFinal Status: Some QSOs were duplicates or out of date range (9)"
-        self.assertEqual(osv.upload_lotw(cfg, items, runner(9, dup)).sent, ["a"])
+        self.assertIn("a", osv.upload_lotw(cfg, items, runner(9, dup)).unsure)
         out = "x: 1 QSO records were outside the QSO date range\nFinal Status: No QSOs (8)"
         self.assertIn("a", osv.upload_lotw(cfg, items, runner(8, out)).unsure)
         with self.assertRaises(osv.OnlineAuthError):
             osv.upload_lotw(cfg, items, runner(2, "rejected"))
         with self.assertRaises(osv.OnlineServiceError):
             osv.upload_lotw(cfg, items, runner(11, "no network"))
+        with mock.patch.object(osv, "tqsl_locations", return_value=[("Mein QTH", "DK0GN")]), self.assertRaises(osv.ConfigError):
+            osv.upload_lotw(cfg, items, runner(0, ""))
         cfg.tqsl_path = "/gibt/es/nicht"
-        with self.assertRaises(osv.OnlineAuthError):
+        with self.assertRaises(osv.ConfigError):
             osv.upload_lotw(cfg, items, runner(0, ""))
 
     def test_cancel_stops_before_next_request(self):
