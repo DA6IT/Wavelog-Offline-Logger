@@ -64,7 +64,7 @@ class SyncProgressDialog(tk.Toplevel):
         buttons = ttk.Frame(body, style="Card.TFrame")
         buttons.pack(fill="x")
         self.cancel_button = ttk.Button(
-            buttons, text="Abbrechen", style="Secondary.TButton",
+            buttons, text=parent._tr("Abbrechen"), style="Secondary.TButton",
             command=parent.cancel_active_sync,
         )
         self.cancel_button.pack(side="left")

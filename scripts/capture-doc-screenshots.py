@@ -499,6 +499,8 @@ try {
             settle(window, 1.2)
             capture(window, f"{prefix}statistics-{tab}.png")
         window.stats_notebook.select(window.stats_tabs["overview"])
+        # Neither the Windows account nor the temporary demo folder belongs in public pictures.
+        window.set_log_dir.set(r"C:\Users\DA6IT\Documents\DA6IT.de Wavelog Logger\Logs")
         for page_name, index, filename in (
             ("settings", 1, "settings-station.png"), ("settings", 2, "settings-dx-alarm.png"),
             ("interfaces", 1, "interfaces-online-logbooks.png"), ("interfaces", 3, "interfaces-qsl-card-manager.png"),

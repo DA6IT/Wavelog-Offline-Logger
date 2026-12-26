@@ -96,4 +96,6 @@ Unter Windows aus einer interaktiven PowerShell im Projektordner:
 .\scripts\capture-doc-screenshots.ps1
 ```
 
+Ohne Projektordner genügt ein Doppelklick auf `scripts/Logger-Screenshots-erstellen.cmd`: Die Datei lädt den aktuellen Stand, nutzt das Python des installierten Loggers und legt die Bilder daneben in `Logger-Screenshots` ab.
+
 Das Skript erzeugt alle Pflichtbilder neu, validiert den vollständigen Satz und löscht sein temporäres Demo-Profil anschließend wieder.
