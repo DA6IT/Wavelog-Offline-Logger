@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- Englische Oberfläche: rund 40 noch deutsche Texte übersetzt, zum Beispiel „ADIF importieren“, „QSL E-Mail senden“ und die Hilfe zu UDP und QSL Card Manager.
 - **Linux-Pakete:** Logo und Bilder wurden nicht angezeigt, weil ein Bildmodul im Paket fehlte.
 - **Statistik:** keine Fehlermeldungen mehr im Hintergrund beim Umbrechen der Kacheltexte unter Linux.
 

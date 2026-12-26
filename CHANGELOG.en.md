@@ -13,6 +13,7 @@
 
 ### Fixed
 
+- English interface: about 40 texts that were still German are now translated, for example "Import ADIF", "Send QSL e-mail" and the help for UDP and the QSL Card Manager.
 - **Linux packages:** logo and images were not shown because an image module was missing from the package.
 - **Statistics:** no more background errors when wrapping tile texts on Linux.
 

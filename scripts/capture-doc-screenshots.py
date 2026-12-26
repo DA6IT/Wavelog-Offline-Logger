@@ -136,6 +136,18 @@ def main() -> int:
     from ui_theme import theme
     from xota import ReferenceCandidate
 
+    # The packaged app is not DPI aware: Windows lays it out at 96 dpi and
+    # enlarges the finished window. This script is DPI aware for exact pixels,
+    # so it has to use the same 96 dpi layout, or a scaled desktop shows
+    # clipped fields that no user ever sees.
+    original_tk_init = tk.Tk.__init__
+
+    def tk_init_96_dpi(self, *tk_args, **tk_kwargs):
+        original_tk_init(self, *tk_args, **tk_kwargs)
+        self.tk.call("tk", "scaling", 96 / 72)
+
+    tk.Tk.__init__ = tk_init_96_dpi
+
     # Scheduled callbacks that would contact the network or bind a socket are
     # replaced before LoggerApp is instantiated.  CAT is never started either.
     LoggerApp._schedule_startup_tasks = lambda self: self.after(0, self._present_main_window)
@@ -227,6 +239,8 @@ def main() -> int:
     def capture(widget: tk.Misc, filename: str) -> None:
         # Windows needs a moment to finish painting after a page change.
         settle(widget, 0.7)
+        if hasattr(widget, "_localize_widget_tree"):
+            widget._localize_widget_tree(widget)  # texts set since the last periodic translation
         settle(widget, 0.2)
         x = widget.winfo_rootx()
         y = widget.winfo_rooty()
