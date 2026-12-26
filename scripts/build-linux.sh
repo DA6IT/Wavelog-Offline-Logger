@@ -43,6 +43,7 @@ rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}/dist" "${BUILD_DIR}/work" "${BUILD_DIR}/spec"
 APP_BINARY="wavelog-offline-logger"
 "${PYTHON_BIN}" -m PyInstaller \
+  --hidden-import PIL._tkinter_finder \
   --noconfirm \
   --clean \
   --windowed \

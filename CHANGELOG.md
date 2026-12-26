@@ -10,6 +10,11 @@
 - **Schutz vor doppelten Uploads:** Ist im Profil Wavelog eingerichtet, lädt der Logger nichts zu LoTW, eQSL.cc, Club Log und QRZ.com hoch, sondern holt dort nur Bestätigungen ab. Das gilt auch für QSOs, die früher mit Wavelog verknüpft waren, und für QSOs, die laut ADIF schon gesendet sind. Bricht eine Übertragung mit unklarem Ausgang ab, wird sie nur bei Diensten wiederholt, die Dubletten selbst erkennen.
 - **eQSL-Karten im Logbuch:** Ein Klick auf ✓ in der Spalte eQSL oder der Knopf „eQSL-Karte“ zeigt die empfangene Karte; sie lässt sich speichern und bleibt danach offline verfügbar.
 
+### Fixed
+
+- **Linux-Pakete:** Logo und Bilder wurden nicht angezeigt, weil ein Bildmodul im Paket fehlte.
+- **Statistik:** keine Fehlermeldungen mehr im Hintergrund beim Umbrechen der Kacheltexte unter Linux.
+
 ### Changed
 
 - Bestätigungen aus den direkten Verbindungen zählen in Logbuch, Filter und Statistik wie die aus Wavelog.

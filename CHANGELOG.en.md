@@ -10,6 +10,11 @@
 - **Protection against duplicate uploads:** while Wavelog is configured in the profile, the logger uploads nothing to LoTW, eQSL.cc, Club Log and QRZ.com and only fetches confirmations there. The same applies to QSOs that were linked to Wavelog earlier and to QSOs already marked as sent in ADIF. A transfer with an unknown outcome is only repeated at services that detect duplicates themselves.
 - **eQSL cards in the logbook:** a click on ✓ in the eQSL column or the "eQSL card" button shows the received card; it can be saved and stays available offline.
 
+### Fixed
+
+- **Linux packages:** logo and images were not shown because an image module was missing from the package.
+- **Statistics:** no more background errors when wrapping tile texts on Linux.
+
 ### Changed
 
 - Confirmations from the direct connections count in the logbook, filters and statistics like those from Wavelog.

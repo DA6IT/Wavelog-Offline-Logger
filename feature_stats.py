@@ -249,7 +249,7 @@ class StatsFeatureMixin:
         def rewrap(event, label=sub_label):
             wrap = max(60, int(event.width) - 2)
             try:
-                if int(float(label.cget("wraplength"))) != wrap:
+                if int(float(str(label.cget("wraplength")))) != wrap:
                     label.configure(wraplength=wrap)
             except tk.TclError:
                 pass

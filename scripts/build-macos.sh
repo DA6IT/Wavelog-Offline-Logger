@@ -45,6 +45,7 @@ mkdir -p "${PACKAGE_DIR}" "${SPEC_DIR}" "${OUTPUT_DIR}"
 
 APP_NAME="DA6IT.de Wavelog Offline Logger"
 "${PYTHON_BIN}" -m PyInstaller \
+  --hidden-import PIL._tkinter_finder \
   --noconfirm \
   --clean \
   --windowed \
