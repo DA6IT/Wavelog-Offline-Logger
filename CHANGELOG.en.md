@@ -2,7 +2,7 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
-## 1.0.0 — unreleased
+## 1.0.0 — 2026-12-26
 
 ### Added
 

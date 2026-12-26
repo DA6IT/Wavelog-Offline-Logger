@@ -391,7 +391,7 @@ appVersion = "1.0.0"
 ergibt:
 
 ```text
-app-v0260
+app-v100
 ```
 
 Damit muss der Runtime-Pfad beim nächsten Release nicht mehr separat von Hand geändert werden.

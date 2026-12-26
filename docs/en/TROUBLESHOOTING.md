@@ -66,6 +66,14 @@ Space weather is on by default and loads from `hamqsl.com` at most once per hour
 
 Since v0.26.0 the statistics derive the DXCC entity from the callsign (CTY.DAT); WAE areas such as Sicily or European Turkey count for their DXCC entity (Italy or Turkey), and different spellings of imported QSOs no longer count twice. The number can therefore be lower than in 0.25. Choose what counts as "confirmed" under **Confirmed by** at the top (LoTW, QRZ, eQSL, ClubLog, DCL). Distances need your own locator (Settings) and at least 4-character locators of the other stations.
 
+## An online logbook does not accept QSOs
+
+Open **Interfaces → Online logbooks** and read the message of the service. If a service rejects the login, QSODesk pauses it until you save the credentials again. LoTW needs TQSL on the same computer with a valid certificate for your callsign. If Wavelog is set up in the profile, QSODesk deliberately uploads nothing to LoTW, eQSL.cc, Club Log and QRZ.com, because Wavelog does that.
+
+## The Cabrillo file cannot be saved
+
+The button stays grey while there are red notes above the preview. Often the DOK (NM for non-members), the power or the DX cluster answer is missing. For CQ WW and IARU HF, enter your zone in the field **Sent text**.
+
 ## Reporting a problem
 
 Include OS, app version, exact steps and exact error text. Remove API tokens, passwords, personal ADI records and profile databases before sharing logs or screenshots.

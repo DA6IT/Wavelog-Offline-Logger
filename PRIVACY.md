@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective date: 25 December 2026
+Effective date: 26 December 2026
 
 DA6IT QSODesk is an open-source, offline-first desktop application. Local logging does not require a DA6IT.de account and the application does not contain advertising or a crash-reporting service.
 
