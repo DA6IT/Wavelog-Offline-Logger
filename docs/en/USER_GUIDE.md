@@ -86,7 +86,9 @@ ADIF import validates records, creates a ZIP backup, skips duplicates and verifi
 
 **Together with Wavelog:** Wavelog uploads to LoTW, eQSL.cc, Club Log and QRZ.com itself. To avoid duplicates, the logger uploads nothing there while Wavelog is configured in the profile, nor later any QSO that was once linked to Wavelog. It still fetches confirmations. **Exception QRZCQ:** Wavelog does not support this service, so the logger uploads there even together with Wavelog. If you set up Wavelog afterwards, Wavelog also uploads QSOs the logger has already sent; the four services detect such duplicates.
 
-**eQSL cards:** click **✓** in the eQSL column of the logbook, or select the QSO and choose **eQSL card**. The card is loaded once, can be saved and stays available offline. eQSL.cc allows at most six cards per minute, so the next one may take a few seconds. Cards are not part of the backup; they can be loaded again.
+**eQSL cards:** select a QSO under **Logbook & Sync**. If an eQSL was received, the card appears in the preview on the right. The table hides some columns when it needs the room; the preview shows their content. **Hide preview** switches it off. Small windows have no preview, there **eQSL card** opens the large view. Leaf through with ◀ ▶ or the arrow keys.
+
+**QSL album:** this menu entry shows all received cards as a picture wall, newest first. Cards not loaded yet wait as envelopes; a click opens them. eQSL.cc allows at most six cards per minute and no download of whole inboxes, so the logger only loads cards you select. Each card is loaded once and stays available offline. Cards are not part of the backup; they can be loaded again.
 
 ## 7. Statistics
 

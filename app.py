@@ -30,6 +30,7 @@ from feature_fastlog import FastLogFeatureMixin
 from feature_lifecycle import LifecycleFeatureMixin
 from feature_logbook import LogbookFeatureMixin
 from feature_online_services import OnlineServicesFeatureMixin
+from feature_qsl_album import QslAlbumFeatureMixin
 from feature_profiles import ProfilesFeatureMixin
 from feature_rotor import RotorFeatureMixin
 from feature_qso_sync import QsoSyncFeatureMixin
@@ -56,6 +57,7 @@ class LoggerApp(
     UsageStatsFeatureMixin,
     WavelogOnlineFeatureMixin,
     OnlineServicesFeatureMixin,
+    QslAlbumFeatureMixin,
     ProfilesFeatureMixin,
     LifecycleFeatureMixin,
     LogbookFeatureMixin,
@@ -130,6 +132,7 @@ class LoggerApp(
         self._init_qsl_feature()
         self._init_wavelog_online_feature()
         self._init_online_services_feature()
+        self._init_qsl_album_feature()
         self._init_settings_feature()
         self._init_cat_feature()
         self._init_rotor_feature()
@@ -158,6 +161,7 @@ class LoggerApp(
         self._build_xota_page()
         self._build_qsos_page()
         self._build_qsl_page()
+        self._build_qsl_album_page()
         self._build_stats_page()
         self._build_cat_page()
         self._build_dx_cluster_page()

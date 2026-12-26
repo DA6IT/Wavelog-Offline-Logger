@@ -8,7 +8,8 @@
 
 - **Online-Logbücher ohne Wavelog:** Der Logger lädt QSOs direkt zu **LoTW** (über das installierte TQSL), **eQSL.cc**, **Club Log**, **QRZ.com** und experimentell **QRZCQ** hoch und holt Bestätigungen von LoTW, eQSL.cc, Club Log und QRZ.com ab. Club Log nutzt das persönliche Token der neuen REST-API. Schnittstellen → Online-Logbücher, je Profil, standardmäßig aus; von Hand mit Rückfrage über „Online-Logs abgleichen“ oder automatisch (Upload alle 15 Minuten, Bestätigungen alle 12 Stunden). Übertragen werden nur Rufzeichen, Zeit, Band/Frequenz, Mode, Rapport, Locator, Operator und je nach Dienst Leistung; Kommentare, Notizen, Name und QTH nicht. Kein Voll-Sync: Bei den Diensten wird nichts geändert oder gelöscht.
 - **Schutz vor doppelten Uploads:** Ist im Profil Wavelog eingerichtet, lädt der Logger nichts zu LoTW, eQSL.cc, Club Log und QRZ.com hoch, sondern holt dort nur Bestätigungen ab; zu QRZCQ, das Wavelog nicht kennt, lädt er auch zusammen mit Wavelog hoch. Das gilt auch für QSOs, die früher mit Wavelog verknüpft waren, und für QSOs, die laut ADIF schon gesendet sind. Bricht eine Übertragung mit unklarem Ausgang ab, wird sie nur bei Diensten wiederholt, die Dubletten selbst erkennen.
-- **eQSL-Karten im Logbuch:** Ein Klick auf ✓ in der Spalte eQSL oder der Knopf „eQSL-Karte“ zeigt die empfangene Karte; sie lässt sich speichern und bleibt danach offline verfügbar.
+- **eQSL-Karten im Logbuch:** QSO auswählen, und die empfangene Karte erscheint in der Vorschau neben der Tabelle, zusammen mit allen Angaben zum QSO. Groß ansehen, mit den Pfeiltasten blättern, speichern; einmal geöffnete Karten bleiben offline verfügbar.
+- **QSL-Album:** alle empfangenen eQSL-Karten als Bilderwand mit Suche. Noch nicht geladene Karten liegen als Umschlag bereit und öffnen sich per Klick; eQSL.cc erlaubt keinen Massenabruf.
 
 ### Fixed
 

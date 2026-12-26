@@ -278,7 +278,7 @@ try {
 
     def validate_responsive_pages(window: LoggerApp) -> None:
         """Exercise every main page at representative supported sizes."""
-        page_names = ("log", "fast_log", "contest", "xota", "qsos", "qsl", "stats", "cat", "dx_cluster", "udp_log", "interfaces", "settings")
+        page_names = ("log", "fast_log", "contest", "xota", "qsos", "qsl", "qsl_album", "stats", "cat", "dx_cluster", "udp_log", "interfaces", "settings")
         for width, height in ((900, 580), (1100, 680), (1355, 790), (1420, 820)):
             fit_window(window, width, height, 20, 8)
             settle(window, 0.04)

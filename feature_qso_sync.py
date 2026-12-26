@@ -186,7 +186,6 @@ class QsoSyncFeatureMixin:
         self.tree.tag_configure("conflict", foreground=theme.ERR)
         self.tree.tag_configure("error", foreground=theme.ERR)
         self.tree.bind("<Double-1>", lambda e: self.edit_selected_qso())
-        self.tree.bind("<ButtonRelease-1>", self._qso_tree_clicked, add="+")
         self.tree.bind("<<TreeviewSelect>>", self._sync_selection_changed)
 
         actions = ttk.Frame(card, style="Card.TFrame")
@@ -217,6 +216,7 @@ class QsoSyncFeatureMixin:
             detail_row, text="eQSL-Karte", style="Secondary.TButton", command=self.show_eqsl_card,
         )
         self.eqsl_card_button.pack(side="right", anchor="n")
+        self._build_card_preview(card, detail_row)
         self.sync_detail_label = tk.Label(
             detail_row, text="Keine offenen Sync-Details.", bg=theme.CARD, fg=theme.MUTED,
             font=("Segoe UI", 9), anchor="w", justify="left", wraplength=1050,
@@ -792,6 +792,8 @@ class QsoSyncFeatureMixin:
             self.refresh_fast_log_page()
         elif current_page == "stats":
             self.refresh_stats()
+        elif current_page == "qsl_album":
+            self._refresh_qsl_album()
 
     def _qso_refresh_failed(self, generation: int, message: str):
         self._qso_refresh_running = False

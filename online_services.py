@@ -1105,8 +1105,17 @@ _card_lock = threading.Lock()
 _card_last = 0.0
 
 
+def card_stem(local_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "_", local_id)[:80]
+
+
+def card_wait_seconds(clock: Callable[[], float] = time.monotonic) -> float:
+    """Seconds until eQSL.cc may be asked for the next card."""
+    return max(0.0, _card_last + EQSL_CARD_MIN_INTERVAL - clock()) if _card_last else 0.0
+
+
 def card_path(folder: Path, local_id: str) -> Path | None:
-    stem = re.sub(r"[^A-Za-z0-9_-]", "_", local_id)[:80]
+    stem = card_stem(local_id)
     return next((p for ext in (".jpg", ".png", ".gif") if (p := folder / (stem + ext)).is_file()), None)
 
 
@@ -1161,7 +1170,7 @@ def fetch_eqsl_card(cfg: ServiceConfig, qso: dict[str, Any], folder: Path, http:
     if status != 200 or ext is None:
         raise OnlineServiceError("eQSL.cc hat kein gültiges Bild geliefert")
     folder.mkdir(parents=True, exist_ok=True)
-    target = folder / (re.sub(r"[^A-Za-z0-9_-]", "_", local_id)[:80] + ext)
+    target = folder / (card_stem(local_id) + ext)
     temporary = target.with_suffix(".part")
     temporary.write_bytes(raw)
     os.replace(temporary, target)

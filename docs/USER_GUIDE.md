@@ -318,7 +318,9 @@ Unter **Schnittstellen → Online-Logbücher** verbindest du den Logger direkt m
 
 **Zusammen mit Wavelog:** Wavelog lädt selbst zu LoTW, eQSL.cc, Club Log und QRZ.com hoch. Damit nichts doppelt ankommt, lädt der Logger dort nichts hoch, solange im Profil Wavelog eingerichtet ist, und auch später keine QSOs, die einmal mit Wavelog verknüpft waren. Bestätigungen holt er trotzdem. **Ausnahme QRZCQ:** Diesen Dienst kennt Wavelog nicht, deshalb lädt der Logger dorthin auch zusammen mit Wavelog hoch. Richtest du Wavelog erst nachträglich ein, lädt Wavelog auch die schon vom Logger übertragenen QSOs hoch; die vier Dienste erkennen solche Dubletten.
 
-**eQSL-Karten:** Klicke im Logbuch auf **✓** in der Spalte eQSL oder markiere das QSO und wähle **eQSL-Karte**. Die Karte wird einmal geladen, lässt sich speichern und bleibt offline verfügbar. eQSL.cc erlaubt höchstens sechs Karten pro Minute, deshalb kann die nächste einige Sekunden dauern. Im Backup sind die Karten nicht enthalten, sie lassen sich neu laden.
+**eQSL-Karten:** Wähle unter **Logbuch & Sync** ein QSO aus. Ist eine eQSL eingegangen, erscheint die Karte rechts in der Vorschau. Damit Platz dafür ist, blendet die Tabelle bei Bedarf einige Spalten aus; deren Inhalt steht dann in der Vorschau. **Vorschau ausblenden** schaltet sie ab. In kleinen Fenstern gibt es keine Vorschau, dort öffnet **eQSL-Karte** die große Ansicht. Darin blätterst du mit ◀ ▶ oder den Pfeiltasten.
+
+**QSL-Album:** Der Menüpunkt zeigt alle empfangenen Karten als Bilderwand, neueste zuerst. Noch nicht geladene liegen als Umschlag bereit; ein Klick öffnet sie. eQSL.cc erlaubt höchstens sechs Karten pro Minute und keinen Abruf ganzer Eingänge, deshalb lädt der Logger nur Karten, die du auswählst. Jede Karte wird einmal geladen und bleibt offline verfügbar. Im Backup sind die Karten nicht enthalten, sie lassen sich neu laden.
 
 ### ADIF importieren und exportieren
 

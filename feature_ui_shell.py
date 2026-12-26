@@ -503,6 +503,7 @@ class UiShellFeatureMixin:
             ("xota", "⌖   xOTA"),
             ("qsos", "☁   Logbuch & Sync"),
             ("qsl", "✉   QSL Card Manager"),
+            ("qsl_album", "▦   QSL-Album"),
             ("stats", "▤   Statistiken"),
             ("dx_cluster", "◎   DX Cluster"),
             ("dxpeditions", "✈   Live DXpeditionen"),
@@ -607,7 +608,7 @@ class UiShellFeatureMixin:
         return f
 
     def _show_page(self, name: str):
-        titles = {"log": "QSO loggen", "fast_log": "Fast Log / DXpedition", "contest": "Contest Logging", "xota": "xOTA", "qsos": "Logbuch & Sync", "qsl": "QSL Card Manager", "stats": "Statistiken", "cat": "CAT Setup", "dx_cluster": "DX Cluster", "dxpeditions": "Live DXpeditionen", "udp_log": "UDP Logging", "interfaces": "Schnittstellen", "settings": "Einstellungen"}
+        titles = {"log": "QSO loggen", "fast_log": "Fast Log / DXpedition", "contest": "Contest Logging", "xota": "xOTA", "qsos": "Logbuch & Sync", "qsl": "QSL Card Manager", "qsl_album": "QSL-Album", "stats": "Statistiken", "cat": "CAT Setup", "dx_cluster": "DX Cluster", "dxpeditions": "Live DXpeditionen", "udp_log": "UDP Logging", "interfaces": "Schnittstellen", "settings": "Einstellungen"}
         subtitles = {
             "log": "Neues QSO erfassen und sicher lokal speichern.",
             "fast_log": "Pileups zügig abarbeiten: Rufzeichen und Enter.",
@@ -615,6 +616,7 @@ class UiShellFeatureMixin:
             "xota": "Portable Aktivierungen offline vorbereiten, kombinieren und sicher protokollieren.",
             "qsos": "Lokale QSOs prüfen und Wavelog bewusst manuell synchronisieren.",
             "qsl": "QSL-Daten mit dem DA6IT.de QSL Card Manager abgleichen.",
+            "qsl_album": "Deine empfangenen eQSL-Karten. Ungeöffnete liegen als Umschlag bereit.",
             "stats": "Das lokale Logbuch auf einen Blick.",
             "cat": "Funkgerät über das eingebettete Hamlib steuern.",
             "dx_cluster": "Live-Spots empfangen, filtern und an den TRX übergeben.",
@@ -654,6 +656,9 @@ class UiShellFeatureMixin:
             self.refresh_qsos(force=False, immediate=True)
         elif name == "qsl":
             self.refresh_qsl_page()
+        elif name == "qsl_album":
+            self.refresh_qsos(force=False, immediate=True)
+            self._refresh_qsl_album()
         elif name == "stats":
             self.refresh_stats()
         elif name == "cat":

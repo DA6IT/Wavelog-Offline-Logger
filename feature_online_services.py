@@ -1,4 +1,4 @@
-"""Online logbooks (v1.0.0): settings tab, manual/automatic runs, eQSL cards.
+"""Online logbooks (v1.0.0): settings tab, manual and automatic runs.
 
 All network and duplicate rules live in ``online_services.py``; this mixin
 only orchestrates them.  Runs use the shared ``sync_busy`` flag, so they never
@@ -6,29 +6,21 @@ overlap with a Wavelog or WSJT-X sync, a profile switch or the shutdown.
 """
 from __future__ import annotations
 
-import shutil
 import threading
 import time
 import tkinter as tk
-from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from app_common import write_startup_log
 from online_services import (
     CLUBLOG, DOWNLOAD_SERVICES, EQSL, LOTW, QRZ, QRZCQ, REJECTED, REPEAT_SAFE, SERVICE_LABELS, SERVICES, UNSURE,
     WAVELOG_SERVICES,
-    Http, OnlineServiceEngine, OnlineServiceError, ServiceConfig, ServiceResult, ServiceStateStore, card_path,
-    callsign_changed, fetch_eqsl_card, load_config, service_paused, profile_callsign, save_config, today_utc, tqsl_locations,
+    OnlineServiceEngine, ServiceConfig, ServiceResult, ServiceStateStore,
+    callsign_changed, load_config, service_paused, profile_callsign, save_config, today_utc, tqsl_locations,
     wavelog_configured,
 )
 from ui_preferences import ENGLISH
 from ui_theme import theme
-
-try:
-    from PIL import Image, ImageTk
-except ImportError:  # pragma: no cover - Pillow is bundled
-    Image = None
-    ImageTk = None
 
 AUTO_TICK_MS = 60_000
 AUTO_UPLOAD_SECONDS = 15 * 60
@@ -99,13 +91,8 @@ ONLINE_ENGLISH = {
     "hochgeladen": "uploaded", "abgelehnt": "rejected", "unklar": "unclear", "warten": "waiting",
     "neue Bestätigungen": "new confirmations", "ohne passendes QSO": "without a matching QSO",
     "mit anderem Rufzeichen übersprungen": "skipped (other callsign)", "nichts Neues": "nothing new",
-    "Bitte zuerst ein QSO im Logbuch auswählen.": "Please select a QSO in the logbook first.",
-    "eQSL-Karte wird geladen …": "Loading eQSL card …",
-    "Es wird bereits eine eQSL-Karte geladen.": "An eQSL card is already being loaded.",
-    "Karte speichern …": "Save card …",
     "Schließen": "Close",
     "Das Bild kann nicht angezeigt werden.": "The image cannot be displayed.",
-    "eQSL-Karte geladen": "eQSL card loaded",
     # messages of online_services.py
     "TQSL-Stationsstandort fehlt": "TQSL station location is missing",
     "Benutzername fehlt": "Username is missing",
@@ -403,9 +390,6 @@ class OnlineServicesFeatureMixin:
         self.online_auto_job = None
         self.online_auto_last_upload = 0.0
         self.online_logged_problem = ""
-        self.eqsl_card_busy = False
-        self.eqsl_card_window: tk.Toplevel | None = None
-        self.eqsl_card_photo = None
 
     def _online_t(self, text: str) -> str:
         return online_text(text, self.language)
@@ -615,101 +599,3 @@ class OnlineServicesFeatureMixin:
         return " · ".join(
             f"{SERVICE_LABELS.get(service, service)} {self._online_t(labels[state])}: {self._online_t(reason)}"
             for service, state, reason in ServiceStateStore(self.db).problem(local_id))
-
-    # -- eQSL cards --------------------------------------------------------
-    def _eqsl_card_folder(self) -> Path:
-        return Path(self.profile_manager.profile_dir(self.active_profile_id)) / "eqsl-cards"
-
-    def _qso_tree_clicked(self, event) -> None:
-        """A click on ✓ in the eQSL column opens the received card."""
-        if self.tree.identify_region(event.x, event.y) != "cell":
-            return
-        column = self.tree.identify_column(event.x)
-        row = self.tree.identify_row(event.y)
-        if row and self.tree.column(column, "id") == "eqsl" and self.tree.set(row, "eqsl") == "✓":
-            self.show_eqsl_card(row)
-
-    def show_eqsl_card(self, local_id: str | None = None) -> None:
-        title = self._online_t("eQSL-Karte")
-        local_id = local_id or self.selected_id()
-        qso = self._cached_qso(local_id) if local_id else None
-        if not qso:
-            messagebox.showinfo(title, self._online_t("Bitte zuerst ein QSO im Logbuch auswählen."), parent=self)
-            return
-        folder = self._eqsl_card_folder()
-        cached = card_path(folder, str(local_id))
-        if cached:
-            self._open_eqsl_card(cached, qso)
-            return
-        if self.eqsl_card_busy:
-            self.status_var.set(self._online_t("Es wird bereits eine eQSL-Karte geladen."))
-            return
-        self.eqsl_card_busy = True
-        self.status_var.set(self._online_t("eQSL-Karte wird geladen …"))
-        cfg = load_config(self.db, EQSL)
-
-        def worker():
-            path, error = None, ""
-            try:
-                path = fetch_eqsl_card(cfg, qso, folder, Http())
-            except OnlineServiceError as exc:
-                error = str(exc)
-            except Exception as exc:
-                error = repr(exc)
-            if not self.closing:
-                self.after(0, lambda: self._eqsl_card_finished(path, error, qso))
-
-        threading.Thread(target=worker, name="eqsl-card", daemon=True).start()
-
-    def _eqsl_card_finished(self, path, error: str, qso: dict) -> None:
-        self.eqsl_card_busy = False
-        if path is None:
-            text = self._online_t(error)
-            self.status_var.set(text)
-            messagebox.showwarning(self._online_t("eQSL-Karte"), text, parent=self)
-            return
-        self.status_var.set(self._online_t("eQSL-Karte geladen"))
-        self._open_eqsl_card(path, qso)
-
-    def _open_eqsl_card(self, path: Path, qso: dict) -> None:
-        heading = " · ".join(str(qso.get(k) or "") for k in ("call", "qso_date", "band", "mode"))
-        try:
-            with Image.open(path) as source:
-                image = source.convert("RGB")
-            image.thumbnail((max(400, self.winfo_screenwidth() - 160), max(300, self.winfo_screenheight() - 260)))
-            photo = ImageTk.PhotoImage(image)
-        except Exception as exc:
-            write_startup_log("eQSL-Karte: " + repr(exc))
-            path.unlink(missing_ok=True)  # a damaged file must not stay cached
-            messagebox.showerror(self._online_t("eQSL-Karte"), self._online_t("Das Bild kann nicht angezeigt werden."), parent=self)
-            return
-        if self.eqsl_card_window is not None and self.eqsl_card_window.winfo_exists():
-            self.eqsl_card_window.destroy()
-        window = tk.Toplevel(self)
-        self.eqsl_card_window, self.eqsl_card_photo = window, photo
-        window.title(f"{self._online_t('eQSL-Karte')} · {heading}")
-        window.configure(bg=theme.BG)
-        window.transient(self)
-        frame = tk.Frame(window, bg=theme.BG, padx=14, pady=14)
-        frame.pack(fill="both", expand=True)
-        tk.Label(frame, text=heading, bg=theme.BG, fg=theme.TEXT, font=("Segoe UI Semibold", 11), anchor="w").pack(fill="x", pady=(0, 8))
-        tk.Label(frame, image=photo, bg=theme.PHOTO_BG, bd=1, relief="solid").pack()
-        buttons = tk.Frame(frame, bg=theme.BG)
-        buttons.pack(fill="x", pady=(10, 0))
-        ttk.Button(buttons, text=self._online_t("Schließen"), style="Secondary.TButton", command=window.destroy).pack(side="right")
-        ttk.Button(buttons, text=self._online_t("Karte speichern …"), style="Primary.TButton",
-                   command=lambda: self._save_eqsl_card(path, qso, window)).pack(side="right", padx=8)
-        window.bind("<Escape>", lambda _e: window.destroy())
-
-    def _save_eqsl_card(self, path: Path, qso: dict, parent) -> None:
-        call = str(qso.get("call") or "QSO").replace("/", "-")
-        target = filedialog.asksaveasfilename(
-            title=self._online_t("Karte speichern …"), defaultextension=path.suffix, parent=parent,
-            initialfile=f"eQSL_{call}_{qso.get('qso_date', '')}_{qso.get('band', '')}{path.suffix}")
-        if not target:
-            return
-        try:
-            shutil.copyfile(path, target)
-        except OSError as exc:
-            messagebox.showerror(self._online_t("eQSL-Karte"), str(exc), parent=parent)
-

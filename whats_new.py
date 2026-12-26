@@ -10,7 +10,7 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
         "Online-Logbücher auch ohne Wavelog: Der Logger lädt deine QSOs direkt zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und testweise QRZCQ hoch und holt Bestätigungen von LoTW, eQSL.cc, Club Log und QRZ.com ab. Standardmäßig ist alles aus.",
         "Neuer Menüpunkt „Schnittstellen“: Wavelog, Online-Logbücher, Callbook, QSL Card Manager, WSJT-X/WS und DX-Spotter richtest du jetzt an einer Stelle ein. Deine bisherigen Einstellungen bleiben erhalten.",
         "Keine doppelten Uploads: Nutzt du Wavelog, übernimmt Wavelog das Hochladen wie bisher. Der Logger holt dann nur Bestätigungen ab. Nur zu QRZCQ, das Wavelog nicht kennt, lädt der Logger auch dann selbst hoch.",
-        "eQSL-Karten ansehen: Klicke im Logbuch auf ✓ in der Spalte eQSL. Die Karte lässt sich speichern und bleibt danach auch offline verfügbar.",
+        "eQSL-Karten ansehen: Wähle im Logbuch ein QSO aus, und die Karte erscheint direkt daneben. Im neuen QSL-Album liegen alle Karten als Bilderwand, ungeöffnete als Umschlag zum Anklicken.",
     ),
     "0.26.0": (
         "Die Statistik hat jetzt Reiter: Reichweite (ODX, Entfernungen je Band), DXCC & Diplome (DXCC je Band, Kontinente, CQ-/ITU-Zonen, Locator-Felder, US-Staaten, IOTA), Zeit (Monate, Wochentage, Uhrzeit × Band), Signal (Rapporte) und eine Karte deiner QSOs – als Weltkarte oder als Großkreiskarte ab deinem QTH. Welche Dienste als Bestätigung zählen (LoTW, QRZ, eQSL, ClubLog, DCL), stellst du selbst ein.",
@@ -136,7 +136,7 @@ WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
         "Online logbooks without Wavelog: the logger uploads your QSOs directly to LoTW (through TQSL), eQSL.cc, Club Log, QRZ.com and, as a trial, QRZCQ, and fetches confirmations from LoTW, eQSL.cc, Club Log and QRZ.com. Everything is off by default.",
         "New menu entry “Interfaces”: Wavelog, online logbooks, callbook, QSL Card Manager, WSJT-X/WS and DX spotter are now configured in one place. Your existing settings are kept.",
         "No duplicate uploads: if you use Wavelog, Wavelog keeps doing the uploads. The logger then only fetches confirmations. Only to QRZCQ, which Wavelog does not support, the logger still uploads itself.",
-        "View eQSL cards: click ✓ in the eQSL column of the logbook. The card can be saved and stays available offline.",
+        "View eQSL cards: select a QSO in the logbook and its card appears right next to it. The new QSL album shows all cards as a picture wall, unopened ones as envelopes to click.",
     ),
     "0.26.0": (
         "Statistics now have tabs: Distance (ODX, distances per band), DXCC & awards (DXCC per band, continents, CQ/ITU zones, grid squares, US states, IOTA), Time (months, weekdays, time × band), Signal (reports) and a map of your QSOs – as a world map or a great-circle map centred on your QTH. You choose which services count as a confirmation (LoTW, QRZ, eQSL, ClubLog, DCL).",
