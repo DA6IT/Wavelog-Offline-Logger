@@ -58,7 +58,7 @@ Bei `CERTIFICATE_VERIFY_FAILED` verwendet ein aktueller Build zuerst den nativen
 
 ## WSJT-X/WS-Abgleich findet keine neuen QSOs
 
-WS (früher WSJT-X Improved) schreibt nach dem ersten Start nur noch in den eigenen Ordner `%LOCALAPPDATA%\WS` bzw. `WS - <Rig-Name>`. Unter **Einstellungen → WSJT-X / WS Sync** das WS-Profil wählen (der Tab weist auf einen noch gewählten alten WSJT-X-Ordner hin) und mit **Jetzt mit WSJT-X / WS abgleichen** prüfen. Unter dem Knopf stehen Datei und Ergebnis des letzten Abgleichs.
+WS (früher WSJT-X Improved) schreibt nach dem ersten Start nur noch in den eigenen Ordner `%LOCALAPPDATA%\WS` bzw. `WS - <Rig-Name>`. Unter **Schnittstellen → WSJT-X / WS Sync** das WS-Profil wählen (der Tab weist auf einen noch gewählten alten WSJT-X-Ordner hin) und mit **Jetzt mit WSJT-X / WS abgleichen** prüfen. Unter dem Knopf stehen Datei und Ergebnis des letzten Abgleichs.
 
 ## Live DXpeditionen bleibt leer
 

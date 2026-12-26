@@ -6,8 +6,8 @@
 
 ### Added
 
-- **Online-Logbücher ohne Wavelog:** Der Logger lädt QSOs direkt zu **LoTW** (über das installierte TQSL), **eQSL.cc**, **Club Log**, **QRZ.com** und experimentell **QRZCQ** hoch und holt Bestätigungen von LoTW, eQSL.cc und QRZ.com ab. Einstellungen → Online-Logbücher, je Profil, standardmäßig aus; von Hand mit Rückfrage über „Online-Logs abgleichen“ oder automatisch (Upload alle 15 Minuten, Bestätigungen alle 12 Stunden). Übertragen werden nur Rufzeichen, Zeit, Band/Frequenz, Mode, Rapport, Locator, Operator und je nach Dienst Leistung; Kommentare, Notizen, Name und QTH nicht. Kein Voll-Sync: Bei den Diensten wird nichts geändert oder gelöscht.
-- **Schutz vor doppelten Uploads:** Ist im Profil Wavelog eingerichtet, lädt der Logger nichts zu LoTW, eQSL.cc, Club Log und QRZ.com hoch, sondern holt dort nur Bestätigungen ab. Das gilt auch für QSOs, die früher mit Wavelog verknüpft waren, und für QSOs, die laut ADIF schon gesendet sind. Bricht eine Übertragung mit unklarem Ausgang ab, wird sie nur bei Diensten wiederholt, die Dubletten selbst erkennen.
+- **Online-Logbücher ohne Wavelog:** Der Logger lädt QSOs direkt zu **LoTW** (über das installierte TQSL), **eQSL.cc**, **Club Log**, **QRZ.com** und experimentell **QRZCQ** hoch und holt Bestätigungen von LoTW, eQSL.cc, Club Log und QRZ.com ab. Club Log nutzt das persönliche Token der neuen REST-API. Schnittstellen → Online-Logbücher, je Profil, standardmäßig aus; von Hand mit Rückfrage über „Online-Logs abgleichen“ oder automatisch (Upload alle 15 Minuten, Bestätigungen alle 12 Stunden). Übertragen werden nur Rufzeichen, Zeit, Band/Frequenz, Mode, Rapport, Locator, Operator und je nach Dienst Leistung; Kommentare, Notizen, Name und QTH nicht. Kein Voll-Sync: Bei den Diensten wird nichts geändert oder gelöscht.
+- **Schutz vor doppelten Uploads:** Ist im Profil Wavelog eingerichtet, lädt der Logger nichts zu LoTW, eQSL.cc, Club Log und QRZ.com hoch, sondern holt dort nur Bestätigungen ab; zu QRZCQ, das Wavelog nicht kennt, lädt er auch zusammen mit Wavelog hoch. Das gilt auch für QSOs, die früher mit Wavelog verknüpft waren, und für QSOs, die laut ADIF schon gesendet sind. Bricht eine Übertragung mit unklarem Ausgang ab, wird sie nur bei Diensten wiederholt, die Dubletten selbst erkennen.
 - **eQSL-Karten im Logbuch:** Ein Klick auf ✓ in der Spalte eQSL oder der Knopf „eQSL-Karte“ zeigt die empfangene Karte; sie lässt sich speichern und bleibt danach offline verfügbar.
 
 ### Fixed
@@ -18,7 +18,7 @@
 ### Changed
 
 - Bestätigungen aus den direkten Verbindungen zählen in Logbuch, Filter und Statistik wie die aus Wavelog.
-- Der Einstellungsreiter „Callbook & Online-Dienste“ heißt jetzt „Callbook“; eQSL.cc-Zugangsdaten stehen unter „Online-Logbücher“.
+- **Neuer Menüpunkt „Schnittstellen“:** Wavelog, Online-Logbücher, Callbook, QSL Card Manager, WSJT-X/WS Sync, DX-Spotter und xOTA-Quellen werden dort eingerichtet. „Einstellungen“ enthält Allgemein, Station & Logdateien und DX-Alarm. Alle gespeicherten Werte bleiben erhalten.
 
 ## [0.26.0] - 2026-12-25
 

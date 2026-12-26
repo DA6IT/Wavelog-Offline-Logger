@@ -406,7 +406,7 @@ class DxClusterFeatureMixin:
         self.dx_spotter_port_var.set(str(config.port))
         self.dx_spotter_call_var.set(callsign)
         self.dx_spotter_status_label.configure(
-            text="Spotter-Verbindung wird erst beim Senden aufgebaut.", fg=theme.MUTED,
+            text=self._tr("Spotter-Verbindung wird erst beim Senden aufgebaut."), fg=theme.MUTED,
         )
 
     def _dx_spotter_config_from_ui(self) -> DxSpotterConfig:

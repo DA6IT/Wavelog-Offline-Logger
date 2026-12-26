@@ -79,7 +79,7 @@ Python does not need to be installed system-wide on Windows. A vendor driver may
 
 ## Quick start
 
-1. Enter operator and station callsigns under **Settings → Station & Wavelog**.
+1. Enter operator and station callsigns under **Settings → Station & log files**; Wavelog is optional under **Interfaces → Wavelog**.
 2. Optionally configure and test Wavelog, QRZ.com, CAT, UDP or DX Cluster.
 3. Enter the callsign and QSO data under **Logbook**.
 4. Save the QSO. It is immediately present in the local ADI file.
@@ -95,7 +95,7 @@ The logger complements Wavelog for portable operation, DXpeditions, pileups, con
 - Runtime online push transfers only new, unlinked QSOs.
 - Changes, downloads, deletions and conflicts are handled by full synchronization.
 - Deleting a logger profile is local-only and never deletes Wavelog data.
-- Direct connection to LoTW (through TQSL), eQSL.cc, Club Log, QRZ.com and, experimentally, QRZCQ, even without Wavelog; off by default. Independently, the eQSL member list is cached and evaluated locally for QSL recommendations.
+- Direct connection to LoTW (through TQSL), eQSL.cc, Club Log, QRZ.com and, experimentally, QRZCQ, even without Wavelog; off by default, configured under **Interfaces**. Independently, the eQSL member list is cached and evaluated locally for QSL recommendations.
 - Privacy-conscious pseudonymous usage statistics can, after the first-start notice, report a random installation ID, version and operating-system family at most once per day. They can be disabled and the associated statistics can be deleted in the app; callsigns and QSO data are not transmitted.
 - See the [privacy policy](PRIVACY.md) and [security policy](SECURITY.md).
 

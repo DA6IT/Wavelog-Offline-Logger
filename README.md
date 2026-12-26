@@ -95,11 +95,11 @@ Programm und Benutzerdaten werden bewusst getrennt entfernt:
 - **Arch Linux:** `sudo pacman -R wavelog-offline-logger`; optional danach denselben lokalen Datenordner löschen.
 - **AppImage:** App schließen und die AppImage-Datei löschen; optional den genannten Linux-Datenordner entfernen.
 
-**Wichtig:** Die ADI-Logbücher liegen standardmäßig getrennt unter `Dokumente/DA6IT.de Wavelog Logger/Profiles/…/Logs` oder an einem selbst gewählten Speicherort. Sie werden durch die obigen Schritte nicht automatisch gelöscht. Vor dem Entfernen von Benutzerdaten empfiehlt sich **Einstellungen → Daten & Verbindungen → Backup erstellen**.
+**Wichtig:** Die ADI-Logbücher liegen standardmäßig getrennt unter `Dokumente/DA6IT.de Wavelog Logger/Profiles/…/Logs` oder an einem selbst gewählten Speicherort. Sie werden durch die obigen Schritte nicht automatisch gelöscht. Vor dem Entfernen von Benutzerdaten empfiehlt sich **Einstellungen → Allgemein → Daten & Backup → Backup erstellen**.
 
 ## Schnelleinstieg
 
-1. Unter **Einstellungen → Station & Wavelog** Rufzeichen, Operator und optional Wavelog eintragen.
+1. Unter **Einstellungen → Station & Logdateien** Rufzeichen und Operator eintragen, Wavelog optional unter **Schnittstellen → Wavelog**.
 2. Im **Logbuch** ein Rufzeichen und die QSO-Daten erfassen.
 3. QSO speichern – es ist sofort lokal in der ADI-Datei vorhanden.
 4. Später **Synchronisieren** anklicken oder den profilbezogenen Online-Modus aktivieren.
@@ -114,7 +114,7 @@ Der Logger ersetzt Wavelog nicht. Er ergänzt es für portable Einsätze, DXpedi
 - Ein Laufzeit-Push überträgt ausschließlich neue, unverknüpfte QSOs.
 - Änderungen, Downloads, Löschungen und Konflikte behandelt nur der vollständige Sync.
 - Profil-Löschung wirkt ausschließlich lokal und löscht keine Wavelog-Daten.
-- Direkte Verbindung zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und experimentell QRZCQ, auch ohne Wavelog; standardmäßig aus. Für QSL-Empfehlungen wird unabhängig davon die eQSL-Mitgliederliste lokal gecacht und ausgewertet.
+- Direkte Verbindung zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und experimentell QRZCQ, auch ohne Wavelog; standardmäßig aus, einstellbar unter **Schnittstellen**. Für QSL-Empfehlungen wird unabhängig davon die eQSL-Mitgliederliste lokal gecacht und ausgewertet.
 - Eine datensparsame pseudonyme Nutzungsstatistik kann nach dem Erststart-Hinweis höchstens einmal täglich eine zufällige Installations-ID, Version und Betriebssystemfamilie melden. Sie kann abgeschaltet und die zugehörigen Statistikdaten können in der App gelöscht werden; Rufzeichen und QSO-Daten werden nicht übertragen.
 - [Datenschutzerklärung](PRIVACY.md) und [Sicherheitsmeldungen](SECURITY.md) beschreiben lokale Daten und optionale Netzwerkdienste im Detail.
 

@@ -1,7 +1,7 @@
 """Direct connection to online logbooks (v1.0.0), Tk-free.
 
 Uploads QSOs to LoTW (via TQSL), eQSL.cc, Club Log, QRZ.com and QRZCQ and
-fetches confirmations from LoTW, eQSL.cc and QRZ.com.  This is deliberately
+fetches confirmations from LoTW, eQSL.cc, Club Log and QRZ.com.  This is deliberately
 not a full sync: nothing is ever changed or deleted at a service and nothing
 is imported into the local logbook.
 
@@ -41,7 +41,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from clublog_key import CLUBLOG_API_KEY
 from logger_core import (
     USER_AGENT, VERSION, adif_field, adif_fields_to_qso, band_from_mhz, parse_adif, qso_hash,
     qso_to_adif_fields, secure_urlopen, service_statuses_from_adif, utc_now_iso,
@@ -52,7 +51,7 @@ SERVICES = (LOTW, EQSL, CLUBLOG, QRZ, QRZCQ)
 SERVICE_LABELS = {LOTW: "LoTW", EQSL: "eQSL.cc", CLUBLOG: "Club Log", QRZ: "QRZ.com", QRZCQ: "QRZCQ"}
 # Services Wavelog uploads to itself; the logger must stay out of the way.
 WAVELOG_SERVICES = frozenset({LOTW, EQSL, CLUBLOG, QRZ})
-DOWNLOAD_SERVICES = (LOTW, EQSL, QRZ)
+DOWNLOAD_SERVICES = (LOTW, EQSL, CLUBLOG, QRZ)
 # These services recognise a repeated QSO as a duplicate (documented).
 REPEAT_SAFE = frozenset({LOTW, EQSL, CLUBLOG, QRZ})
 
@@ -62,8 +61,7 @@ LOTW_REPORT_URL = "https://lotw.arrl.org/lotwuser/lotwreport.adi"
 EQSL_UPLOAD_URL = "https://www.eqsl.cc/qslcard/ImportADIF.cfm"
 EQSL_INBOX_URL = "https://www.eqsl.cc/qslcard/DownloadInBox.cfm"
 EQSL_CARD_URL = "https://www.eqsl.cc/qslcard/GeteQSL.cfm"
-CLUBLOG_BATCH_URL = "https://clublog.org/putlogs.php"
-CLUBLOG_REALTIME_URL = "https://clublog.org/realtime.php"
+CLUBLOG_API_URL = "https://clublog.org/api/v1"
 QRZ_API_URL = "https://logbook.qrz.com/api"
 QRZCQ_UPLOAD_URL = "https://ssl.qrzcq.com/api/logupload"
 
@@ -71,13 +69,16 @@ MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 MAX_CARD_BYTES = 12 * 1024 * 1024
 EQSL_BATCH = 100
 LOTW_BATCH = 500
-CLUBLOG_BATCH = 5000
-CLUBLOG_REALTIME_MAX = 3
+CLUBLOG_BATCH = 100      # documented maximum of POST /qso/batch
+CLUBLOG_PAUSE = 1.2      # seconds between requests: 60 per minute and account
+CLUBLOG_PAGE = 5000
 QRZCQ_BATCH = 1000
 QRZCQ_MIN_INTERVAL = 60
 EQSL_CARD_MIN_INTERVAL = 11  # eQSL: "slower than 6 per minute"
 QRZ_PAGE = 250
 FULL_DOWNLOAD_DAYS = 14
+# Club Log asks clients not to walk the whole list again.
+CLUBLOG_FULL_DOWNLOAD_DAYS = 180
 
 # Only what a service needs to match a contact.  Comments, notes, names and
 # QTH are private and never leave the logger through this module.
@@ -105,6 +106,14 @@ class OnlineAuthError(OnlineServiceError):
 
 class ConfigError(OnlineServiceError):
     """Local setup problem; nothing was sent."""
+
+
+class RateLimitedError(OnlineServiceError):
+    """The service asked to wait; no request before that time is over."""
+
+    def __init__(self, message: str, seconds: float):
+        super().__init__(message)
+        self.seconds = min(max(float(seconds), 60.0), 86400.0)
 
 
 class OutcomeUnknownError(OnlineServiceError):
@@ -241,21 +250,21 @@ class ServiceConfig:
     enabled: bool = False
     since: str = ""          # YYYY-MM-DD, "" = whole log
     username: str = ""
-    secret: str = ""         # password or logbook/API key
+    secret: str = ""         # password, logbook/API key or Club Log token
     extra: str = ""          # eQSL QTH nickname, TQSL station location
-    api_key: str = ""        # Club Log application key
     tqsl_path: str = ""
 
     def missing(self) -> str:
-        need_user = self.service in (EQSL, CLUBLOG)
         if self.service == LOTW:
             return "" if self.extra else "TQSL-Stationsstandort fehlt"
-        if need_user and not self.username:
-            return "E-Mail-Adresse fehlt" if self.service == CLUBLOG else "Benutzername fehlt"
+        if self.service == EQSL and not self.username:
+            return "Benutzername fehlt"
+        if self.service == CLUBLOG:
+            if not self.secret:
+                return "Token fehlt"
+            return "" if self.secret.startswith("cl_") else "Das Token muss mit cl_ beginnen"
         if not self.secret:
             return "API-Schlüssel fehlt" if self.service in (QRZ, QRZCQ) else "Passwort fehlt"
-        if self.service == CLUBLOG and not self.api_key:
-            return "Club-Log-API-Schlüssel der App fehlt"
         return ""
 
 
@@ -274,8 +283,7 @@ def load_config(db, service: str) -> ServiceConfig:
         cfg.extra = get("online_lotw_location", "")
         cfg.tqsl_path = get("online_lotw_tqsl", "")
     elif service == CLUBLOG:
-        cfg.username, cfg.secret = get("online_clublog_email", ""), secret("online_clublog_password")
-        cfg.api_key = CLUBLOG_API_KEY or secret("online_clublog_api_key")
+        cfg.secret = secret("online_clublog_token")
     else:
         cfg.secret = secret(f"online_{service}_key")
     return cfg
@@ -286,11 +294,6 @@ def save_config(db, cfg: ServiceConfig) -> None:
         datetime.strptime(cfg.since, "%Y-%m-%d")
     s = cfg.service
     old = load_config(db, s)
-    if any(getattr(old, name) != getattr(cfg, name)
-           for name in ("enabled", "username", "secret", "extra", "api_key", "tqsl_path")):
-        # Only changed access data lift a pause after "access denied".
-        for direction in ("up", "down"):
-            db.set_setting(f"online_{s}_paused_{direction}", "0")
     db.set_setting(f"online_{s}_enabled", "1" if cfg.enabled else "0")
     db.set_setting(f"online_{s}_since", cfg.since)
     if s == EQSL:
@@ -303,12 +306,18 @@ def save_config(db, cfg: ServiceConfig) -> None:
         db.set_setting("online_lotw_location", cfg.extra)
         db.set_setting("online_lotw_tqsl", cfg.tqsl_path)
     elif s == CLUBLOG:
-        db.set_setting("online_clublog_email", cfg.username)
-        db.set_secret("online_clublog_password", cfg.secret)
-        if not CLUBLOG_API_KEY:
-            db.set_secret("online_clublog_api_key", cfg.api_key)
+        db.set_secret("online_clublog_token", cfg.secret)
+        for obsolete in ("email", "password", "api_key"):  # first test build of v1.0.0
+            if db.get_setting(f"online_clublog_{obsolete}", ""):
+                db.set_setting(f"online_clublog_{obsolete}", "")
     else:
         db.set_secret(f"online_{s}_key", cfg.secret)
+    new = load_config(db, s)  # compare what is stored, not fields the service does not use
+    if any(getattr(old, name) != getattr(new, name)
+           for name in ("enabled", "username", "secret", "extra", "tqsl_path")):
+        # Only changed access data lift a pause after "access denied".
+        for direction in ("up", "down"):
+            db.set_setting(f"online_{s}_paused_{direction}", "0")
 
 
 def wavelog_configured(db) -> bool:
@@ -447,8 +456,9 @@ class Http:
         self.timeout = timeout
 
     def __call__(self, url: str, *, data: bytes | None = None, content_type: str = "",
-                 secrets: Iterable[str] = (), limit: int = MAX_RESPONSE_BYTES) -> tuple[int, bytes]:
-        headers = {"User-Agent": USER_AGENT}
+                 secrets: Iterable[str] = (), limit: int = MAX_RESPONSE_BYTES,
+                 extra_headers: dict[str, str] | None = None) -> tuple[int, bytes]:
+        headers = {"User-Agent": USER_AGENT, **(extra_headers or {})}
         if content_type:
             headers["Content-Type"] = content_type
         request = urllib.request.Request(url, data=data, headers=headers)
@@ -578,36 +588,98 @@ def upload_eqsl(cfg: ServiceConfig, items: list[Item], http: Http, check: Callab
     return outcome
 
 
+def _clublog_call(cfg: ServiceConfig, http: Http, callsign: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+    """One request to the Club Log REST API (personal token of the log owner)."""
+    status, raw = http(
+        CLUBLOG_API_URL + path, data=None if payload is None else json.dumps(payload).encode("utf-8"),
+        content_type="" if payload is None else "application/json", secrets=(cfg.secret,),
+        # Club Log requires the operator's own callsign in the User-Agent.
+        extra_headers={"Authorization": f"Bearer {cfg.secret}", "User-Agent": f"{USER_AGENT} ({callsign})"})
+    text = _text(raw)
+    try:
+        reply = json.loads(text)
+    except ValueError:
+        reply = None
+    if status in (200, 201):
+        if not isinstance(reply, dict):
+            raise OnlineServiceError("Club Log hat kein auswertbares Ergebnis geliefert")
+        return reply
+    error = reply.get("error") if isinstance(reply, dict) else None
+    error = error if isinstance(error, dict) else {}
+    message = _plain(str(error.get("message") or "") or text, 200, (cfg.secret,))
+    if status == 429:
+        details = error.get("details")
+        wait = details.get("retry_after") if isinstance(details, dict) else None
+        raise RateLimitedError("Club Log: Anfragelimit erreicht", wait if isinstance(wait, (int, float)) else 3600)
+    if status == 401:
+        raise OnlineAuthError("Club Log lehnt das Token ab")
+    if status in (403, 404):
+        # Club Log blocks clients that repeat refused requests.
+        raise OnlineAuthError(f"Club Log lehnt den Zugang ab: {message}")
+    if status >= 500:
+        raise OutcomeUnknownError(f"Club Log antwortet mit HTTP {status}")
+    raise OnlineServiceError(f"Club Log antwortet mit HTTP {status}: {message}")
+
+
 def upload_clublog(cfg: ServiceConfig, items: list[Item], http: Http, callsign: str) -> Outcome:
-    base = {"email": cfg.username, "password": cfg.secret, "callsign": callsign, "api": cfg.api_key}
-    secrets = (cfg.secret, cfg.api_key)
+    reply = _clublog_call(cfg, http, callsign, "/qso/batch", {
+        "qsos": [{"call": callsign, "adif": _record(item.fields).strip()} for item in items]})
+    results = reply.get("results")
+    if not isinstance(results, list) or len(results) != len(items) or not all(isinstance(r, dict) for r in results):
+        raise OnlineServiceError("Club Log hat kein auswertbares Ergebnis geliefert")
+    if any(r.get("test_mode") for r in results):
+        raise ConfigError("Club Log: Das ist ein Test-Token, die QSOs wurden nur geprüft und nicht gespeichert")
     outcome = Outcome()
-
-    def check(status: int, text: str) -> None:
-        if status == 403:
-            # Club Log firewalls clients that keep sending after a 403.
-            raise OnlineAuthError(f"Club Log lehnt den Zugang ab: {_plain(text, 160, secrets)}")
-        if status != 200:
-            raise _server_problem("Club Log", status, text, secrets)
-
-    if len(items) <= CLUBLOG_REALTIME_MAX:
-        for item in items:
-            data = urllib.parse.urlencode({**base, "adif": _record(item.fields).strip()}).encode("ascii")
-            status, raw = http(CLUBLOG_REALTIME_URL, data=data,
-                               content_type="application/x-www-form-urlencoded", secrets=secrets)
-            text = _text(raw)
-            if status == 400:
-                outcome.rejected[item.local_id] = _plain(text, 200, secrets) or "Von Club Log abgelehnt"
-                continue
-            check(status, text)
+    for item, result in zip(items, results):
+        state = str(result.get("status") or "").lower()
+        error = result.get("error")
+        message = str(result.get("message") or (error.get("message") if isinstance(error, dict) else error) or "")
+        if state in ("created", "updated", "duplicate") and "dropped" not in message.lower():
             outcome.sent.append(item.local_id)
-        return outcome
-    # No "clear": the upload is merged into the existing Club Log logbook.
-    body, content_type = _multipart(base, "file", "upload.adi", _document(i.fields for i in items))
-    status, raw = http(CLUBLOG_BATCH_URL, data=body, content_type=content_type, secrets=secrets)
-    check(status, _text(raw))
-    outcome.sent = [i.local_id for i in items]
+        else:
+            outcome.rejected[item.local_id] = _plain(message, 200, (cfg.secret,)) or "Von Club Log abgelehnt"
     return outcome
+
+
+_CLUBLOG_MODES = {"0": "", "1": "CW", "2": "SSB", "3": "DATA", "PHONE": "SSB", "P": "SSB", "D": "DATA", "C": "CW"}
+
+
+def fetch_clublog(cfg: ServiceConfig, http: Http, *, callsign: str, since: str,
+                  wait: Callable[[], None] = lambda: None) -> list[Confirmation]:
+    """QSOs that Club Log also found in the log of the other station."""
+    out: list[Confirmation] = []
+    cursor = ""
+    for _page in range(400):
+        params = {"limit": str(CLUBLOG_PAGE)}
+        if since:
+            params["since"] = f"{since[:10]}T00:00:00Z"
+        if cursor:
+            params["cursor"] = cursor
+        # The slash of a portable callsign must stay as it is.
+        reply = _clublog_call(
+            cfg, http, callsign, f"/logs/{urllib.parse.quote(callsign, safe='/')}/matches?" + urllib.parse.urlencode(params))
+        rows = reply.get("matches")
+        if not isinstance(rows, list):
+            raise OnlineServiceError("Club Log hat kein auswertbares Ergebnis geliefert")
+        for row in rows:
+            row = row if isinstance(row, dict) else {}
+            first = lambda *names: next((str(row[n]) for n in names if row.get(n) not in (None, "")), "")  # noqa: E731
+            call, moment, band = first("dxcall", "callsign", "call"), first("qsodate", "datetime", "qso_date"), first("band")
+            digits = re.sub(r"\D", "", moment)
+            if not call or len(digits) < 12 or not band:
+                raise OnlineServiceError("Club Log liefert unbekannte Felder: " + ", ".join(sorted(map(str, row)))[:150])
+            mode = first("submode", "mode").upper()
+            band = band.lower()
+            if band.isdigit():
+                band += "cm" if band in ("70", "23", "13") else "m"
+            out.append(Confirmation({
+                "call": call.upper(), "qso_date": f"{digits[:4]}-{digits[4:6]}-{digits[6:8]}",
+                "time_on": (digits[8:] + "00")[:6], "band": band, "mode": _CLUBLOG_MODES.get(mode, mode)}, ""))
+        cursor = str(reply.get("next_cursor") or "")
+        if not cursor:
+            return out
+        wait()
+    raise OnlineServiceError("Club Log liefert unerwartet viele Seiten")
 
 
 def _qrz_reply(text: str) -> dict[str, str]:
@@ -1047,7 +1119,7 @@ def fetch_eqsl_card(cfg: ServiceConfig, qso: dict[str, Any], folder: Path, http:
     if cached:
         return cached
     if not (cfg.username and cfg.secret):
-        raise OnlineAuthError("eQSL.cc-Zugangsdaten fehlen (Einstellungen → Online-Logbücher)")
+        raise OnlineAuthError("eQSL.cc-Zugangsdaten fehlen (Schnittstellen → Online-Logbücher)")
     moment = _moment(qso)
     if moment is None:
         raise OnlineServiceError("Datum oder Uhrzeit des QSOs ist ungültig")
@@ -1158,6 +1230,15 @@ class OnlineServiceEngine:
                 result.error = "pausiert, bitte Zugangsdaten prüfen und neu speichern"
             return result
         try:
+            wait_until = float(self.db.get_setting(f"online_{service}_wait_until", "0") or 0)
+        except ValueError:
+            wait_until = 0.0
+        if 0 < wait_until - time.time() <= 86400:
+            result.paused = True
+            if self.manual:
+                result.error = f"Anfragelimit erreicht, weiter ab {datetime.fromtimestamp(wait_until):%d.%m. %H:%M}"
+            return result
+        try:
             work()
             if self.manual:
                 self.db.set_setting(f"online_{service}_paused_{direction}", "0")
@@ -1166,11 +1247,14 @@ class OnlineServiceEngine:
         except OnlineAuthError as exc:
             result.error, result.auth_error = str(exc), True
             self.db.set_setting(f"online_{service}_paused_{direction}", "1")
+        except RateLimitedError as exc:
+            result.error = str(exc)
+            self.db.set_setting(f"online_{service}_wait_until", f"{time.time() + exc.seconds:.0f}")
         except OnlineServiceError as exc:
             result.error = str(exc)
         except Exception as exc:
             result.error = f"Unerwarteter Fehler ({type(exc).__name__})"
-        result.error = _scrub(result.error, (cfg.secret, cfg.api_key))
+        result.error = _scrub(result.error, (cfg.secret,))
         return result
 
     def upload(self, service: str) -> ServiceResult:
@@ -1221,6 +1305,8 @@ class OnlineServiceEngine:
             if service == QRZCQ and not self._qrzcq_slot():
                 return  # at most one request per minute; rest next run
             self.progress(f"{SERVICE_LABELS[service]}: {start} von {len(items)} QSOs übertragen")
+            if service == CLUBLOG and start:
+                self._clublog_wait()
             ids = [i.local_id for i in batch]
             if not repeat_safe:
                 # Written first: whatever happens from here on, these QSOs
@@ -1245,6 +1331,10 @@ class OnlineServiceEngine:
             return local_id not in had_meta  # deleted meanwhile
         return meta.get("status") != "pending_delete" and not (
             service in WAVELOG_SERVICES and meta.get("wavelog_id") is not None)
+
+    def _clublog_wait(self) -> None:
+        self.cancel.wait(CLUBLOG_PAUSE)
+        self._check()
 
     def _qrzcq_slot(self) -> bool:
         try:
@@ -1293,7 +1383,7 @@ class OnlineServiceEngine:
         return self._guarded(service, "down", cfg, result, lambda: self._download(service, cfg, result))
 
     def _download(self, service: str, cfg: ServiceConfig, result: ServiceResult) -> None:
-        if not (cfg.secret and (cfg.username or service == QRZ)):
+        if not (cfg.secret and (cfg.username or service in (QRZ, CLUBLOG))):
             raise ConfigError("Zugangsdaten für den Abruf fehlen")
         self._check()
         self.progress(f"{SERVICE_LABELS[service]}: Bestätigungen werden abgeholt")
@@ -1302,13 +1392,17 @@ class OnlineServiceEngine:
         # A QSO may reach the logbook after its confirmation did, so the
         # complete list is matched again from time to time.
         full = self.db.get_setting(scope + ":full", "")[:10]
-        full_due = full < f"{datetime.now(timezone.utc) - timedelta(days=FULL_DOWNLOAD_DAYS):%Y-%m-%d}"
+        full_due = full < f"{datetime.now(timezone.utc) - timedelta(days=CLUBLOG_FULL_DOWNLOAD_DAYS if service == CLUBLOG else FULL_DOWNLOAD_DAYS):%Y-%m-%d}"
         mark = "" if full_due else self.db.get_setting(scope, "")
         started = datetime.now(timezone.utc)
         qsos = self.store.scan()
         if service == LOTW:
             confirmations, new_mark = fetch_lotw(cfg, self.http, callsign=self.callsign, since=mark, confirmed=True)
             tolerance = 5  # LoTW returns the times of the own QSO
+        elif service == CLUBLOG:
+            confirmations = fetch_clublog(cfg, self.http, callsign=self.callsign, since=mark, wait=self._clublog_wait)
+            # Club Log compares both logs within fifteen minutes.
+            new_mark, tolerance = f"{started - timedelta(days=1):%Y-%m-%d}", 20
         else:
             fetch = fetch_eqsl if service == EQSL else fetch_qrz
             confirmations = fetch(cfg, self.http, since=mark)

@@ -1072,12 +1072,12 @@ def _ws_hint_text(profile: WsjtxProfile, language: str) -> str:
         return (
             f"Note: WS was found ({profile.name}). WS writes new QSOs only to "
             f"{profile.log_path}; the selected WSJT-X log is no longer updated. "
-            "Select the WS profile in Settings → WSJT-X / WS Sync."
+            "Select the WS profile in Interfaces → WSJT-X / WS Sync."
         )
     return (
         f"Hinweis: WS gefunden ({profile.name}). WS schreibt neue QSOs nur noch in "
         f"{profile.log_path}; die gewählte WSJT-X-Datei wird nicht mehr fortgeschrieben. "
-        "Bitte unter Einstellungen → WSJT-X / WS Sync das WS-Profil wählen."
+        "Bitte unter Schnittstellen → WSJT-X / WS Sync das WS-Profil wählen."
     )
 
 

@@ -65,25 +65,26 @@ ADIF import validates records, creates a ZIP backup, skips duplicates and verifi
 
 ### Online logbooks (LoTW, eQSL.cc, Club Log, QRZ.com, QRZCQ)
 
-**Settings → Online logbooks** connects the logger directly to your online logbooks, even without Wavelog. Every service is switched on separately per profile and is off by default.
+**Interfaces → Online logbooks** connects the logger directly to your online logbooks, even without Wavelog. Every service is switched on separately per profile and is off by default.
 
 | Service | Upload QSOs | Fetch confirmations | You need |
 |---|---|---|---|
 | LoTW | yes, through TQSL | yes | installed TQSL with certificate and station location; username and password for fetching |
 | eQSL.cc | yes | yes, with cards | username and password, the QTH nickname if you have several profiles |
-| Club Log | yes | no | e-mail address and app password |
+| Club Log | yes | yes, matches with the log of the other station | personal token |
 | QRZ.com | yes | yes | API key of the logbook; a subscription according to QRZ.com |
 | QRZCQ | experimental | no | API key |
 
+- **Club Log token:** on clublog.org open **Settings → API**, enter a label, leave **Test mode** unticked and click **Create token**. The token is shown only once; copy it into the logger. Do not share it, everybody needs their own.
 - **Start date:** "Upload QSOs from" is set to today at first. Clear the field for the whole log.
 - **Manually:** **Logbook & Sync → Sync online logs** shows how many QSOs would be uploaded per service and asks first. "No" only fetches confirmations.
-- **Automatically:** if enabled, new QSOs are uploaded every 15 minutes and confirmations fetched every 12 hours. If a service rejects the credentials, its automatic runs pause until you change them or a manual sync succeeds. For Club Log only changed credentials help, because Club Log blocks repeated failed attempts.
+- **Automatically:** if enabled, new QSOs are uploaded every 15 minutes and confirmations fetched every 12 hours. If a service rejects the credentials, its automatic runs pause until you change them or a manual sync succeeds. For Club Log only a new token helps, because Club Log blocks repeated failed attempts.
 - **Only your callsign:** QSOs with the station callsign of the profile are uploaded. Use a separate profile for e.g. DA6IT/P.
 - **Not a full sync:** the logger changes and deletes nothing at the services. If you edit or delete a QSO that was already uploaded, do the same at the service.
 - **Rejected QSOs:** select the QSO in the logbook; the reason is shown below the list. "Retry rejected QSOs" in the settings releases them. "Unclear" means the reply of the service was missing. For LoTW the next download settles it, which needs username and password there.
 - **QRZCQ** only queues the log; whether every QSO arrived is visible only there.
 
-**Together with Wavelog:** Wavelog uploads to LoTW, eQSL.cc, Club Log and QRZ.com itself. To avoid duplicates, the logger uploads nothing there while Wavelog is configured in the profile, nor later any QSO that was once linked to Wavelog. It still fetches confirmations. If you set up Wavelog afterwards, Wavelog also uploads QSOs the logger has already sent; the four services detect such duplicates.
+**Together with Wavelog:** Wavelog uploads to LoTW, eQSL.cc, Club Log and QRZ.com itself. To avoid duplicates, the logger uploads nothing there while Wavelog is configured in the profile, nor later any QSO that was once linked to Wavelog. It still fetches confirmations. **Exception QRZCQ:** Wavelog does not support this service, so the logger uploads there even together with Wavelog. If you set up Wavelog afterwards, Wavelog also uploads QSOs the logger has already sent; the four services detect such duplicates.
 
 **eQSL cards:** click **✓** in the eQSL column of the logbook, or select the QSO and choose **eQSL card**. The card is loaded once, can be saved and stays available offline. eQSL.cc allows at most six cards per minute, so the next one may take a few seconds. Cards are not part of the backup; they can be loaded again.
 
@@ -187,7 +188,7 @@ Before `wsjtx_log.adi` is changed, the logger creates a timestamped backup. Dupl
 File synchronization and **UDP Logging** are complementary: UDP provides live status and `QSO Logged` events while WSJT-X is running, while file synchronization reconciles the persistent WSJT-X log.
 ## 11. Settings and online services
 
-**Station & Wavelog** stores operator/station identity, local defaults, API URL/token and selected Wavelog station profile. **Callbook** chooses Wavelog or direct QRZ.com and automatic lookup. QRZ direct lookup works independently from Wavelog but may require a QRZ XML subscription. Personal eQSL credentials remain placeholders for a future direct upload/sync feature; independently, the QSL Card Manager downloads the eQSL member list without those credentials for local recommendations. **Data & connections** contains local log path, xOTA source URLs, DX spotting and UDP options.
+**Settings → Station & log files** stores operator/station identity, local defaults and the local log path. Since v1.0.0 all connections have their own menu entry **Interfaces**; saved values are kept when updating. **Wavelog** there holds the API URL/token, the selected Wavelog station profile and the automatic sync options. **Callbook** chooses Wavelog or direct QRZ.com and automatic lookup. QRZ direct lookup works independently from Wavelog but may require a QRZ XML subscription. Personal eQSL credentials are entered under **Online logbooks**; independently, the QSL Card Manager downloads the eQSL member list without those credentials for local recommendations. **DX spotter & xOTA** contains the DX spotting connection and the xOTA source URLs. **More** leads to UDP Logging, CAT Setup and DX Cluster.
 
 ## 12. Backup and restore
 
@@ -206,7 +207,7 @@ Core logging, profiles, ADI, statistics and CTY.DAT work offline. Network can be
 ![QSL Card Manager](../screenshots/en/qsl-card-manager.png)
 
 
-Store the Connection Key under **Settings → QSL**. In **QSL Card Manager**, synchronize QSOs, load motifs and select one per station profile. **Preview** renders the card locally.
+Store the Connection Key under **Interfaces → QSL Card Manager**. In **QSL Card Manager**, synchronize QSOs, load motifs and select one per station profile. **Preview** renders the card locally.
 
 In **Logbook & Sync**, **Send QSL Email** sends one selected QSO directly. Multiple QSOs selected with Ctrl/Shift are handed to the DA6IT.de server-side mail queue.
 
@@ -223,7 +224,7 @@ Recommendations never send mail automatically. **Send QSL by email** starts the 
 
 ### Private control copy
 
-Under **Settings → QSL Card Manager**, **Send a control copy to me** can optionally be enabled with an email address. The server adds the same QSL card privately by BCC; the other station cannot see the control-copy address.
+Under **Interfaces → QSL Card Manager**, **Send a control copy to me** can optionally be enabled with an email address. The server adds the same QSL card privately by BCC; the other station cannot see the control-copy address.
 
 The already verified QSL account email can be used immediately. A different address requires approval through a message sent to the QSL account email before the new control-copy address becomes active.
 
@@ -231,7 +232,7 @@ The already verified QSL account email can be used immediately. A different addr
 
 After the one-time setup, the logger uses the local QSL cache immediately and synchronizes new QSOs, QSL status and motifs automatically in the background. Changing profiles also refreshes the matching motif/layout. Offline logging remains independent of this.
 
-Under **Settings → QSL**, an optional private **control copy** can be enabled and sent to a verified personal email address. The remote station never sees this control address.
+Under **Interfaces → QSL Card Manager**, an optional private **control copy** can be enabled and sent to a verified personal email address. The remote station never sees this control address.
 
 Automatic background synchronization never sends QSL mail on its own. Sending still requires an explicit user action.
 
@@ -243,6 +244,6 @@ A newly logged QSO is automatically added to the QSL system and receives its `qs
 
 Changing the active profile automatically refreshes the matching QSL motif and personal field positions. Manual QSL synchronization remains available as a force refresh.
 
-An optional private control copy can be enabled under **Settings → QSL**. The configured verified personal email address is not visible to the remote station.
+An optional private control copy can be enabled under **Interfaces → QSL Card Manager**. The configured verified personal email address is not visible to the remote station.
 
 Automatic background synchronization never sends QSL email. Every QSL email still requires an explicit user action.

@@ -20,7 +20,7 @@ Enable UDP, use the same free address and port in both apps, and point WSJT-X's 
 
 ## WSJT-X/WS sync finds no new QSOs
 
-After its first start WS (formerly WSJT-X Improved) writes only to its own folder `%LOCALAPPDATA%\WS` or `WS - <rig name>`. Select the WS profile under **Settings → WSJT-X / WS Sync** (the tab warns when an old WSJT-X folder is still selected) and check with **Synchronize with WSJT-X / WS now**. File and result of the last sync are shown below the button.
+After its first start WS (formerly WSJT-X Improved) writes only to its own folder `%LOCALAPPDATA%\WS` or `WS - <rig name>`. Select the WS profile under **Interfaces → WSJT-X / WS Sync** (the tab warns when an old WSJT-X folder is still selected) and check with **Synchronize with WSJT-X / WS now**. File and result of the last sync are shown below the button.
 
 ## Live DXpeditions stays empty
 

@@ -68,15 +68,15 @@ Die Bilder zeigen Version 0.21.0 mit automatisch erzeugten, isolierten Demo-Date
 
 ![Englische Oberfläche im Dark-Theme](screenshots/qso-logging-english-dark.png)
 
-## Einstellungen – Station & Wavelog
+## Schnittstellen – Wavelog
 
 ![Station und Wavelog](screenshots/settings-wavelog.png)
 
-## Einstellungen – Callbook & Online-Dienste
+## Schnittstellen – Callbook
 
 ![Callbook und Online-Dienste](screenshots/settings-callbook.png)
 
-## Einstellungen – Daten & Verbindungen
+## Schnittstellen – DX-Spotter & xOTA
 
 ![Daten und Verbindungen](screenshots/settings-data-connections.png)
 

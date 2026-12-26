@@ -51,7 +51,6 @@ xota.py
 wsjtx_sync.py
 qsl_eqsl.py
 online_services.py
-clublog_key.py
 usage_stats.py
 ...
 ```

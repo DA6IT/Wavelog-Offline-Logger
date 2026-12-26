@@ -249,7 +249,7 @@ class IntegrationTests(unittest.TestCase):
 
     def test_windows_bootstrap_ships_the_modules(self):
         source = (Path(__file__).resolve().parent / "bootstrap_windows.go").read_text(encoding="utf-8")
-        for name in ("online_services.py", "clublog_key.py"):
+        for name in ("online_services.py",):
             self.assertIn(f"//go:embed {name}", source)
             self.assertEqual(source.count(f'"{name}"'), 3, name)
 

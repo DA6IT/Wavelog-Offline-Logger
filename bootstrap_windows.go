@@ -146,9 +146,6 @@ var qslEqslSource []byte
 //go:embed online_services.py
 var onlineServicesSource []byte
 
-//go:embed clublog_key.py
-var clublogKeySource []byte
-
 //go:embed feature_*.py
 var featureFS embed.FS
 
@@ -487,9 +484,6 @@ func writeAppFiles(appDir string) error {
 	if err := os.WriteFile(filepath.Join(appDir, "online_services.py"), onlineServicesSource, 0644); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(appDir, "clublog_key.py"), clublogKeySource, 0644); err != nil {
-		return err
-	}
 	featureNames, err := featureFileNames()
 	if err != nil {
 		return err
@@ -599,7 +593,6 @@ func appFilesComplete(appDir, hamlibDir string) bool {
 		filepath.Join(appDir, "qsl_background.py"),
 		filepath.Join(appDir, "qsl_eqsl.py"),
 		filepath.Join(appDir, "online_services.py"),
-		filepath.Join(appDir, "clublog_key.py"),
 		filepath.Join(appDir, "cty.dat"),
 		filepath.Join(appDir, "assets", "da6it-logo.webp"),
 		filepath.Join(appDir, "assets", "da6it-icon.png"),
@@ -662,7 +655,6 @@ func embeddedAppFilesMatch(appDir string) bool {
 		"qsl_delivery.py":        qslDeliverySource,
 		"qsl_eqsl.py":            qslEqslSource,
 		"online_services.py":     onlineServicesSource,
-		"clublog_key.py":         clublogKeySource,
 		"cty.dat":             ctyData,
 		filepath.Join("assets", "da6it-logo.webp"): da6itLogo,
 		filepath.Join("assets", "da6it-icon.png"):  da6itIcon,

@@ -14,7 +14,6 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from app_common import write_startup_log
-from clublog_key import CLUBLOG_API_KEY
 from online_services import (
     CLUBLOG, DOWNLOAD_SERVICES, EQSL, LOTW, QRZ, QRZCQ, REJECTED, REPEAT_SAFE, SERVICE_LABELS, SERVICES, UNSURE,
     WAVELOG_SERVICES,
@@ -48,9 +47,6 @@ ONLINE_ENGLISH = {
     "QTH-Nickname (nur bei mehreren eQSL-Profilen)": "QTH nickname (only with several eQSL profiles)",
     "TQSL-Stationsstandort": "TQSL station location",
     "Pfad zu TQSL (leer = automatisch suchen)": "Path to TQSL (empty = find automatically)",
-    "E-Mail-Adresse bei Club Log": "Club Log e-mail address",
-    "App-Passwort (Club Log → Settings → App Passwords)": "App password (Club Log → Settings → App Passwords)",
-    "API-Schlüssel (für Testversionen)": "API key (for test builds)",
     "Logbook-API-Schlüssel (QRZ.com → Logbook → Settings)": "Logbook API key (QRZ.com → Logbook → Settings)",
     "API-Schlüssel (QRZCQ → Account)": "API key (QRZCQ → Account)",
     "Neue QSOs automatisch hochladen und Bestätigungen abholen": "Upload new QSOs and fetch confirmations automatically",
@@ -63,23 +59,34 @@ ONLINE_ENGLISH = {
         "Username and password are only needed for fetching.",
     "Lädt neue QSOs hoch, holt eingegangene eQSLs ab und zeigt die Karten im Logbuch an.":
         "Uploads new QSOs, fetches received eQSLs and shows the cards in the logbook.",
-    "Lädt neue QSOs hoch. Club Log liefert dem Logger keine Bestätigungen.":
-        "Uploads new QSOs. Club Log does not provide confirmations to the logger.",
+    "Lädt neue QSOs hoch und holt Übereinstimmungen ab, also QSOs, die auch im Log der Gegenstation stehen. "
+    "Das Token erzeugst du in deinem Club-Log-Konto, ohne den Haken „Test mode“.":
+        "Uploads new QSOs and fetches matches, i.e. QSOs that are also in the log of the other station. "
+        "Create the token in your Club Log account without ticking “Test mode”.",
+    "Persönliches Token (Club Log → Settings → API)": "Personal token (Club Log → Settings → API)",
+    "Token fehlt": "Token is missing", "Das Token muss mit cl_ beginnen": "The token must start with cl_",
+    "Club Log lehnt das Token ab": "Club Log rejects the token",
+    "Club Log: Anfragelimit erreicht": "Club Log: request limit reached",
+    "Club Log: Das ist ein Test-Token, die QSOs wurden nur geprüft und nicht gespeichert":
+        "Club Log: this is a test token, the QSOs were only checked and not stored",
+    "Club Log liefert unerwartet viele Seiten": "Club Log returns unexpectedly many pages",
     "Lädt neue QSOs hoch und holt Bestätigungen ab. Laut QRZ.com ist dafür ein Abo nötig.":
         "Uploads new QSOs and fetches confirmations. According to QRZ.com this requires a subscription.",
     "Experimentell: QRZCQ nimmt das Log nur in eine Warteschlange auf und meldet kein Ergebnis je QSO.":
         "Experimental: QRZCQ only queues the log and reports no result per QSO.",
     "Wavelog ist in diesem Profil eingerichtet und lädt selbst zu LoTW, eQSL.cc, Club Log und QRZ.com hoch. "
-    "Damit nichts doppelt ankommt, holt der Logger dort nur Bestätigungen ab.":
+    "Damit nichts doppelt ankommt, holt der Logger dort nur Bestätigungen ab. QRZCQ kennt Wavelog nicht: "
+    "Dorthin lädt der Logger auch zusammen mit Wavelog hoch.":
         "Wavelog is configured in this profile and uploads to LoTW, eQSL.cc, Club Log and QRZ.com itself. "
-        "To avoid duplicates, the logger only fetches confirmations there.",
+        "To avoid duplicates, the logger only fetches confirmations there. Wavelog does not support QRZCQ: "
+        "the logger uploads there even together with Wavelog.",
     "Hochgeladen werden nur QSOs mit dem Stationsrufzeichen dieses Profils. Kommentare, Notizen, Name und QTH "
     "bleiben im Logger. Gelöscht oder geändert wird bei den Diensten nichts.":
         "Only QSOs with the station callsign of this profile are uploaded. Comments, notes, name and QTH stay in "
         "the logger. Nothing is deleted or changed at the services.",
     "Es läuft bereits eine Synchronisierung.": "A synchronization is already running.",
-    "Bitte zuerst unter Einstellungen → Online-Logbücher einen Dienst einschalten.":
-        "Please enable a service under Settings → Online logbooks first.",
+    "Bitte zuerst unter Schnittstellen → Online-Logbücher einen Dienst einschalten.":
+        "Please enable a service under Interfaces → Online logbooks first.",
     "Online-Logbücher werden geprüft …": "Checking online logbooks …",
     "Folgende QSOs werden hochgeladen:": "The following QSOs will be uploaded:",
     "Hochladen?": "Upload?",
@@ -101,9 +108,8 @@ ONLINE_ENGLISH = {
     "eQSL-Karte geladen": "eQSL card loaded",
     # messages of online_services.py
     "TQSL-Stationsstandort fehlt": "TQSL station location is missing",
-    "E-Mail-Adresse fehlt": "E-mail address is missing", "Benutzername fehlt": "Username is missing",
+    "Benutzername fehlt": "Username is missing",
     "API-Schlüssel fehlt": "API key is missing", "Passwort fehlt": "Password is missing",
-    "Club-Log-API-Schlüssel der App fehlt": "The Club Log API key of the app is missing",
     "Im Profil ist kein Stationsrufzeichen eingetragen": "No station callsign is set in the profile",
     "Zugangsdaten für den Abruf fehlen": "Credentials for fetching are missing",
     "Neues Stationsrufzeichen": "New station callsign",
@@ -134,8 +140,8 @@ ONLINE_ENGLISH = {
     "Für dieses QSO liegt bei eQSL.cc keine Karte vor.": "eQSL.cc has no card for this QSO.",
     "eQSL.cc hat keine Karte geliefert": "eQSL.cc did not return a card",
     "eQSL.cc ist gerade überlastet, bitte später erneut versuchen": "eQSL.cc is overloaded, please try again later",
-    "eQSL.cc-Zugangsdaten fehlen (Einstellungen → Online-Logbücher)":
-        "eQSL.cc credentials are missing (Settings → Online logbooks)",
+    "eQSL.cc-Zugangsdaten fehlen (Schnittstellen → Online-Logbücher)":
+        "eQSL.cc credentials are missing (Interfaces → Online logbooks)",
 }
 
 # Widgets outside the settings panel use the app-wide translation table.
@@ -147,7 +153,8 @@ _HELP = {
     LOTW: "Lädt neue QSOs über TQSL hoch und holt Bestätigungen ab. TQSL mit gültigem Zertifikat muss installiert sein. "
           "Benutzername und Passwort werden nur für den Abruf gebraucht.",
     EQSL: "Lädt neue QSOs hoch, holt eingegangene eQSLs ab und zeigt die Karten im Logbuch an.",
-    CLUBLOG: "Lädt neue QSOs hoch. Club Log liefert dem Logger keine Bestätigungen.",
+    CLUBLOG: "Lädt neue QSOs hoch und holt Übereinstimmungen ab, also QSOs, die auch im Log der Gegenstation stehen. "
+             "Das Token erzeugst du in deinem Club-Log-Konto, ohne den Haken „Test mode“.",
     QRZ: "Lädt neue QSOs hoch und holt Bestätigungen ab. Laut QRZ.com ist dafür ein Abo nötig.",
     QRZCQ: "Experimentell: QRZCQ nimmt das Log nur in eine Warteschlange auf und meldet kein Ergebnis je QSO.",
 }
@@ -157,8 +164,7 @@ _FIELDS = {
            ("tqsl_path", "Pfad zu TQSL (leer = automatisch suchen)", False)),
     EQSL: (("username", "Benutzername (Rufzeichen)", False), ("secret", "Passwort", True),
            ("extra", "QTH-Nickname (nur bei mehreren eQSL-Profilen)", False)),
-    CLUBLOG: (("username", "E-Mail-Adresse bei Club Log", False),
-              ("secret", "App-Passwort (Club Log → Settings → App Passwords)", True)),
+    CLUBLOG: (("secret", "Persönliches Token (Club Log → Settings → API)", True),),
     QRZ: (("secret", "Logbook-API-Schlüssel (QRZ.com → Logbook → Settings)", True),),
     QRZCQ: (("secret", "API-Schlüssel (QRZCQ → Account)", True),),
 }
@@ -184,6 +190,8 @@ _ENGLISH_PARTS = (  # longer phrases first
     ("Ausgabedatei nicht schreibbar", "output file not writable"), ("in TQSL abgebrochen", "cancelled in TQSL"),
     ("LoTW-Antwort ist unvollständig", "LoTW reply is incomplete"), ("keine Verbindung zu LoTW", "no connection to LoTW"),
     ("von LoTW abgelehnt", "rejected by LoTW"), ("Unerwarteter Fehler", "Unexpected error"),
+    ("Anfragelimit erreicht, weiter ab", "request limit reached, continues at"),
+    ("liefert unbekannte Felder", "returns unknown fields"),
     ("lehnt den Zugang ab", "refuses access"), ("antwortet mit HTTP", "answers with HTTP"),
     ("Antwort von ", "Reply from "), ("ist unerwartet groß", "is unexpectedly large"),
     ("fehlt oder ist ungültig", "missing or invalid"), ("Bestätigungen werden abgeholt", "fetching confirmations"),
@@ -251,7 +259,8 @@ class OnlineServicesPanel(ttk.Frame):
         self.intro.grid(row=1, column=0, sticky="ew", pady=(3, 8))
         self.wavelog_note = tk.Label(card, text=tr(
             "Wavelog ist in diesem Profil eingerichtet und lädt selbst zu LoTW, eQSL.cc, Club Log und QRZ.com hoch. "
-            "Damit nichts doppelt ankommt, holt der Logger dort nur Bestätigungen ab."),
+            "Damit nichts doppelt ankommt, holt der Logger dort nur Bestätigungen ab. QRZCQ kennt Wavelog nicht: "
+            "Dorthin lädt der Logger auch zusammen mit Wavelog hoch."),
             bg=theme.WARN_BADGE_BG, fg=theme.WARN, font=("Segoe UI", 9), padx=10, pady=6, anchor="w", justify="left",
             wraplength=880)
         self.wavelog_note.grid(row=2, column=0, sticky="ew", pady=(0, 8))
@@ -293,14 +302,16 @@ class OnlineServicesPanel(ttk.Frame):
         tab.columnconfigure(1, weight=1, uniform="osv")
         values: dict[str, tk.Variable] = {"enabled": tk.BooleanVar(value=False), "since": tk.StringVar()}
         self.vars[service] = values
-        ttk.Checkbutton(tab, text=tr("Diesen Dienst verwenden"), variable=values["enabled"]).grid(
-            row=0, column=0, columnspan=2, sticky="w")
+        # The start date shares the first line, so all LoTW fields fit into 900x580.
+        head = ttk.Frame(tab, style="Card.TFrame")
+        head.grid(row=0, column=0, columnspan=2, sticky="ew")
+        ttk.Checkbutton(head, text=tr("Diesen Dienst verwenden"), variable=values["enabled"]).pack(side="left")
+        ttk.Entry(head, textvariable=values["since"], width=12).pack(side="right")
+        ttk.Label(head, text=tr("QSOs hochladen ab (JJJJ-MM-TT, leer = alle)"), style="Card.TLabel").pack(
+            side="right", padx=(12, 6))
         ttk.Label(tab, text=tr(_HELP[service]), style="Muted.Card.TLabel", wraplength=820).grid(
             row=1, column=0, columnspan=2, sticky="w", pady=(4, 8))
         fields = list(_FIELDS[service])
-        if service == CLUBLOG and not CLUBLOG_API_KEY:
-            fields.append(("api_key", "API-Schlüssel (für Testversionen)", True))
-        fields.append(("since", "QSOs hochladen ab (JJJJ-MM-TT, leer = alle)", False))
         for index, (name, label, hidden) in enumerate(fields):
             variable = values.setdefault(name, tk.StringVar())
             column, row = index % 2, 2 + 2 * (index // 2)
@@ -378,7 +389,7 @@ class OnlineServicesPanel(ttk.Frame):
         for cfg in configs:
             # An untouched service keeps its "never configured" state.
             untouched = db.get_setting(f"online_{cfg.service}_enabled", "") == "" and not (
-                cfg.enabled or cfg.username or cfg.secret or cfg.extra or cfg.api_key or cfg.tqsl_path)
+                cfg.enabled or cfg.username or cfg.secret or cfg.extra or cfg.tqsl_path)
             if not untouched:
                 save_config(db, cfg)
                 if cfg.enabled:
@@ -407,9 +418,7 @@ class OnlineServicesFeatureMixin:
         self.online_services_panel.grid(row=0, column=0, columnspan=2, sticky="nsew")
 
     def configure_online_services(self) -> None:
-        self._show_page("settings")
-        if hasattr(self, "settings_online_logs_tab"):
-            self.settings_notebook.select(self.settings_online_logs_tab)
+        self._show_interface("settings_online_logs_tab")
 
     def _save_online_services_panel(self) -> bool:
         try:
@@ -453,7 +462,7 @@ class OnlineServicesFeatureMixin:
         if not services:
             self.configure_online_services()
             messagebox.showinfo(
-                title, self._online_t("Bitte zuerst unter Einstellungen → Online-Logbücher einen Dienst einschalten."), parent=self)
+                title, self._online_t("Bitte zuerst unter Schnittstellen → Online-Logbücher einen Dienst einschalten."), parent=self)
             return
 
         def count(engine):

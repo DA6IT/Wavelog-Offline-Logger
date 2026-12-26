@@ -508,6 +508,7 @@ class UiShellFeatureMixin:
             ("dxpeditions", "✈   Live DXpeditionen"),
             ("cat", "⌁   CAT Setup"),
             ("udp_log", "◉   UDP Logging"),
+            ("interfaces", "⇄   Schnittstellen"),
             ("settings", "⚙   Einstellungen"),
         )
         for page_name, label in nav_items:
@@ -606,7 +607,7 @@ class UiShellFeatureMixin:
         return f
 
     def _show_page(self, name: str):
-        titles = {"log": "QSO loggen", "fast_log": "Fast Log / DXpedition", "contest": "Contest Logging", "xota": "xOTA", "qsos": "Logbuch & Sync", "qsl": "QSL Card Manager", "stats": "Statistiken", "cat": "CAT Setup", "dx_cluster": "DX Cluster", "dxpeditions": "Live DXpeditionen", "udp_log": "UDP Logging", "settings": "Einstellungen"}
+        titles = {"log": "QSO loggen", "fast_log": "Fast Log / DXpedition", "contest": "Contest Logging", "xota": "xOTA", "qsos": "Logbuch & Sync", "qsl": "QSL Card Manager", "stats": "Statistiken", "cat": "CAT Setup", "dx_cluster": "DX Cluster", "dxpeditions": "Live DXpeditionen", "udp_log": "UDP Logging", "interfaces": "Schnittstellen", "settings": "Einstellungen"}
         subtitles = {
             "log": "Neues QSO erfassen und sicher lokal speichern.",
             "fast_log": "Pileups zügig abarbeiten: Rufzeichen und Enter.",
@@ -619,7 +620,8 @@ class UiShellFeatureMixin:
             "dx_cluster": "Live-Spots empfangen, filtern und an den TRX übergeben.",
             "dxpeditions": "Gerade aktive DXpeditionen: wo, auf welchem Band und ob schon gearbeitet.",
             "udp_log": "QSOs von WSJT-X und kompatiblen Programmen empfangen.",
-            "settings": "Stationsprofil, Online-Dienste und lokale Daten verwalten.",
+            "interfaces": "Wavelog, Online-Logbücher und andere Dienste verbinden.",
+            "settings": "App, Stationsprofil und lokale Logdateien verwalten.",
         }
         self.page_title.configure(text=self._tr(titles[name]))
         self.page_subtitle.configure(text=self._tr(subtitles.get(name, "")))

@@ -19,6 +19,12 @@ from logger_core import LogStore, MetadataDB, parse_adif, qso_hash
 
 SECRET = "ge&heim+1"  # pragma: allowlist secret
 
+TOKEN = "cl_testtoken"  # pragma: allowlist secret
+
+
+def club(*states, status=200):
+    return status, json.dumps({"results": [s if isinstance(s, dict) else {"status": s, "qsoid": 1} for s in states]})
+
 
 def qso(lid, call="DL1ABC", *, date="2026-12-20", time="120000", band="20m", mode="FT8", **extra):
     return {"local_id": lid, "call": call, "qso_date": date, "time_on": time, "band": band, "mode": mode,
@@ -33,8 +39,9 @@ class FakeHttp:
         self.replies = replies
         self.calls: list[tuple[str, bytes | None]] = []
 
-    def __call__(self, url, *, data=None, content_type="", secrets=(), limit=0):
+    def __call__(self, url, *, data=None, content_type="", secrets=(), limit=0, extra_headers=None):
         self.calls.append((url, data))
+        self.headers = extra_headers or {}
         reply = self.replies(url, data) if callable(self.replies) else self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
@@ -52,13 +59,16 @@ class Base(unittest.TestCase):
         self.addCleanup(self.db.close)
         self.db.set_setting("station_call", "DA6IT")
         osv._qrzcq_last_post = 0.0
+        pause = mock.patch.object(osv, "CLUBLOG_PAUSE", 0)
+        pause.start()
+        self.addCleanup(pause.stop)
 
     def add(self, *qsos):
         self.store.add_many(qsos)
         self.db.reconcile_index(self.store.scan())
 
     def config(self, service, **values):
-        cfg = osv.ServiceConfig(service, enabled=True, username="DA6IT", secret=SECRET, api_key="APPKEY")
+        cfg = osv.ServiceConfig(service, enabled=True, username="DA6IT", secret=TOKEN if service == osv.CLUBLOG else SECRET)
         for key, value in values.items():
             setattr(cfg, key, value)
         osv.save_config(self.db, cfg)
@@ -181,25 +191,49 @@ class ReviewTests(Base):
         cases = ((osv.QRZ, f"RESULT=AUTH&REASON=invalid api key {urllib.parse.quote(SECRET)}"),
                  (osv.QRZ, f"RESULT=FAIL&REASON=wrong {urllib.parse.quote(encoded)}"),
                  (osv.EQSL, f"Error: No match on eQSL_User {encoded}<BR>"),
-                 (osv.CLUBLOG, f"<b>{encoded}</b>"))
+                 (osv.CLUBLOG, json.dumps({"error": {"code": "forbidden", "message": f"<b>{TOKEN}</b>"}})))
         for service, text in cases:
             self.config(service, extra="")
             result = self.engine([(403 if service == osv.CLUBLOG else 200, text)]).upload(service)
             shown = result.error + result.first_reason + str(osv.ServiceStateStore(self.db).rows(service))
             self.assertIn("***", shown, (service, text))
             self.assertNotIn(SECRET, shown)
+            self.assertNotIn(TOKEN, shown)
             self.assertNotIn(encoded, shown)
 
     def test_clublog_pause_survives_restart_and_unchanged_save(self):
         self.add(qso("a"))
         cfg = self.config(osv.CLUBLOG)
-        self.assertTrue(self.engine([(403, "denied")]).upload(osv.CLUBLOG).auth_error)
+        self.assertTrue(self.engine([(401, "{}")]).upload(osv.CLUBLOG).auth_error)
         osv.save_config(self.db, cfg)
         result = self.engine([]).upload(osv.CLUBLOG)  # manual run, no request
         self.assertTrue(result.paused and result.error)
-        cfg.secret = "neu"  # pragma: allowlist secret
+        cfg.secret = "cl_neu"  # pragma: allowlist secret
         osv.save_config(self.db, cfg)
-        self.assertEqual(self.engine([(200, "OK")]).upload(osv.CLUBLOG).uploaded, 1)
+        self.assertEqual(self.engine([club("created")]).upload(osv.CLUBLOG).uploaded, 1)
+
+    def test_clublog_rate_limit_is_respected(self):
+        self.add(qso("a"))
+        self.config(osv.CLUBLOG)
+        limited = (429, json.dumps({"error": {"code": "rate_limited", "message": "x", "details": {"retry_after": 7200}}}))
+        self.assertIn("Anfragelimit", self.engine([limited]).upload(osv.CLUBLOG).error)
+        for run in (self.engine([]).upload, self.engine([]).download):  # no request in both directions
+            self.assertTrue(run(osv.CLUBLOG).paused)
+        self.db.set_setting("online_clublog_wait_until", "1")
+        self.assertEqual(self.engine([club("created")]).upload(osv.CLUBLOG).uploaded, 1)
+
+    def test_data_of_the_first_test_build_is_removed(self):
+        self.db.set_secret("online_clublog_password", "alt")
+        self.config(osv.CLUBLOG)
+        self.assertEqual(self.db.get_setting("online_clublog_password", ""), "")
+
+    def test_qrzcq_also_gets_qsos_that_are_in_wavelog(self):
+        self.add(qso("a"), qso("b", "DL2XYZ"))
+        self.db.set_setting("wavelog_url", "https://log.example")
+        self.db.set_token("t")
+        self.db.set_status("a", "synced", wavelog_id=77)
+        self.config(osv.QRZCQ)
+        self.assertEqual(self.engine([(200, '{"status":"OK"}')]).upload(osv.QRZCQ).uploaded, 2)
 
     def test_wrong_web_password_does_not_stop_lotw_uploads(self):
         self.config(osv.LOTW, extra="Home")
@@ -329,21 +363,41 @@ class UploadTests(Base):
         self.assertTrue(result.auth_error)
         self.assertEqual(self.upload_state(osv.EQSL), {})
 
-    def test_clublog_realtime_batch_and_403(self):
+    def test_clublog_batch(self):
         self.config(osv.CLUBLOG)
-        self.add(qso("a"), qso("b", "DL2XYZ"))
-        result = self.engine([(200, "QSO OK"), (400, "QSO Rejected: bad band")]).upload(osv.CLUBLOG)
-        self.assertEqual((result.uploaded, result.rejected), (1, 1))
-        form = urllib.parse.parse_qs(self.http.calls[0][1].decode())
-        self.assertEqual((form["callsign"], form["password"], form["api"]), (["DA6IT"], [SECRET], ["APPKEY"]))
         self.add(*[qso(f"n{i}", f"DL{i}AA") for i in range(5)])
-        result = self.engine([(200, "OK")]).upload(osv.CLUBLOG)
-        self.assertEqual((result.uploaded, self.http.calls[0][0]), (5, osv.CLUBLOG_BATCH_URL))
-        self.assertNotIn('name="clear"', self.http.calls[0][1].decode())
-        self.add(qso("x", "DL9XX"), qso("y", "DL9YY"))
-        result = self.engine([(403, f"denied {SECRET}")]).upload(osv.CLUBLOG)
-        self.assertEqual((result.auth_error, len(self.http.calls)), (True, 1))
-        self.assertNotIn(SECRET, result.error)
+        result = self.engine([club("created", "duplicate", "updated", {"status": "rejected", "message": "Unknown band"},
+                                   {"status": "duplicate", "message": "QSO dropped"})]).upload(osv.CLUBLOG)
+        self.assertEqual((result.uploaded, result.rejected, result.first_reason), (3, 2, "Unknown band"))
+        url, body = self.http.calls[0]
+        self.assertEqual(url, "https://clublog.org/api/v1/qso/batch")
+        self.assertEqual(self.http.headers["Authorization"], f"Bearer {TOKEN}")
+        self.assertTrue(self.http.headers["User-Agent"].endswith(" (DA6IT)"))
+        sent = json.loads(body)["qsos"]
+        self.assertEqual((len(sent), sent[0]["call"], parse_adif(sent[0]["adif"])[0]["MODE"]), (5, "DA6IT", "FT8"))
+        self.assertNotIn("clear", body.decode())
+        self.assertNotIn(TOKEN, url + body.decode())
+
+    def test_clublog_splits_into_hundreds(self):
+        self.config(osv.CLUBLOG)
+        self.add(*[qso(f"n{i}", f"DL{i}AA") for i in range(150)])
+        result = self.engine(lambda _u, body: club(*["created"] * len(json.loads(body)["qsos"]))).upload(osv.CLUBLOG)
+        self.assertEqual((result.uploaded, len(self.http.calls)), (150, 2))
+
+    def test_clublog_test_token_marks_nothing_as_sent(self):
+        self.config(osv.CLUBLOG)
+        self.add(qso("a"))
+        result = self.engine([club({"status": "created", "qsoid": None, "test_mode": True})]).upload(osv.CLUBLOG)
+        self.assertIn("Test-Token", result.error)
+        self.assertEqual(self.upload_state(osv.CLUBLOG), {})
+
+    def test_clublog_refusals_stop_at_once(self):
+        self.add(*[qso(f"n{i}", f"DL{i}AA") for i in range(150)])
+        for status in (401, 403, 404):
+            self.config(osv.CLUBLOG)
+            osv.save_config(self.db, osv.ServiceConfig(osv.CLUBLOG, True, secret=f"cl_{status}"))
+            result = self.engine([(status, "{}")]).upload(osv.CLUBLOG)
+            self.assertEqual((result.auth_error, len(self.http.calls)), (True, 1), status)
 
     def test_qrz_never_replaces(self):
         self.add(qso("a"))
@@ -453,6 +507,32 @@ class DownloadTests(Base):
         self.assertEqual((result.confirmed_new, result.confirmed_total, result.unmatched), (1, 1, 0))
         self.assertEqual(self.http.calls[1][0], "https://www.eqsl.cc/downloadedfiles/x1.adi")
         self.assertNotIn("Password", self.http.calls[0][0])
+
+    def test_clublog_matches(self):
+        self.add(qso("a"), qso("b", "DL2XYZ", band="70cm", mode="USB"))
+        self.config(osv.CLUBLOG)
+        self.engine([
+            (200, json.dumps({"matches": [{"dxcall": "DL1ABC", "qsodate": "2026-12-20T12:10:00Z", "band": "20", "mode": "FT8"}],
+                              "next_cursor": "abc"})),
+            (200, json.dumps({"matches": [{"callsign": "DL2XYZ", "datetime": "2026-12-20 12:00", "band": 70, "mode": 2}]})),
+        ])
+        result = osv.OnlineServiceEngine(self.store, self.db, http=self.http).download(osv.CLUBLOG)
+        self.assertEqual((result.confirmed_new, result.unmatched, result.error), (2, 0, ""))
+        self.assertIn("/logs/DA6IT/matches?limit=5000", self.http.calls[0][0])
+        self.assertIn("cursor=abc", self.http.calls[1][0])
+        self.engine([(200, '{"matches": []}')]).download(osv.CLUBLOG)
+        self.assertRegex(self.http.calls[0][0], r"since=20\d\d-\d\d-\d\dT00%3A00%3A00Z")
+
+    def test_clublog_unknown_fields_are_reported_not_ignored(self):
+        self.config(osv.CLUBLOG)
+        result = self.engine([(200, '{"matches": [{"neu": 1, "feld": 2}]}')]).download(osv.CLUBLOG)
+        self.assertIn("feld, neu", result.error)
+
+    def test_clublog_portable_call_keeps_its_slash(self):
+        self.db.set_setting("station_call", "DA6IT/P")
+        self.config(osv.CLUBLOG)
+        self.engine([(200, '{"matches": []}')]).download(osv.CLUBLOG)
+        self.assertIn("/logs/DA6IT/P/matches?", self.http.calls[0][0])
 
     def test_eqsl_foreign_link_refused(self):
         self.config(osv.EQSL)
@@ -574,10 +654,6 @@ class MiscTests(Base):
         self.assertEqual(osv.tqsl_locations(path), [("Mein QTH", "DA6IT")])
         path.write_text('<!DOCTYPE x [<!ENTITY a "b">]><StationDataFile/>')
         self.assertEqual(osv.tqsl_locations(path), [])
-
-    def test_repository_contains_no_clublog_key(self):
-        source = (Path(__file__).resolve().parent / "clublog_key.py").read_text(encoding="utf-8")
-        self.assertIsNone(re.search(r"[0-9a-f]{32,}", source))
 
     def test_confirmation_does_not_change_the_log(self):
         self.add(qso("a"))

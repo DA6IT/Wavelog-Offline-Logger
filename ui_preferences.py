@@ -317,7 +317,7 @@ ENGLISH = {
     "Der aktuelle Filter zeigt keine QSOs.": "The current filter shows no QSOs.",
     "WSJT-X / WS abgleichen": "Sync WSJT-X / WS", "WSJT-X / WS Sync": "WSJT-X / WS Sync",
     "Es läuft bereits eine Synchronisierung.": "A synchronization is already running.",
-    "Bitte zuerst unter Einstellungen → WSJT-X / WS Sync das Profil bzw. die Logdatei auswählen.": "First select the profile or log file under Settings → WSJT-X / WS Sync.",
+    "Bitte zuerst unter Schnittstellen → WSJT-X / WS Sync das Profil bzw. die Logdatei auswählen.": "First select the profile or log file under Interfaces → WSJT-X / WS Sync.",
     "Speicherung": "Storage", "Standardband / Mode": "Default band / mode", "Synchronisieren": "Synchronize",
     "UDP Logging beim App-Start automatisch starten": "Start UDP logging automatically when the app starts",
     "UDP Logging beim App-Start und Profilwechsel automatisch starten": "Start UDP logging automatically at app startup and profile changes",
@@ -814,4 +814,20 @@ ENGLISH.update({
         '(data N0NBH, at most hourly, silent when offline). The indices go into freshly logged QSOs only, '
         'never into imports. Takes effect immediately.'
     ),
+})
+
+
+# Interfaces page (v1.0.0).
+ENGLISH.update({
+    "Schnittstellen": "Interfaces",
+    "Wavelog, Online-Logbücher und andere Dienste verbinden.": "Connect Wavelog, online logbooks and other services.",
+    "App, Stationsprofil und lokale Logdateien verwalten.": "Manage the app, station profile and local log files.",
+    "Station & Logdateien": "Station & log files",
+    "Automatischer Abgleich": "Automatic sync",
+    "DX-Spotter & xOTA": "DX spotter & xOTA",
+    "Weitere:": "More:",
+    "Auto-Sync Verzögerung": "Auto sync delay",
+    "xOTA-Datenquellen": "xOTA data sources",
+    "Nach erfolgreichem Verbindungstest werden hier API-Version, Core-Version und die aktuellen Mail-Limits angezeigt.":
+        "After a successful connection test, the API version, core version and current mail limits are shown here.",
 })

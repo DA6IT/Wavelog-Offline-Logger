@@ -71,7 +71,6 @@ qsl_renderer.py
 qsl_delivery.py
 qsl_eqsl.py
 online_services.py
-clublog_key.py
 usage_stats.py
 ...
 ```

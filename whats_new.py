@@ -7,8 +7,9 @@ from __future__ import annotations
 WHATS_NEW: dict[str, tuple[str, ...]] = {
 
     "1.0.0": (
-        "Online-Logbücher auch ohne Wavelog: Der Logger lädt deine QSOs direkt zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und testweise QRZCQ hoch und holt Bestätigungen von LoTW, eQSL.cc und QRZ.com ab. Einrichten unter Einstellungen → Online-Logbücher; standardmäßig ist alles aus.",
-        "Keine doppelten Uploads: Nutzt du Wavelog, übernimmt Wavelog das Hochladen wie bisher. Der Logger holt dann nur Bestätigungen ab.",
+        "Online-Logbücher auch ohne Wavelog: Der Logger lädt deine QSOs direkt zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und testweise QRZCQ hoch und holt Bestätigungen von LoTW, eQSL.cc, Club Log und QRZ.com ab. Standardmäßig ist alles aus.",
+        "Neuer Menüpunkt „Schnittstellen“: Wavelog, Online-Logbücher, Callbook, QSL Card Manager, WSJT-X/WS und DX-Spotter richtest du jetzt an einer Stelle ein. Deine bisherigen Einstellungen bleiben erhalten.",
+        "Keine doppelten Uploads: Nutzt du Wavelog, übernimmt Wavelog das Hochladen wie bisher. Der Logger holt dann nur Bestätigungen ab. Nur zu QRZCQ, das Wavelog nicht kennt, lädt der Logger auch dann selbst hoch.",
         "eQSL-Karten ansehen: Klicke im Logbuch auf ✓ in der Spalte eQSL. Die Karte lässt sich speichern und bleibt danach auch offline verfügbar.",
     ),
     "0.26.0": (
@@ -132,8 +133,9 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
 WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 
     "1.0.0": (
-        "Online logbooks without Wavelog: the logger uploads your QSOs directly to LoTW (through TQSL), eQSL.cc, Club Log, QRZ.com and, as a trial, QRZCQ, and fetches confirmations from LoTW, eQSL.cc and QRZ.com. Set it up under Settings → Online logbooks; everything is off by default.",
-        "No duplicate uploads: if you use Wavelog, Wavelog keeps doing the uploads. The logger then only fetches confirmations.",
+        "Online logbooks without Wavelog: the logger uploads your QSOs directly to LoTW (through TQSL), eQSL.cc, Club Log, QRZ.com and, as a trial, QRZCQ, and fetches confirmations from LoTW, eQSL.cc, Club Log and QRZ.com. Everything is off by default.",
+        "New menu entry “Interfaces”: Wavelog, online logbooks, callbook, QSL Card Manager, WSJT-X/WS and DX spotter are now configured in one place. Your existing settings are kept.",
+        "No duplicate uploads: if you use Wavelog, Wavelog keeps doing the uploads. The logger then only fetches confirmations. Only to QRZCQ, which Wavelog does not support, the logger still uploads itself.",
         "View eQSL cards: click ✓ in the eQSL column of the logbook. The card can be saved and stays available offline.",
     ),
     "0.26.0": (

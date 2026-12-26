@@ -278,7 +278,7 @@ try {
 
     def validate_responsive_pages(window: LoggerApp) -> None:
         """Exercise every main page at representative supported sizes."""
-        page_names = ("log", "fast_log", "contest", "xota", "qsos", "qsl", "stats", "cat", "dx_cluster", "udp_log", "settings")
+        page_names = ("log", "fast_log", "contest", "xota", "qsos", "qsl", "stats", "cat", "dx_cluster", "udp_log", "interfaces", "settings")
         for width, height in ((900, 580), (1100, 680), (1355, 790), (1420, 820)):
             fit_window(window, width, height, 20, 8)
             settle(window, 0.04)
@@ -286,13 +286,14 @@ try {
                 window._show_page(page_name)
                 if page_name != "cat":
                     assert_actions_visible(window, f"{page_name} at {width}x{height}")
-            window._show_page("settings")
-            settings_notebook = notebook_below(window.pages["settings"])
-            if settings_notebook is None:
-                raise RuntimeError("Settings notebook was not found during responsive UI check")
-            for tab_index in range(len(settings_notebook.tabs())):
-                settings_notebook.select(tab_index)
-                assert_actions_visible(window, f"settings tab {tab_index} at {width}x{height}")
+            for page_name in ("settings", "interfaces"):
+                window._show_page(page_name)
+                settings_notebook = notebook_below(window.pages[page_name])
+                if settings_notebook is None:
+                    raise RuntimeError(f"Notebook of {page_name} was not found during responsive UI check")
+                for tab_index in range(len(settings_notebook.tabs())):
+                    settings_notebook.select(tab_index)
+                    assert_actions_visible(window, f"{page_name} tab {tab_index} at {width}x{height}")
 
     def find_widget_by_text(parent: tk.Misc, expected: str) -> tk.Misc | None:
         try:
@@ -691,13 +692,15 @@ try {
         if notebook is None:
             raise RuntimeError("Settings notebook not found")
         settings_files = (
-            (0, "settings-general.png"),
-            (1, "settings-wavelog.png"),
-            (2, "settings-callbook.png"),
-            (4, "settings-data-connections.png"),
+            ("settings", 0, "settings-general.png"),
+            ("interfaces", 0, "settings-wavelog.png"),
+            ("interfaces", 1, "interfaces-online-logbooks.png"),
+            ("interfaces", 2, "settings-callbook.png"),
+            ("interfaces", 5, "settings-data-connections.png"),
         )
-        for index, filename in settings_files:
-            notebook.select(index)
+        for page_name, index, filename in settings_files:
+            root._show_page(page_name)
+            notebook_below(root.pages[page_name]).select(index)
             capture(root, filename)
 
         capture_usage_settings(root, "settings-usage-statistics.png")
@@ -790,13 +793,15 @@ try {
         notebook = notebook_below(root.pages["settings"])
         if notebook is None:
             raise RuntimeError("Settings notebook not found for English documentation")
-        for index, filename in (
-            (0, "en/settings-general.png"),
-            (1, "en/settings-wavelog.png"),
-            (2, "en/settings-callbook.png"),
-            (4, "en/settings-data-connections.png"),
+        for page_name, index, filename in (
+            ("settings", 0, "en/settings-general.png"),
+            ("interfaces", 0, "en/settings-wavelog.png"),
+            ("interfaces", 1, "en/interfaces-online-logbooks.png"),
+            ("interfaces", 2, "en/settings-callbook.png"),
+            ("interfaces", 5, "en/settings-data-connections.png"),
         ):
-            notebook.select(index)
+            root._show_page(page_name)
+            notebook_below(root.pages[page_name]).select(index)
             capture(root, filename)
 
         capture_usage_settings(root, "en/settings-usage-statistics.png")

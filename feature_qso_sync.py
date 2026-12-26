@@ -1258,9 +1258,7 @@ class QsoSyncFeatureMixin:
             thread.join(timeout)
 
     def configure_wsjtx_sync(self):
-        self._show_page("settings")
-        if hasattr(self, "settings_notebook") and hasattr(self, "settings_wsjtx_tab"):
-            self.settings_notebook.select(self.settings_wsjtx_tab)
+        self._show_interface("settings_wsjtx_tab")
 
     def _refresh_wsjtx_panel(self):
         panel = getattr(self, "wsjtx_settings_panel", None)
@@ -1309,7 +1307,7 @@ class QsoSyncFeatureMixin:
             self.configure_wsjtx_sync()
             messagebox.showinfo(
                 "WSJT-X/WS Sync",
-                self._tr("Bitte zuerst unter Einstellungen → WSJT-X / WS Sync das Profil bzw. die Logdatei auswählen."),
+                self._tr("Bitte zuerst unter Schnittstellen → WSJT-X / WS Sync das Profil bzw. die Logdatei auswählen."),
                 parent=self,
             )
             return
