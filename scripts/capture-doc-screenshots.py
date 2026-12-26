@@ -203,7 +203,7 @@ def main() -> int:
         widget.update_idletasks()
         widget.after(max(1, int(delay * 1000)), widget.quit)
         widget.mainloop()
-        widget.update_idletasks()
+        widget.update()
 
     def wait_for(widget: tk.Misc, ready, what: str, seconds: float = 15.0) -> None:
         end = time.monotonic() + seconds
@@ -225,7 +225,9 @@ def main() -> int:
                 pass
 
     def capture(widget: tk.Misc, filename: str) -> None:
-        settle(widget)
+        # Windows needs a moment to finish painting after a page change.
+        settle(widget, 0.7)
+        settle(widget, 0.2)
         x = widget.winfo_rootx()
         y = widget.winfo_rooty()
         width = widget.winfo_width()
