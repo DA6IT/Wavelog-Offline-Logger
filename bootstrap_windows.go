@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	appVersion      = "0.26.0"
+	appVersion      = "1.0.0"
 	pythonURLx64    = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe"
 	pythonSHA256x64 = "67b5635e80ea51072b87941312d00ec8927c4db9ba18938f7ad2d27b328b95fb" // pragma: allowlist secret (public installer SHA-256)
 	// Official 32-bit installer; signature checked with the python.org Sigstore bundle
@@ -142,6 +142,12 @@ var qslBackgroundSource []byte
 
 //go:embed qsl_eqsl.py
 var qslEqslSource []byte
+
+//go:embed online_services.py
+var onlineServicesSource []byte
+
+//go:embed clublog_key.py
+var clublogKeySource []byte
 
 //go:embed feature_*.py
 var featureFS embed.FS
@@ -478,6 +484,12 @@ func writeAppFiles(appDir string) error {
 	if err := os.WriteFile(filepath.Join(appDir, "qsl_eqsl.py"), qslEqslSource, 0644); err != nil {
 		return err
 	}
+	if err := os.WriteFile(filepath.Join(appDir, "online_services.py"), onlineServicesSource, 0644); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(appDir, "clublog_key.py"), clublogKeySource, 0644); err != nil {
+		return err
+	}
 	featureNames, err := featureFileNames()
 	if err != nil {
 		return err
@@ -586,6 +598,8 @@ func appFilesComplete(appDir, hamlibDir string) bool {
 		filepath.Join(appDir, "qsl_delivery.py"),
 		filepath.Join(appDir, "qsl_background.py"),
 		filepath.Join(appDir, "qsl_eqsl.py"),
+		filepath.Join(appDir, "online_services.py"),
+		filepath.Join(appDir, "clublog_key.py"),
 		filepath.Join(appDir, "cty.dat"),
 		filepath.Join(appDir, "assets", "da6it-logo.webp"),
 		filepath.Join(appDir, "assets", "da6it-icon.png"),
@@ -647,6 +661,8 @@ func embeddedAppFilesMatch(appDir string) bool {
 		"qsl_renderer.py":        qslRendererSource,
 		"qsl_delivery.py":        qslDeliverySource,
 		"qsl_eqsl.py":            qslEqslSource,
+		"online_services.py":     onlineServicesSource,
+		"clublog_key.py":         clublogKeySource,
 		"cty.dat":             ctyData,
 		filepath.Join("assets", "da6it-logo.webp"): da6itLogo,
 		filepath.Join("assets", "da6it-icon.png"):  da6itIcon,

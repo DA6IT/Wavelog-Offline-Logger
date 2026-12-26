@@ -28,7 +28,7 @@ from qso_duplicates import QsoMatcher
 from sync_write_buffer import DEFAULT_BATCH_SIZE as DEFAULT_SYNC_WRITE_BATCH, SyncWriteBuffer
 
 APP_NAME = "DA6IT.de Wavelog Offline Logger"
-VERSION = "0.26.0"
+VERSION = "1.0.0"
 ADIF_VERSION = "3.1.8"
 USER_AGENT = f"DA6IT.de-Wavelog-Offline-Logger/{VERSION}"
 APP_ID_FIELD = "APP_AFUTOOLS_ID"
@@ -351,7 +351,9 @@ class ProfileManager:
                     finally:
                         con.close()
                     for key, value in settings:
-                        if key == "log_dir":
+                        # Online logbooks: a copy starts with its own (empty)
+                        # log, so download marks and automatic runs stay behind.
+                        if key in ("log_dir", "online_auto") or str(key).startswith("online_last_") or "_since_mark:" in str(key):
                             continue
                         target.set_setting(str(key), value)
             target.set_setting("log_dir", str(self.default_log_dir(pid)))

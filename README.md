@@ -114,7 +114,7 @@ Der Logger ersetzt Wavelog nicht. Er ergänzt es für portable Einsätze, DXpedi
 - Ein Laufzeit-Push überträgt ausschließlich neue, unverknüpfte QSOs.
 - Änderungen, Downloads, Löschungen und Konflikte behandelt nur der vollständige Sync.
 - Profil-Löschung wirkt ausschließlich lokal und löscht keine Wavelog-Daten.
-- Direkter eQSL-Upload/-Sync mit persönlichen eQSL-Zugangsdaten bleibt **Coming soon**. Für QSL-Empfehlungen wird unabhängig davon die eQSL-Mitgliederliste lokal gecacht und ausgewertet.
+- Direkte Verbindung zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und experimentell QRZCQ, auch ohne Wavelog; standardmäßig aus. Für QSL-Empfehlungen wird unabhängig davon die eQSL-Mitgliederliste lokal gecacht und ausgewertet.
 - Eine datensparsame pseudonyme Nutzungsstatistik kann nach dem Erststart-Hinweis höchstens einmal täglich eine zufällige Installations-ID, Version und Betriebssystemfamilie melden. Sie kann abgeschaltet und die zugehörigen Statistikdaten können in der App gelöscht werden; Rufzeichen und QSO-Daten werden nicht übertragen.
 - [Datenschutzerklärung](PRIVACY.md) und [Sicherheitsmeldungen](SECURITY.md) beschreiben lokale Daten und optionale Netzwerkdienste im Detail.
 

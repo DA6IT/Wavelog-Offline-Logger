@@ -129,7 +129,7 @@ Für den Sync werden passende QSO- und Stationsrechte benötigt. Für Callbook-A
 
 Die drei Sync-Optionen sind unabhängig voneinander und gelten nur für das aktive Profil. Die schnellen Start-/Beenden-Abgleiche übertragen nur neue lokale QSOs, zeigen Fortschritt und Ergebnis und führen keine Downloads, Änderungen, Löschungen, Integritätsprüfung oder Konfliktauflösung durch. Dafür bleibt **Jetzt vollständig abgleichen** verfügbar; ein Abbruch dieses vollständigen Abgleichs behält seinen gespeicherten Stand für die Fortsetzung. Ältere automatische Start-/Beenden-Einstellungen werden sicher in die passenden Delta-Sync-Optionen überführt. Jedes lokale Logger-Profil ist fest mit dem dort ausgewählten Wavelog-Stationsprofil verknüpft. Beim Download werden nur dessen QSOs übernommen; das aktive Logbuch muss dazu in der Wavelog-Weboberfläche nicht umgestellt werden.
 
-### 4.3 Callbook & Online-Dienste
+### 4.3 Callbook
 
 ![Callbook- und Online-Einstellungen](screenshots/settings-callbook.png)
 
@@ -141,7 +141,7 @@ Als Rufzeichenquelle stehen zur Verfügung:
 
 Der direkte QRZ-Modus arbeitet unabhängig von einer Wavelog-Konfiguration. Fehlen QRZ-Benutzername oder Passwort, zeigt der Verbindungstest dies als QRZ-Fehler an; es wird nicht unbemerkt auf Wavelog umgeschaltet. Erfolgreiche Ergebnisse werden lokal zwischengespeichert. Name, Locator und QTH werden nur in leere oder zuvor automatisch ausgefüllte Felder geschrieben; eigene Eingaben werden nicht überschrieben.
 
-Die eQSL.cc-Zugangsdaten bleiben für einen späteren direkten eQSL-Upload/-Sync vorbereitet. Unabhängig davon nutzt der **QSL Card Manager** die eQSL-Mitgliederliste ohne persönliche eQSL-Zugangsdaten für lokale QSL-Empfehlungen.
+Die Zugangsdaten für eQSL.cc stehen seit v1.0.0 unter **Einstellungen → Online-Logbücher** (Kapitel 9.3). Unabhängig davon nutzt der **QSL Card Manager** die eQSL-Mitgliederliste ohne persönliche eQSL-Zugangsdaten.
 
 ### 4.4 Daten & Verbindungen
 
@@ -290,6 +290,29 @@ Beim automatischen Delta-Sync werden ausschließlich neue lokale QSOs hochgelade
 ![Abgeschlossener automatischer Sync](screenshots/sync-progress-complete.png)
 
 Nach Abschluss zeigt das Fenster die Zusammenfassung. Erst **OK** gibt die App frei beziehungsweise beendet sie. Scheitert der Sync, bleiben die lokalen ADI-Daten erhalten und die Fehlermeldung wird im Fenster angezeigt. Ein Abbruch des Delta-Abschluss-Syncs setzt das Beenden unmittelbar fort.
+
+### 9.3 Online-Logbücher (LoTW, eQSL.cc, Club Log, QRZ.com, QRZCQ)
+
+Unter **Einstellungen → Online-Logbücher** verbindest du den Logger direkt mit deinen Online-Logbüchern, auch ganz ohne Wavelog. Jeder Dienst wird einzeln eingeschaltet, je Profil, und ist standardmäßig aus.
+
+| Dienst | QSOs hochladen | Bestätigungen abholen | Du brauchst |
+|---|---|---|---|
+| LoTW | ja, über TQSL | ja | installiertes TQSL mit Zertifikat und Stationsstandort; für den Abruf Benutzername und Passwort |
+| eQSL.cc | ja | ja, mit Karten | Benutzername und Passwort, bei mehreren Profilen den QTH-Nickname |
+| Club Log | ja | nein | E-Mail-Adresse und App-Passwort |
+| QRZ.com | ja | ja | API-Schlüssel des Logbuchs; laut QRZ.com ein Abo |
+| QRZCQ | experimentell | nein | API-Schlüssel |
+
+- **Ab wann:** „QSOs hochladen ab“ steht beim ersten Einrichten auf heute. Für das ganze Logbuch das Feld leeren.
+- **Von Hand:** **Logbuch & Sync → Online-Logs abgleichen** zeigt, wie viele QSOs je Dienst hochgeladen würden, und fragt nach. Bei „Nein“ werden nur Bestätigungen geholt.
+- **Automatisch:** Auf Wunsch lädt der Logger alle 15 Minuten neue QSOs hoch und holt alle 12 Stunden Bestätigungen. Lehnt ein Dienst die Zugangsdaten ab, pausiert er, bis du die Einstellungen neu speicherst.
+- **Nur dein Rufzeichen:** Hochgeladen werden QSOs mit dem Stationsrufzeichen des Profils. Für DA6IT/P legst du ein eigenes Profil an.
+- **Kein Voll-Sync:** Der Logger ändert und löscht bei den Diensten nichts. Änderst oder löschst du ein schon hochgeladenes QSO, musst du das beim Dienst selbst nachziehen.
+- **QRZCQ** nimmt das Log nur in eine Warteschlange auf; ob jedes QSO angekommen ist, siehst du nur dort.
+
+**Zusammen mit Wavelog:** Wavelog lädt selbst zu LoTW, eQSL.cc, Club Log und QRZ.com hoch. Damit nichts doppelt ankommt, lädt der Logger dort nichts hoch, solange im Profil Wavelog eingerichtet ist, und auch später keine QSOs, die einmal mit Wavelog verknüpft waren. Bestätigungen holt er trotzdem. Richtest du Wavelog erst nachträglich ein, lädt Wavelog auch die schon vom Logger übertragenen QSOs hoch; die vier Dienste erkennen solche Dubletten.
+
+**eQSL-Karten:** Klicke im Logbuch auf **✓** in der Spalte eQSL oder markiere das QSO und wähle **eQSL-Karte**. Die Karte wird einmal geladen, lässt sich speichern und bleibt offline verfügbar. eQSL.cc erlaubt höchstens sechs Karten pro Minute, deshalb kann die nächste einige Sekunden dauern.
 
 ### ADIF importieren und exportieren
 
@@ -481,6 +504,7 @@ Netzwerk können aktivierte, konfigurierte oder ausdrücklich gestartete Funktio
 - Wavelog- oder QRZ-Callbook
 - DA6IT.de QSL Card Manager
 - Download der eQSL-Mitgliederliste für lokale QSL-Empfehlungen
+- eingeschaltete Online-Logbücher (LoTW, eQSL.cc, Club Log, QRZ.com, QRZCQ)
 - pseudonyme Nutzungsstatistik nach Bestätigung des Erststart-Hinweises
 - DX-Cluster-Empfang und Spotversand
 - Seite **Live DXpeditionen**: Abruf des DXpedition-Kalenders und der Spot-Übersicht von `da6it.de` (nur solange die Seite offen ist, abschaltbar; es werden keine Profil- oder QSO-Daten gesendet)

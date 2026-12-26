@@ -63,6 +63,29 @@ The QRZ, LoTW, eQSL, ClubLog and DCL columns show status supplied by Wavelog whe
 
 ADIF import validates records, creates a ZIP backup, skips duplicates and verifies the merged log. Export writes the current profile log. Since 0.17.0 each profile uses one continuous ADI file; older daily files are backed up and safely merged.
 
+### Online logbooks (LoTW, eQSL.cc, Club Log, QRZ.com, QRZCQ)
+
+**Settings → Online logbooks** connects the logger directly to your online logbooks, even without Wavelog. Every service is switched on separately per profile and is off by default.
+
+| Service | Upload QSOs | Fetch confirmations | You need |
+|---|---|---|---|
+| LoTW | yes, through TQSL | yes | installed TQSL with certificate and station location; username and password for fetching |
+| eQSL.cc | yes | yes, with cards | username and password, the QTH nickname if you have several profiles |
+| Club Log | yes | no | e-mail address and app password |
+| QRZ.com | yes | yes | API key of the logbook; a subscription according to QRZ.com |
+| QRZCQ | experimental | no | API key |
+
+- **Start date:** "Upload QSOs from" is set to today at first. Clear the field for the whole log.
+- **Manually:** **Logbook & Sync → Sync online logs** shows how many QSOs would be uploaded per service and asks first. "No" only fetches confirmations.
+- **Automatically:** if enabled, new QSOs are uploaded every 15 minutes and confirmations fetched every 12 hours. If a service rejects the credentials, it pauses until you save the settings again.
+- **Only your callsign:** QSOs with the station callsign of the profile are uploaded. Use a separate profile for e.g. DA6IT/P.
+- **Not a full sync:** the logger changes and deletes nothing at the services. If you edit or delete a QSO that was already uploaded, do the same at the service.
+- **QRZCQ** only queues the log; whether every QSO arrived is visible only there.
+
+**Together with Wavelog:** Wavelog uploads to LoTW, eQSL.cc, Club Log and QRZ.com itself. To avoid duplicates, the logger uploads nothing there while Wavelog is configured in the profile, nor later any QSO that was once linked to Wavelog. It still fetches confirmations. If you set up Wavelog afterwards, Wavelog also uploads QSOs the logger has already sent; the four services detect such duplicates.
+
+**eQSL cards:** click **✓** in the eQSL column of the logbook, or select the QSO and choose **eQSL card**. The card is loaded once, can be saved and stays available offline. eQSL.cc allows at most six cards per minute, so the next one may take a few seconds.
+
 ## 7. Statistics
 
 ![Statistics](../screenshots/en/statistics.png)
@@ -163,7 +186,7 @@ Before `wsjtx_log.adi` is changed, the logger creates a timestamped backup. Dupl
 File synchronization and **UDP Logging** are complementary: UDP provides live status and `QSO Logged` events while WSJT-X is running, while file synchronization reconciles the persistent WSJT-X log.
 ## 11. Settings and online services
 
-**Station & Wavelog** stores operator/station identity, local defaults, API URL/token and selected Wavelog station profile. **Callbook & Online services** chooses Wavelog or direct QRZ.com and automatic lookup. QRZ direct lookup works independently from Wavelog but may require a QRZ XML subscription. Personal eQSL credentials remain placeholders for a future direct upload/sync feature; independently, the QSL Card Manager downloads the eQSL member list without those credentials for local recommendations. **Data & connections** contains local log path, xOTA source URLs, DX spotting and UDP options.
+**Station & Wavelog** stores operator/station identity, local defaults, API URL/token and selected Wavelog station profile. **Callbook** chooses Wavelog or direct QRZ.com and automatic lookup. QRZ direct lookup works independently from Wavelog but may require a QRZ XML subscription. Personal eQSL credentials remain placeholders for a future direct upload/sync feature; independently, the QSL Card Manager downloads the eQSL member list without those credentials for local recommendations. **Data & connections** contains local log path, xOTA source URLs, DX spotting and UDP options.
 
 ## 12. Backup and restore
 

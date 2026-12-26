@@ -2,6 +2,19 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 1.0.0 — unreleased
+
+### Added
+
+- **Online logbooks without Wavelog:** the logger uploads QSOs directly to **LoTW** (through the installed TQSL), **eQSL.cc**, **Club Log**, **QRZ.com** and, experimentally, **QRZCQ**, and fetches confirmations from LoTW, eQSL.cc and QRZ.com. Settings → Online logbooks, per profile, off by default; manually with a confirmation prompt via "Sync online logs" or automatically (upload every 15 minutes, confirmations every 12 hours). Only callsign, time, band/frequency, mode, report, locator, operator and, depending on the service, power are sent; comments, notes, name and QTH are not. Not a full sync: nothing is changed or deleted at the services.
+- **Protection against duplicate uploads:** while Wavelog is configured in the profile, the logger uploads nothing to LoTW, eQSL.cc, Club Log and QRZ.com and only fetches confirmations there. The same applies to QSOs that were linked to Wavelog earlier and to QSOs already marked as sent in ADIF. A transfer with an unknown outcome is only repeated at services that detect duplicates themselves.
+- **eQSL cards in the logbook:** a click on ✓ in the eQSL column or the "eQSL card" button shows the received card; it can be saved and stays available offline.
+
+### Changed
+
+- Confirmations from the direct connections count in the logbook, filters and statistics like those from Wavelog.
+- The settings tab "Callbook & Online services" is now "Callbook"; eQSL.cc credentials moved to "Online logbooks".
+
 ## 0.26.0 — 2026-12-25
 
 ### Added

@@ -95,7 +95,7 @@ The logger complements Wavelog for portable operation, DXpeditions, pileups, con
 - Runtime online push transfers only new, unlinked QSOs.
 - Changes, downloads, deletions and conflicts are handled by full synchronization.
 - Deleting a logger profile is local-only and never deletes Wavelog data.
-- Direct eQSL upload/synchronization with personal eQSL credentials remains **Coming soon**. Independently, the eQSL member list is cached and evaluated locally for QSL recommendations.
+- Direct connection to LoTW (through TQSL), eQSL.cc, Club Log, QRZ.com and, experimentally, QRZCQ, even without Wavelog; off by default. Independently, the eQSL member list is cached and evaluated locally for QSL recommendations.
 - Privacy-conscious pseudonymous usage statistics can, after the first-start notice, report a random installation ID, version and operating-system family at most once per day. They can be disabled and the associated statistics can be deleted in the app; callsigns and QSO data are not transmitted.
 - See the [privacy policy](PRIVACY.md) and [security policy](SECURITY.md).
 

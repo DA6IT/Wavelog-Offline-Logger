@@ -1,6 +1,6 @@
 # Wavelog Offline Logger – Architektur & Entwicklerhinweise
 
-> Stand: 0.26.0
+> Stand: 1.0.0
 > Ziel: große Funktionsbereiche getrennt entwickeln, ohne die zentrale `app.py` wieder wachsen zu lassen.
 
 ## Überblick
@@ -70,6 +70,8 @@ qsl_templates.py
 qsl_renderer.py
 qsl_delivery.py
 qsl_eqsl.py
+online_services.py
+clublog_key.py
 usage_stats.py
 ...
 ```
@@ -384,7 +386,7 @@ Der Verzeichnisname wird aus `appVersion` erzeugt.
 Beispiel:
 
 ```go
-appVersion = "0.26.0"
+appVersion = "1.0.0"
 ```
 
 ergibt:
@@ -424,13 +426,13 @@ Mindestens diese beiden Werte müssen übereinstimmen:
 `logger_core.py`:
 
 ```python
-VERSION = "0.26.0"
+VERSION = "1.0.0"
 ```
 
 `bootstrap_windows.go`:
 
 ```go
-appVersion = "0.26.0"
+appVersion = "1.0.0"
 ```
 
 Das Windows-Buildscript prüft diesen Zustand absichtlich und bricht bei einem Konflikt ab.

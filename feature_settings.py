@@ -34,6 +34,8 @@ class SettingsFeatureMixin:
         general_tab = ttk.Frame(notebook, padding=(2, 12))
         station_tab = ttk.Frame(notebook, padding=(2, 12))
         online_tab = ttk.Frame(notebook, padding=(2, 12))
+        online_logs_tab = ttk.Frame(notebook, padding=(2, 12))
+        self.settings_online_logs_tab = online_logs_tab
         qsl_tab = ttk.Frame(notebook, padding=(2, 12))
         data_tab = ttk.Frame(notebook, padding=(2, 12))
         wsjtx_tab = ttk.Frame(notebook, padding=(2, 12))
@@ -41,12 +43,13 @@ class SettingsFeatureMixin:
         self.settings_wsjtx_tab = wsjtx_tab
         notebook.add(general_tab, text="Allgemein")
         notebook.add(station_tab, text="Station & Wavelog")
-        notebook.add(online_tab, text="Callbook & Online-Dienste")
+        notebook.add(online_tab, text="Callbook")
+        notebook.add(online_logs_tab, text="Online-Logbücher")
         notebook.add(qsl_tab, text="QSL Card Manager")
         notebook.add(data_tab, text="Daten & Verbindungen")
         notebook.add(wsjtx_tab, text="WSJT-X / WS Sync")
         notebook.add(dx_alarm_tab, text="DX-Alarm")
-        for tab in (general_tab, station_tab, online_tab, qsl_tab, data_tab, wsjtx_tab, dx_alarm_tab):
+        for tab in (general_tab, station_tab, online_tab, online_logs_tab, qsl_tab, data_tab, wsjtx_tab, dx_alarm_tab):
             tab.columnconfigure(0, weight=1)
             tab.columnconfigure(1, weight=1)
             tab.rowconfigure(0, weight=1)
@@ -239,7 +242,7 @@ class SettingsFeatureMixin:
             style="Muted.Card.TLabel", wraplength=450,
         ).grid(row=17, column=0, sticky="w", pady=(5, 0))
 
-        callbook_card = self._card(online_tab, row=0, column=0, sticky="nsew", padx=(0, 8))
+        callbook_card = self._card(online_tab, row=0, column=0, columnspan=2, sticky="nsew")
         callbook_card.columnconfigure(0, weight=1)
         callbook_card.columnconfigure(1, weight=1)
         ttk.Label(callbook_card, text="Rufzeichen-Lookup", style="CardTitle.TLabel").grid(row=0, column=0, columnspan=2, sticky="w")
@@ -275,28 +278,6 @@ class SettingsFeatureMixin:
         ttk.Button(callbook_card, text="Callbook-Verbindung testen", style="Secondary.TButton", command=self.test_callbook).grid(row=10, column=0, columnspan=2, sticky="w", pady=(12, 7))
         self.callbook_test_label = tk.Label(callbook_card, text="", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 9), justify="left", anchor="w", wraplength=470)
         self.callbook_test_label.grid(row=11, column=0, columnspan=2, sticky="ew")
-
-        eqsl_card = self._card(online_tab, row=0, column=1, sticky="nsew", padx=(8, 0))
-        eqsl_card.columnconfigure(0, weight=1)
-        ttk.Label(eqsl_card, text="eQSL.cc", style="CardTitle.TLabel").grid(row=0, column=0, sticky="w")
-        coming = tk.Label(eqsl_card, text="COMING SOON", bg=theme.WARN_BADGE_BG, fg=theme.WARN, font=("Segoe UI Semibold", 8), padx=8, pady=3)
-        coming.grid(row=0, column=1, sticky="e")
-        ttk.Label(
-            eqsl_card,
-            text="Die Zugangsdaten können bereits profilspezifisch hinterlegt werden. Derzeit findet noch keine Verbindung, kein Download und kein Upload statt.",
-            style="Muted.Card.TLabel", wraplength=450,
-        ).grid(row=1, column=0, columnspan=2, sticky="w", pady=(5, 14))
-        self.set_eqsl_username = tk.StringVar()
-        self.set_eqsl_password = tk.StringVar()
-        ttk.Label(eqsl_card, text="eQSL.cc Benutzername", style="Card.TLabel").grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 3))
-        ttk.Entry(eqsl_card, textvariable=self.set_eqsl_username).grid(row=3, column=0, columnspan=2, sticky="ew")
-        ttk.Label(eqsl_card, text="eQSL.cc Passwort", style="Card.TLabel").grid(row=4, column=0, columnspan=2, sticky="w", pady=(10, 3))
-        ttk.Entry(eqsl_card, textvariable=self.set_eqsl_password, show="●").grid(row=5, column=0, columnspan=2, sticky="ew")
-        tk.Label(
-            eqsl_card, text="Coming soon – derzeit noch ohne Funktion.",
-            bg=theme.WARN_BADGE_BG, fg=theme.WARN, font=("Segoe UI Semibold", 10),
-            padx=12, pady=10, anchor="w",
-        ).grid(row=6, column=0, columnspan=2, sticky="ew", pady=(16, 0))
 
         qsl_connection_card = self._card(qsl_tab, row=0, column=0, sticky="nsew", padx=(0, 8))
         qsl_connection_card.columnconfigure(0, weight=1)
@@ -560,6 +541,7 @@ class SettingsFeatureMixin:
             sticky="nsew",
         )
 
+        self._build_online_services_settings(online_logs_tab)
         self._build_dx_alarm_settings(dx_alarm_tab)
 
         # Descriptive copy remains visible at normal size.  In compact
@@ -619,8 +601,6 @@ class SettingsFeatureMixin:
         self.set_callbook_auto.set(self.db.get_setting("callbook_auto_lookup", "1") == "1")
         self.set_qrz_username.set(self.db.get_setting("qrz_username", ""))
         self.set_qrz_password.set(self.db.get_secret("qrz_password"))
-        self.set_eqsl_username.set(self.db.get_setting("eqsl_username", ""))
-        self.set_eqsl_password.set(self.db.get_secret("eqsl_password"))
         self.set_qsl_connection_key.set(self.db.get_secret("qsl_connection_key"))
         self.set_qsl_control_copy_enabled.set(self.db.get_setting("qsl_control_copy_enabled", "0") == "1")
         self.set_qsl_control_copy_email.set(self.db.get_setting("qsl_control_copy_email", ""))
@@ -644,6 +624,8 @@ class SettingsFeatureMixin:
                 self.db,
                 language=self.language,
             )
+        if hasattr(self, "online_services_panel"):
+            self.online_services_panel.reload(self.db)
         self._update_callbook_distance()
 
         # If Wavelog was configured before, profile labels are loaded only on explicit test.
@@ -700,8 +682,6 @@ class SettingsFeatureMixin:
             self.db.set_setting("callbook_auto_lookup", "1" if self.set_callbook_auto.get() else "0")
             self.db.set_setting("qrz_username", self.set_qrz_username.get().strip())
             self.db.set_secret("qrz_password", self.set_qrz_password.get())
-            self.db.set_setting("eqsl_username", self.set_eqsl_username.get().strip())
-            self.db.set_secret("eqsl_password", self.set_eqsl_password.get())
             self.db.set_secret("qsl_connection_key", self.set_qsl_connection_key.get().strip())
             self._schedule_qsl_background_sync(
                 500,
@@ -715,6 +695,9 @@ class SettingsFeatureMixin:
             self.db.set_setting("xota_reverse_geocode_url", self.set_xota_geocode_url.get().strip())
             if hasattr(self, "wsjtx_settings_panel"):
                 self.wsjtx_settings_panel.save_to_db(self.db)
+            if hasattr(self, "online_services_panel"):
+                self.online_services_panel.save_to_db(self.db)
+                self.online_services_panel.reload(self.db)  # Wavelog hint, callsign
             # replace(): keeps app-wide toggles saved elsewhere (Funkwetter, last "Was ist neu?").
             new_ui_preferences = dataclasses.replace(
                 self.ui_preferences,

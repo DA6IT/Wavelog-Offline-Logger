@@ -29,6 +29,7 @@ from feature_dxpeditions import DxpeditionsFeatureMixin
 from feature_fastlog import FastLogFeatureMixin
 from feature_lifecycle import LifecycleFeatureMixin
 from feature_logbook import LogbookFeatureMixin
+from feature_online_services import OnlineServicesFeatureMixin
 from feature_profiles import ProfilesFeatureMixin
 from feature_rotor import RotorFeatureMixin
 from feature_qso_sync import QsoSyncFeatureMixin
@@ -54,6 +55,7 @@ class LoggerApp(
     UpdateFeatureMixin,
     UsageStatsFeatureMixin,
     WavelogOnlineFeatureMixin,
+    OnlineServicesFeatureMixin,
     ProfilesFeatureMixin,
     LifecycleFeatureMixin,
     LogbookFeatureMixin,
@@ -127,6 +129,7 @@ class LoggerApp(
         self._init_qso_sync_feature()
         self._init_qsl_feature()
         self._init_wavelog_online_feature()
+        self._init_online_services_feature()
         self._init_settings_feature()
         self._init_cat_feature()
         self._init_rotor_feature()
@@ -186,6 +189,8 @@ class LoggerApp(
         self.after(1300, self._maybe_startup_wsjtx_sync)
         self.after(1800, self._start_update_check)
         self.after(2500, self._start_wavelog_monitor)
+        if hasattr(self, "_start_online_auto_timer"):  # fake apps in tests lack the mixin
+            self._start_online_auto_timer()
         # Funkwetter (HamQSL): first download after the autostarts; the
         # feature's own hourly timer exists only while it is switched on.
         if hasattr(self, "_spacewx_startup"):  # fake apps in tests lack the mixin

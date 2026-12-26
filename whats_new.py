@@ -6,6 +6,11 @@ from __future__ import annotations
 
 WHATS_NEW: dict[str, tuple[str, ...]] = {
 
+    "1.0.0": (
+        "Online-Logbücher auch ohne Wavelog: Der Logger lädt deine QSOs direkt zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und testweise QRZCQ hoch und holt Bestätigungen von LoTW, eQSL.cc und QRZ.com ab. Einrichten unter Einstellungen → Online-Logbücher; standardmäßig ist alles aus.",
+        "Keine doppelten Uploads: Nutzt du Wavelog, übernimmt Wavelog das Hochladen wie bisher. Der Logger holt dann nur Bestätigungen ab.",
+        "eQSL-Karten ansehen: Klicke im Logbuch auf ✓ in der Spalte eQSL. Die Karte lässt sich speichern und bleibt danach auch offline verfügbar.",
+    ),
     "0.26.0": (
         "Die Statistik hat jetzt Reiter: Reichweite (ODX, Entfernungen je Band), DXCC & Diplome (DXCC je Band, Kontinente, CQ-/ITU-Zonen, Locator-Felder, US-Staaten, IOTA), Zeit (Monate, Wochentage, Uhrzeit × Band), Signal (Rapporte) und eine Karte deiner QSOs – als Weltkarte oder als Großkreiskarte ab deinem QTH. Welche Dienste als Bestätigung zählen (LoTW, QRZ, eQSL, ClubLog, DCL), stellst du selbst ein.",
         "Funkwetter oben im Fenster: SFI, K- und A-Index und eine Ampel je Bandgruppe für Tag oder Nacht an deinem QTH, Details beim Überfahren (Daten: N0NBH · hamqsl.com). Neu geloggte QSOs bekommen SFI, A- und K-Index automatisch eingetragen. Beides lässt sich unter Einstellungen → Allgemein abschalten.",
@@ -126,6 +131,11 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
 
 WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 
+    "1.0.0": (
+        "Online logbooks without Wavelog: the logger uploads your QSOs directly to LoTW (through TQSL), eQSL.cc, Club Log, QRZ.com and, as a trial, QRZCQ, and fetches confirmations from LoTW, eQSL.cc and QRZ.com. Set it up under Settings → Online logbooks; everything is off by default.",
+        "No duplicate uploads: if you use Wavelog, Wavelog keeps doing the uploads. The logger then only fetches confirmations.",
+        "View eQSL cards: click ✓ in the eQSL column of the logbook. The card can be saved and stays available offline.",
+    ),
     "0.26.0": (
         "Statistics now have tabs: Distance (ODX, distances per band), DXCC & awards (DXCC per band, continents, CQ/ITU zones, grid squares, US states, IOTA), Time (months, weekdays, time × band), Signal (reports) and a map of your QSOs – as a world map or a great-circle map centred on your QTH. You choose which services count as a confirmation (LoTW, QRZ, eQSL, ClubLog, DCL).",
         "Space weather at the top of the window: SFI, K and A index and a traffic light per band group for day or night at your QTH, details on hover (data: N0NBH · hamqsl.com). Newly logged QSOs get SFI, A and K index filled in automatically. Both can be switched off under Settings → General.",
