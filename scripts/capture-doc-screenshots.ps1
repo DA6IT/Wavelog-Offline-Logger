@@ -1,5 +1,7 @@
 param(
-    [string]$OutputDirectory = ""
+    [string]$OutputDirectory = "",
+    [switch]$WarnClipped,
+    [switch]$CheckOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,14 +27,29 @@ $pythonCandidates += @(
     (Join-Path $projectRoot "build\doc-python312\python.exe")
 )
 
+# The Python of an installed logger has no Pillow of its own; the launcher
+# keeps it in the newest app folder.
+$appFolder = Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA "AFU-Tools\WavelogOfflineLogger") -Directory -Filter "app-v*" -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -notlike "*-x86" -and (Test-Path -LiteralPath (Join-Path $_.FullName "PIL\__init__.py")) } |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($appFolder) {
+    $env:PYTHONPATH = $appFolder.FullName
+}
+$env:PYTHONUTF8 = "1"
+$env:PYTHONDONTWRITEBYTECODE = "1"
+
 $python = $null
 foreach ($candidate in ($pythonCandidates | Select-Object -Unique)) {
     if (-not (Test-Path -LiteralPath $candidate)) {
         continue
     }
 
+    # Windows PowerShell turns stderr of a program into an error when "Stop" is set.
+    $ErrorActionPreference = "Continue"
     & $candidate -c "import tkinter; from PIL import Image, ImageGrab" 2>$null
-    if ($LASTEXITCODE -eq 0) {
+    $usable = $LASTEXITCODE -eq 0
+    $ErrorActionPreference = "Stop"
+    if ($usable) {
         $python = $candidate
         break
     }
@@ -45,11 +62,22 @@ if (-not $python) {
 }
 
 Write-Host "Screenshot-Python: $python"
+if ($CheckOnly) {
+    Write-Host "Pruefung in Ordnung, es wurden keine Bilder aufgenommen."
+    return
+}
 
 Write-Host "Erzeuge vollstaendigen Screenshot-Satz mit isolierten Demo-Daten ..."
-& $python (Join-Path $PSScriptRoot "capture-doc-screenshots.py") --output $OutputDirectory
-if ($LASTEXITCODE -ne 0) {
-    throw "Screenshot-Aufnahme fehlgeschlagen ($LASTEXITCODE)."
+$captureArguments = @((Join-Path $PSScriptRoot "capture-doc-screenshots.py"), "--output", $OutputDirectory)
+if ($WarnClipped) {
+    $captureArguments += "--warn-clipped"
+}
+$ErrorActionPreference = "Continue"
+& $python @captureArguments 2>&1 | ForEach-Object { "$_" }
+$captureResult = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+if ($captureResult -ne 0) {
+    throw "Screenshot-Aufnahme fehlgeschlagen ($captureResult)."
 }
 
 $required = @(
@@ -64,8 +92,16 @@ $required = @(
     "en/cat-setup.png", "en/cat-flrig.png", "en/dx-cluster.png",
     "en/udp-logging.png", "en/settings-general.png", "en/settings-wavelog.png",
     "en/settings-callbook.png", "en/settings-data-connections.png",
-    "en/sync-progress-running.png", "en/sync-progress-complete.png"
+    "en/sync-progress-running.png", "en/sync-progress-complete.png",
+    "qsl-album-english-dark.png"
 )
+foreach ($name in @(
+    "eqsl-card-viewer.png", "qsl-album.png", "statistics-reach.png", "statistics-awards.png", "statistics-time.png",
+    "statistics-signal.png", "statistics-map.png", "settings-station.png", "settings-dx-alarm.png",
+    "interfaces-online-logbooks.png", "interfaces-qsl-card-manager.png", "interfaces-wsjtx.png"
+)) {
+    $required += @($name, "en/$name")
+}
 $missing = $required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $OutputDirectory $_)) }
 if ($missing) {
     throw "Folgende Pflicht-Screenshots fehlen: $($missing -join ', ')"
