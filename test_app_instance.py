@@ -411,7 +411,7 @@ class TaskbarRelaunchTests(unittest.TestCase):
         self.assertEqual(dict(values), {
             2: f'"{launcher}"',
             3: f"{launcher},0",
-            4: "DA6IT.de Wavelog Offline Logger",
+            4: "DA6IT QSODesk",
             5: notifications.APP_USER_MODEL_ID,
         })
 

@@ -14,7 +14,7 @@ RT_ICON = 3
 RT_GROUP_ICON = 14
 RT_VERSION = 16
 LANG_EN_US = 0x0409
-PRODUCT_NAME = "DA6IT.de Wavelog Offline Logger"
+PRODUCT_NAME = "DA6IT QSODesk"
 
 
 def _windows_error(action: str) -> OSError:
@@ -97,7 +97,7 @@ def _build_version_info(version: str, original_filename: str) -> bytes:
         "CompanyName": "DA6IT.de",
         "FileDescription": PRODUCT_NAME,
         "FileVersion": version,
-        "InternalName": "WavelogOfflineLogger",
+        "InternalName": "QSODesk",
         "LegalCopyright": "Copyright © DA6IT",
         "OriginalFilename": original_filename,
         "ProductName": PRODUCT_NAME,

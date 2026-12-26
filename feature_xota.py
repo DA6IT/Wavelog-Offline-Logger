@@ -62,7 +62,7 @@ class XotaFeatureMixin:
         ttk.Entry(form, textvariable=self.xota_vars["note"]).grid(row=note_row+1, column=0, columnspan=4, sticky="ew", pady=(2, 8))
         controls = ttk.Frame(form, style="Card.TFrame"); controls.grid(row=note_row+2, column=0, columnspan=4, sticky="ew")
         for column in range(4):
-            controls.columnconfigure(column, weight=1, uniform="xota-form-actions")
+            controls.columnconfigure(column, weight=1)
         self.xota_gps_button = ttk.Button(controls, text="Aktuellen Standort verwenden", style="Secondary.TButton", command=self._xota_use_gps)
         self.xota_geocode_button = ttk.Button(controls, text="Standortdaten online ergänzen", style="Secondary.TButton", command=self._xota_reverse_geocode)
         self.xota_find_button = ttk.Button(controls, text="Mögliche Referenzen suchen", style="Secondary.TButton", command=self._xota_find_references)
@@ -124,13 +124,13 @@ class XotaFeatureMixin:
         full = {
             self.xota_wavelog_button: "Mit Wavelog verbinden & synchronisieren",
             self.xota_finish_button: "Aktivierung beenden",
-            self.xota_gps_button: "Aktuellen Standort verwenden",
-            self.xota_geocode_button: "Standortdaten online ergänzen",
-            self.xota_find_button: "Mögliche Referenzen suchen",
+            self.xota_gps_button: "GPS übernehmen",
+            self.xota_geocode_button: "Standort ergänzen",
+            self.xota_find_button: "Referenzen suchen",
             self.xota_start_button: "Aktivierung starten",
-            self.xota_accept_button: "Ausgewählte Treffer übernehmen",
+            self.xota_accept_button: "Treffer übernehmen",
             self.xota_map_button: "POTA-Grenze prüfen",
-            self.xota_update_button: "Referenzdaten aktualisieren",
+            self.xota_update_button: "Daten aktualisieren",
             self.xota_repeat_button: "Ausgewählte Aktivierung wiederholen",
         }
         short = {

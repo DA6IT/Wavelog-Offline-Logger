@@ -7,6 +7,7 @@ import threading
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
+from online_services import merge_statuses
 from ui_theme import theme
 from feature_stats_data import (
     CONFIRM_SERVICE_LABELS,
@@ -248,7 +249,7 @@ class StatsFeatureMixin:
         def rewrap(event, label=sub_label):
             wrap = max(60, int(event.width) - 2)
             try:
-                if int(float(label.cget("wraplength"))) != wrap:
+                if int(float(str(label.cget("wraplength")))) != wrap:
                     label.configure(wraplength=wrap)
             except tk.TclError:
                 pass
@@ -801,6 +802,7 @@ class StatsFeatureMixin:
             "qsos": getattr(self, "_qso_cached_qsos", []),
             "meta_by_id": getattr(self, "_qso_cached_meta_by_id", {}),
             "qsl_by_wid": getattr(self, "_qso_cached_qsl_by_wid", {}),
+            "direct_qsl": getattr(self, "_qso_cached_direct_qsl", {}),
             "now": datetime.now(timezone.utc),
             "country_db": getattr(self, "country_db", None),
             "all_operators_label": self._tr("Alle Operatoren"),
@@ -871,6 +873,7 @@ class StatsFeatureMixin:
         qsos = request["qsos"]
         meta_by_id = request["meta_by_id"]
         qsl_by_wid = request["qsl_by_wid"]
+        direct_qsl = request.get("direct_qsl") or {}
         country_db = request["country_db"]
         key = request["key"]
         _generation, period, operator, services, home_locator = key
@@ -892,6 +895,7 @@ class StatsFeatureMixin:
             filtered,
             meta_by_id=meta_by_id,
             qsl_by_wid=qsl_by_wid,
+            direct_qsl=direct_qsl,
             country_lookup=country_db.lookup if country_db is not None else None,
             services=services,
             home_locator=home_locator,
@@ -909,16 +913,21 @@ class StatsFeatureMixin:
             local_id = str(q.get("local_id") or "")
             meta = meta_by_id.get(local_id)
             wid = meta.get("wavelog_id") if meta else None
+            direct = direct_qsl.get(local_id)
+            st = {}
             if wid is not None:
                 linked += 1
                 try:
                     st = qsl_by_wid.get(int(wid), {})
                 except (TypeError, ValueError):
                     st = {}
-                for svc in qsl:
-                    qsl[svc][str(st.get(svc, "unknown"))] += 1
             else:
                 local += 1
+            if direct:
+                st = merge_statuses(st, direct)
+            if wid is not None or direct:
+                for svc in qsl:
+                    qsl[svc][str(st.get(svc, "unknown"))] += 1
             if meta and meta.get("status") in ("modified", "conflict", "error", "pending_delete"):
                 issues += 1
             pota += 1 if q.get("pota_ref") or q.get("my_pota_ref") else 0

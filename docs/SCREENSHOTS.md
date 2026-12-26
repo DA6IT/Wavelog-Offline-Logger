@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](en/SCREENSHOTS.md)
 
-Die Bilder zeigen Version 0.21.0 mit automatisch erzeugten, isolierten Demo-Daten. Der Prozess greift weder auf echte Logger-Profile noch auf Funkgerät, Netzwerk, API-Tokens oder persönliche ADI-Dateien zu.
+Die Bilder zeigen Version 1.0.0 mit automatisch erzeugten, isolierten Demo-Daten. Der Prozess greift weder auf echte Logger-Profile noch auf Funkgerät, Netzwerk, API-Tokens oder persönliche ADI-Dateien zu.
 
 ## QSO loggen
 
@@ -16,6 +16,8 @@ Die Bilder zeigen Version 0.21.0 mit automatisch erzeugten, isolierten Demo-Date
 
 ![Contest Logging](screenshots/contest-logging.png)
 
+![Cabrillo exportieren](screenshots/cabrillo-export.png)
+
 ## xOTA
 
 ![xOTA-Aktivierung mit mehreren möglichen Referenzen](screenshots/xota.png)
@@ -23,6 +25,14 @@ Die Bilder zeigen Version 0.21.0 mit automatisch erzeugten, isolierten Demo-Date
 ## Logbuch und Sync
 
 ![Logbuch und Sync](screenshots/logbook-sync.png)
+
+## eQSL-Karte groß ansehen
+
+![eQSL-Karte groß ansehen](screenshots/eqsl-card-viewer.png)
+
+## QSL-Album
+
+![QSL-Album](screenshots/qsl-album.png)
 
 ## QSL Card Manager
 
@@ -35,6 +45,26 @@ Die Bilder zeigen Version 0.21.0 mit automatisch erzeugten, isolierten Demo-Date
 ## Statistiken
 
 ![Statistiken](screenshots/statistics.png)
+
+## Statistik – Reichweite
+
+![Statistik – Reichweite](screenshots/statistics-reach.png)
+
+## Statistik – DXCC und Diplome
+
+![Statistik – DXCC und Diplome](screenshots/statistics-awards.png)
+
+## Statistik – Zeit
+
+![Statistik – Zeit](screenshots/statistics-time.png)
+
+## Statistik – Signal
+
+![Statistik – Signal](screenshots/statistics-signal.png)
+
+## Statistik – Karte
+
+![Statistik – Karte](screenshots/statistics-map.png)
 
 ## CAT Setup
 
@@ -56,6 +86,14 @@ Die Bilder zeigen Version 0.21.0 mit automatisch erzeugten, isolierten Demo-Date
 
 ![Allgemeine Einstellungen](screenshots/settings-general.png)
 
+## Einstellungen – Station & Logdateien
+
+![Einstellungen – Station & Logdateien](screenshots/settings-station.png)
+
+## Einstellungen – DX-Alarm
+
+![Einstellungen – DX-Alarm](screenshots/settings-dx-alarm.png)
+
 ## Einstellungen – Nutzungsstatistik
 
 ![Nutzungsstatistik mit Installations-ID und Löschfunktion](screenshots/settings-usage-statistics.png)
@@ -68,15 +106,31 @@ Die Bilder zeigen Version 0.21.0 mit automatisch erzeugten, isolierten Demo-Date
 
 ![Englische Oberfläche im Dark-Theme](screenshots/qso-logging-english-dark.png)
 
-## Einstellungen – Station & Wavelog
+## QSL-Album im Dark-Theme
+
+![QSL-Album im Dark-Theme](screenshots/qsl-album-english-dark.png)
+
+## Schnittstellen – Wavelog
 
 ![Station und Wavelog](screenshots/settings-wavelog.png)
 
-## Einstellungen – Callbook & Online-Dienste
+## Schnittstellen – Online-Logbücher
+
+![Schnittstellen – Online-Logbücher](screenshots/interfaces-online-logbooks.png)
+
+## Schnittstellen – QSL Card Manager
+
+![Schnittstellen – QSL Card Manager](screenshots/interfaces-qsl-card-manager.png)
+
+## Schnittstellen – WSJT-X / WS Sync
+
+![Schnittstellen – WSJT-X / WS Sync](screenshots/interfaces-wsjtx.png)
+
+## Schnittstellen – Callbook
 
 ![Callbook und Online-Dienste](screenshots/settings-callbook.png)
 
-## Einstellungen – Daten & Verbindungen
+## Schnittstellen – DX-Spotter & xOTA
 
 ![Daten und Verbindungen](screenshots/settings-data-connections.png)
 
@@ -95,5 +149,7 @@ Unter Windows aus einer interaktiven PowerShell im Projektordner:
 ```powershell
 .\scripts\capture-doc-screenshots.ps1
 ```
+
+Ohne Projektordner genügt ein Doppelklick auf `scripts/Logger-Screenshots-erstellen.cmd`: Die Datei lädt den aktuellen Stand, nutzt das Python des installierten Loggers und legt die Bilder daneben in `Logger-Screenshots` ab.
 
 Das Skript erzeugt alle Pflichtbilder neu, validiert den vollständigen Satz und löscht sein temporäres Demo-Profil anschließend wieder.

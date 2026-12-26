@@ -74,7 +74,7 @@ class IdentityTests(unittest.TestCase):
         with mock.patch.object(sys, "platform", "win32"), mock.patch.dict(sys.modules, {"winreg": fake}):
             self.assertTrue(notifications.register_windows_app_identity(Path("C:/x/icon.png")))
             self.assertTrue(notifications.register_windows_app_identity(Path("C:/x/icon.png")))
-        self.assertEqual(store["DisplayName"], "DA6IT.de Wavelog Offline Logger")
+        self.assertEqual(store["DisplayName"], "DA6IT QSODesk")
         self.assertEqual(store["IconUri"], str(Path("C:/x/icon.png")))
         self.assertEqual(sorted(writes), ["DisplayName", "IconBackgroundColor", "IconUri"])
 

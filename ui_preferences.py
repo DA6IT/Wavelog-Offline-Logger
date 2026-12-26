@@ -246,6 +246,13 @@ ENGLISH = {
     "QSOs nach Mode": "QSOs by mode", "QSOs nach Operator": "QSOs by operator",
     "ADI-Ordner öffnen": "Open ADI folder", "Aktivieren": "Enable", "Andere Logprogramme": "Other logging programs",
     "Bind-Adresse": "Bind address", "CAT-/COM-Schnittstelle": "CAT / COM interface", "CAT-Status": "CAT status",
+    "Cabrillo exportieren …": "Export Cabrillo …",
+    "Deutsche Stationen senden hier den DOK statt einer Nummer: nur „Exchange (Text)“ ankreuzen und den eigenen DOK bei „Gesendeter Text-Exchange“ eintragen (ohne Mitgliedschaft NM). Nummern ausländischer Stationen kommen ebenfalls ins Textfeld.":
+        "German stations send their DOK instead of a number here: tick only “Exchange (Text)” and enter your own DOK as sent text exchange (NM for non-members). Numbers of foreign stations go into the text field as well.",
+    "Deutsche Stationen senden hier Nummer und DOK: „Seriennummer“ und „Exchange (Text)“ ankreuzen und den eigenen DOK bei „Gesendeter Text-Exchange“ eintragen (ohne Mitgliedschaft NM).":
+        "German stations send number and DOK here: tick serial number and “Exchange (Text)” and enter your own DOK as sent text exchange (NM for non-members).",
+    "Hier wird die Zone gesendet, keine Nummer: nur „Exchange (Text)“ ankreuzen und die eigene Zone bei „Gesendeter Text-Exchange“ eintragen (Deutschland: CQ-Zone 14, ITU-Zone 28).":
+        "Stations send their zone here, not a number: tick only “Exchange (Text)” and enter your own zone as sent text exchange (Germany: CQ zone 14, ITU zone 28).",
     "Contest-Preset": "Contest preset", "Contest-QSO loggen": "Log contest QSO", "Contest-Session": "Contest session",
     "Mit Wavelog abgleichen": "Sync with Wavelog", "ADIF Contest-ID": "ADIF contest ID",
     "Contest (ADIF-Name)": "Contest (ADIF name)", "Standardband": "Default band",
@@ -317,7 +324,7 @@ ENGLISH = {
     "Der aktuelle Filter zeigt keine QSOs.": "The current filter shows no QSOs.",
     "WSJT-X / WS abgleichen": "Sync WSJT-X / WS", "WSJT-X / WS Sync": "WSJT-X / WS Sync",
     "Es läuft bereits eine Synchronisierung.": "A synchronization is already running.",
-    "Bitte zuerst unter Einstellungen → WSJT-X / WS Sync das Profil bzw. die Logdatei auswählen.": "First select the profile or log file under Settings → WSJT-X / WS Sync.",
+    "Bitte zuerst unter Schnittstellen → WSJT-X / WS Sync das Profil bzw. die Logdatei auswählen.": "First select the profile or log file under Interfaces → WSJT-X / WS Sync.",
     "Speicherung": "Storage", "Standardband / Mode": "Default band / mode", "Synchronisieren": "Synchronize",
     "UDP Logging beim App-Start automatisch starten": "Start UDP logging automatically when the app starts",
     "UDP Logging beim App-Start und Profilwechsel automatisch starten": "Start UDP logging automatically at app startup and profile changes",
@@ -815,3 +822,92 @@ ENGLISH.update({
         'never into imports. Takes effect immediately.'
     ),
 })
+
+
+# Interfaces page (v1.0.0).
+ENGLISH.update({
+    "Schnittstellen": "Interfaces",
+    "Wavelog, Online-Logbücher und andere Dienste verbinden.": "Connect Wavelog, online logbooks and other services.",
+    "App, Stationsprofil und lokale Logdateien verwalten.": "Manage the app, station profile and local log files.",
+    "Station & Logdateien": "Station & log files",
+    "Automatischer Abgleich": "Automatic sync",
+    "DX-Spotter & xOTA": "DX spotter & xOTA",
+    "Weitere:": "More:",
+    "Auto-Sync Verzögerung": "Auto sync delay",
+    "xOTA-Datenquellen": "xOTA data sources",
+    "Nach erfolgreichem Verbindungstest werden hier API-Version, Core-Version und die aktuellen Mail-Limits angezeigt.":
+        "After a successful connection test, the API version, core version and current mail limits are shown here.",
+})
+
+
+# Texts that were still German in the English interface (v1.0.0).
+ENGLISH.update({
+    "CAT ist deaktiviert.": "CAT is disabled.",
+    "✓ CAT verbunden · warte auf Funkgerätedaten …": "✓ CAT connected · waiting for radio data …",
+    "QSO-Index wird im Hintergrund geladen …": "Loading QSO index in the background …",
+    "Online-Logbücher": "Online logbooks",
+    "Kontrollkopie wird mit DA6IT.de abgeglichen …": "Syncing control copy setting with DA6IT.de …",
+    "Bootstrap wird von DA6IT.de geladen …": "Loading settings from DA6IT.de …",
+    "Keine gültigen Serverdaten geladen.": "No valid server data loaded.",
+    "Bitte eine gültige E-Mail-Adresse eintragen.": "Please enter a valid e-mail address.",
+    "Kontrollkopie ist deaktiviert.": "Control copy is disabled.",
+    "ADIF importieren": "Import ADIF",
+    "Alle Dateien": "All files", "ADIF-Datei": "ADIF file", "ADIF-Dateien": "ADIF files", "ZIP-Backup": "ZIP backup",
+    "Flusssteuerung": "Flow control", "Jetzt synchronisieren": "Synchronize now", "Vorschau": "Preview",
+    "Stationsprofil": "Station profile", "Aktives Motiv": "Active design",
+    "✓ QSL Card Manager verbunden": "✓ QSL Card Manager connected",
+    "Bitte zuerst einen Connection Key eintragen.": "Please enter a connection key first.",
+    "WSJT-X/WS Sync fehlgeschlagen": "WSJT-X/WS sync failed",
+    "Ort / QTH": "City / QTH", "Bundesland / State": "State", "CQ-Zone": "CQ zone", "ITU-Zone": "ITU zone",
+    "GPS-Genauigkeit (m)": "GPS accuracy (m)", "Notiz": "Note", "Programm": "Program", "Referenz": "Reference",
+    "Referenzen": "References", "Distanz": "Distance", "Hinweis": "Remark",
+    "Seriennr. gesendet": "Serial sent", "Seriennr. empfangen": "Serial received",
+    "ADIF exportieren": "Export ADIF",
+    "QSL E-Mail senden": "Send QSL e-mail",
+    "Breitengrad": "Latitude",
+    "Längengrad": "Longitude",
+    "BÄNDER": "BANDS",
+    "Motive vom Server laden": "Load designs from server",
+    "Noch keine Motive lokal geladen.": "No designs loaded locally yet.",
+    "Noch kein QSL-Sync in dieser Sitzung.": "No QSL sync in this session yet.",
+    "Noch kein Serverstatus in dieser Sitzung.": "No server status in this session yet.",
+    "Noch keine Sync-Ergebnisse vorhanden.": "No sync results yet.",
+    "eQSL-Liste wird vorbereitet …": "Preparing eQSL list …",
+    "QSL-Status: ✓ bestätigt · ↑ gesendet/hochgeladen · … wartet · — kein Status · ? nicht verfügbar · E-Mail QSL: ✅ versendet · — nicht versendet":
+        "QSL status: ✓ confirmed · ↑ sent/uploaded · … queued · — no status · ? unavailable · E-mail QSL: ✅ sent · — not sent",
+    "Die Auto-Sync-Verzögerung startet mit dem ersten neuen QSO eines Batches und wird durch weitere QSOs nicht verlängert.":
+        "The auto sync delay starts with the first new QSO of a batch and is not extended by further QSOs.",
+    "Der QSL Card Manager ist fester Bestandteil des Loggers. Die Verbindung erfolgt ausschließlich zur DA6IT.de QSL API. Es kann keine eigene oder fremde API-URL eingetragen werden.":
+        "The QSL Card Manager is a built-in part of the logger. It only connects to the DA6IT.de QSL API. You cannot enter a custom or third-party API URL.",
+    "Den Connection Key erzeugst du im QSL Card Manager auf DA6IT.de. Es wird kein WordPress-Passwort im Logger benötigt.":
+        "Create the connection key in the QSL Card Manager on DA6IT.de. The logger does not need a WordPress password.",
+    "Vorlagen, Versandlimits, Queue-Status und verfügbare Funktionen werden vom DA6IT.de QSL Card Manager vorgegeben. Der Logger übernimmt diese Werte über den Bootstrap-Endpunkt und hardcodiert keine Versandlimits.":
+        "Templates, sending limits, queue status and available functions are defined by the DA6IT.de QSL Card Manager. The logger reads these values from the server and has no fixed sending limits of its own.",
+    "Die Kontrollkopie wird privat per BCC mit derselben QSL-Karte verschickt. Die Gegenstation sieht diese Adresse nicht. Bei einer neuen, vom QSL-Account abweichenden Adresse muss die Änderung einmal über die Account-E-Mail freigegeben werden.":
+        "The control copy is sent privately by BCC with the same QSL card. The other station does not see this address. A new address that differs from the QSL account has to be approved once via the account e-mail.",
+    "Empfohlen: In WSJT-X unter File > Settings > Reporting beim UDP Server 127.0.0.1 und denselben freien Port eintragen (typisch 2237). Der Logger erkennt das native WSJT-X-Protokoll automatisch.\n\nFalls der primäre WSJT-X-Port bereits von JTAlert, GridTracker oder einem anderen Programm belegt ist, kann alternativ der 'logged contact ADIF broadcast' auf einen zweiten freien Port (zum Beispiel 2333) zeigen. Auch dieses ADIF-Format wird automatisch erkannt.":
+        "Recommended: in WSJT-X, open File > Settings > Reporting and enter 127.0.0.1 and the same free port for the UDP server (usually 2237). The logger detects the native WSJT-X protocol automatically.\n\nIf JTAlert, GridTracker or another program already uses the primary WSJT-X port, the 'logged contact ADIF broadcast' can point to a second free port instead (for example 2333). This ADIF format is detected automatically as well.",
+    "Jedes empfangene QSO landet direkt in der ADI-Datei des aktiven Profils und erscheint als LOCAL ONLY im Logbuch. Es wird später über den normalen Wavelog-Sync übertragen. Fehlende Callbook-Felder werden über die konfigurierte Wavelog- oder QRZ.com-Quelle ergänzt; vorhandene Senderdaten bleiben erhalten. Ohne Internet wird unverändert lokal weitergeloggt. Mehrfach gesendete identische QSOs werden ignoriert.\n\nOptional kann der UDP-Empfänger beim App-Start automatisch gestartet werden.":
+        "Every received QSO goes straight into the ADI file of the active profile and appears in the logbook as LOCAL ONLY. It is transferred later by the normal Wavelog sync. Missing callbook fields are filled from the configured Wavelog or QRZ.com source; data from the sender is kept. Without Internet, local logging simply continues. Identical QSOs sent more than once are ignored.\n\nOptionally, the UDP receiver can start automatically with the app.",
+})
+# Texts with numbers or names in them.
+PHRASES = (
+    (" QSOs löschen", " QSOs: delete"),
+    (" · noch nicht synchronisiert", " · not synchronized yet"),
+    (" · letzter Sync ", " · last sync "),
+    (" · Zeit automatisch in UTC · LOCAL ONLY", " · time set automatically in UTC · LOCAL ONLY"),
+    ("Land / DXCC:  ", "DXCC entity:  "),
+    ("\nKontinent:     ", "\nContinent:     "),
+    ("Rotor: nicht verbunden", "Rotator: not connected"),
+    ("Rotor: verbunden · Position wird gelesen", "Rotator: connected · reading position"),
+    ("°\nZiel: ", "°\nTarget: "),
+    ("connected\nZiel: ", "connected\nTarget: "),
+    ("position\nZiel: ", "position\nTarget: "),
+    ("Preset auswählen und Session starten.\n", "Select a preset and start the session.\n"),
+    ("Seriennummer je Band; ", "Serial number per band; "),
+    ("Seriennummer je Operator; ", "Serial number per operator; "),
+    ("Seriennummer stationsweit; ", "Serial number for the whole station; "),
+    ("bereits zugeordnete QSOs bestimmen die nächste freie Nummer.", "QSOs already assigned determine the next free number."),
+    ("Noch nicht mit Wavelog verknüpft", "Not linked with Wavelog yet"),
+    *PHRASES,
+)

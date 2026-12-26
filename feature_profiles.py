@@ -159,6 +159,7 @@ class ProfilesFeatureMixin:
             if hasattr(self, "station_combo"):
                 self.station_combo.configure(values=[])
             self._load_settings_to_ui()
+            self._qsl_album_profile_changed()
             self.clear_qso_form()
             self.fast_log_session_started = datetime.now(timezone.utc)
             self.fast_log_session_ids.clear()

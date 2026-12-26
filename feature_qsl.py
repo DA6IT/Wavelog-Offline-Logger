@@ -2732,7 +2732,7 @@ class QslFeatureMixin:
             messagebox.showwarning(
                 "QSL Card Manager",
                 (
-                    "Bitte zuerst unter Einstellungen → QSL Card Manager "
+                    "Bitte zuerst unter Schnittstellen → QSL Card Manager "
                     "einen Connection Key eintragen und speichern."
                 ),
                 parent=self,

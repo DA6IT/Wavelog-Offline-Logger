@@ -20,7 +20,7 @@ Enable UDP, use the same free address and port in both apps, and point WSJT-X's 
 
 ## WSJT-X/WS sync finds no new QSOs
 
-After its first start WS (formerly WSJT-X Improved) writes only to its own folder `%LOCALAPPDATA%\WS` or `WS - <rig name>`. Select the WS profile under **Settings → WSJT-X / WS Sync** (the tab warns when an old WSJT-X folder is still selected) and check with **Synchronize with WSJT-X / WS now**. File and result of the last sync are shown below the button.
+After its first start WS (formerly WSJT-X Improved) writes only to its own folder `%LOCALAPPDATA%\WS` or `WS - <rig name>`. Select the WS profile under **Interfaces → WSJT-X / WS Sync** (the tab warns when an old WSJT-X folder is still selected) and check with **Synchronize with WSJT-X / WS now**. File and result of the last sync are shown below the button.
 
 ## Live DXpeditions stays empty
 
@@ -65,6 +65,14 @@ Space weather is on by default and loads from `hamqsl.com` at most once per hour
 ## Statistics show a different DXCC count than before
 
 Since v0.26.0 the statistics derive the DXCC entity from the callsign (CTY.DAT); WAE areas such as Sicily or European Turkey count for their DXCC entity (Italy or Turkey), and different spellings of imported QSOs no longer count twice. The number can therefore be lower than in 0.25. Choose what counts as "confirmed" under **Confirmed by** at the top (LoTW, QRZ, eQSL, ClubLog, DCL). Distances need your own locator (Settings) and at least 4-character locators of the other stations.
+
+## An online logbook does not accept QSOs
+
+Open **Interfaces → Online logbooks** and read the message of the service. If a service rejects the login, QSODesk pauses it until you save the credentials again. LoTW needs TQSL on the same computer with a valid certificate for your callsign. If Wavelog is set up in the profile, QSODesk deliberately uploads nothing to LoTW, eQSL.cc, Club Log and QRZ.com, because Wavelog does that.
+
+## The Cabrillo file cannot be saved
+
+The button stays grey while there are red notes above the preview. Often the DOK (NM for non-members), the power or the DX cluster answer is missing. For CQ WW and IARU HF, enter your zone in the field **Sent text**.
 
 ## Reporting a problem
 

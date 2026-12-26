@@ -43,8 +43,9 @@ SPEC_DIR="${BUILD_DIR}/spec"
 rm -rf "${BUILD_DIR}"
 mkdir -p "${PACKAGE_DIR}" "${SPEC_DIR}" "${OUTPUT_DIR}"
 
-APP_NAME="DA6IT.de Wavelog Offline Logger"
+APP_NAME="DA6IT QSODesk"
 "${PYTHON_BIN}" -m PyInstaller \
+  --hidden-import PIL._tkinter_finder \
   --noconfirm \
   --clean \
   --windowed \
@@ -87,7 +88,7 @@ if [[ "${ARCH_INFO}" != *"${ARCH}"* ]]; then
   exit 1
 fi
 
-ZIP_NAME="DA6IT.de-Wavelog-Offline-Logger-v${VERSION}-macos-${PACKAGE_ARCH}.zip"
+ZIP_NAME="DA6IT-QSODesk-v${VERSION}-macos-${PACKAGE_ARCH}.zip"
 ZIP_PATH="${OUTPUT_DIR}/${ZIP_NAME}"
 rm -f "${ZIP_PATH}" "${ZIP_PATH}.sha256"
 ditto -c -k --sequesterRsrc --keepParent "${APP_BUNDLE}" "${ZIP_PATH}"

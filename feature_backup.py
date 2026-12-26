@@ -16,7 +16,7 @@ class BackupFeatureMixin:
             parent=self,
             title="Logger-Backup speichern",
             defaultextension=".zip",
-            initialfile=f"Wavelog-Offline-Logger-Backup_{stamp}.zip",
+            initialfile=f"QSODesk-Backup_{stamp}.zip",
             filetypes=(("ZIP-Backup", "*.zip"), ("Alle Dateien", "*.*")),
         )
         if not destination:
@@ -64,6 +64,10 @@ class BackupFeatureMixin:
             icon="warning",
             parent=self,
         ):
+            return
+        if getattr(self, "sync_busy", False):
+            messagebox.showwarning(
+                "Backup wiederherstellen", "Bitte warten, bis die laufende Synchronisierung beendet ist.", parent=self)
             return
         recovery_dir = self.data_dir / "backups"
         recovery = recovery_dir / f"Vor-Wiederherstellung_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.zip"

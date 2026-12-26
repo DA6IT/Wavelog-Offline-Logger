@@ -275,6 +275,7 @@ def compute_extended_stats(
     *,
     meta_by_id: dict | None = None,
     qsl_by_wid: dict | None = None,
+    direct_qsl: dict | None = None,
     country_lookup: Callable[[str], Any] | None = None,
     services: Iterable[str] = DEFAULT_CONFIRM_SERVICES,
     home_locator: str = "",
@@ -293,6 +294,7 @@ def compute_extended_stats(
     max_year = datetime.now(timezone.utc).year + 1
     meta_by_id = meta_by_id or {}
     qsl_by_wid = qsl_by_wid or {}
+    direct_qsl = direct_qsl or {}
     services = tuple(s for s in (str(x).lower() for x in services) if s in CONFIRM_SERVICES)
 
     coord_memo: dict[str, tuple[float, float] | None] = {}
@@ -346,6 +348,9 @@ def compute_extended_stats(
         return found
 
     def confirmed_for(local_id: str) -> bool:
+        direct = direct_qsl.get(local_id)
+        if direct and any(direct.get(svc) == "confirmed" for svc in services):
+            return True
         meta = meta_by_id.get(local_id)
         wid = meta.get("wavelog_id") if meta else None
         if wid is None:

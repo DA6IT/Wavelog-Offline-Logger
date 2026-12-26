@@ -1072,12 +1072,12 @@ def _ws_hint_text(profile: WsjtxProfile, language: str) -> str:
         return (
             f"Note: WS was found ({profile.name}). WS writes new QSOs only to "
             f"{profile.log_path}; the selected WSJT-X log is no longer updated. "
-            "Select the WS profile in Settings → WSJT-X / WS Sync."
+            "Select the WS profile in Interfaces → WSJT-X / WS Sync."
         )
     return (
         f"Hinweis: WS gefunden ({profile.name}). WS schreibt neue QSOs nur noch in "
         f"{profile.log_path}; die gewählte WSJT-X-Datei wird nicht mehr fortgeschrieben. "
-        "Bitte unter Einstellungen → WSJT-X / WS Sync das WS-Profil wählen."
+        "Bitte unter Schnittstellen → WSJT-X / WS Sync das WS-Profil wählen."
     )
 
 
@@ -1132,12 +1132,12 @@ class WsjtxSyncSettingsPanel(ttk.Frame):
         ttk.Label(
             profile_card,
             text=(
-                "Wähle das WS- oder WSJT-X-Profil, das zu diesem Offline-Logger-Profil gehört. "
+                "Wähle das WS- oder WSJT-X-Profil, das zu diesem QSODesk-Profil gehört. "
                 "WS (früher WSJT-X Improved) wird unter „WS“ bzw. „WS - <Rigname>“ erkannt, "
                 "auch mit --rig-name gestartete Instanzen."
                 if de
                 else
-                "Select the WS or WSJT-X profile belonging to this Offline Logger profile. "
+                "Select the WS or WSJT-X profile belonging to this QSODesk profile. "
                 "WS (formerly WSJT-X Improved) is detected as \"WS\" or \"WS - <rig name>\", "
                 "including instances started with --rig-name."
             ),
@@ -1239,11 +1239,11 @@ class WsjtxSyncSettingsPanel(ttk.Frame):
         ttk.Label(
             timing_card,
             text=(
-                "Diese Optionen gelten nur für das aktuell ausgewählte Offline-Logger-Profil "
+                "Diese Optionen gelten nur für das aktuell ausgewählte QSODesk-Profil "
                 "und können unabhängig voneinander aktiviert werden."
                 if de
                 else
-                "These options apply only to the currently selected Offline Logger profile "
+                "These options apply only to the currently selected QSODesk profile "
                 "and can be enabled independently."
             ),
             style="Muted.Card.TLabel",
@@ -1252,13 +1252,13 @@ class WsjtxSyncSettingsPanel(ttk.Frame):
 
         ttk.Checkbutton(
             timing_card,
-            text="Beim Start des Offline Loggers" if de else "When the Offline Logger starts",
+            text="Beim Start von QSODesk" if de else "When QSODesk starts",
             variable=self.startup_var,
         ).grid(row=2, column=0, sticky="w", pady=4)
 
         ttk.Checkbutton(
             timing_card,
-            text="Beim Beenden des Offline Loggers" if de else "When the Offline Logger closes",
+            text="Beim Beenden von QSODesk" if de else "When QSODesk closes",
             variable=self.shutdown_var,
         ).grid(row=3, column=0, sticky="w", pady=4)
 

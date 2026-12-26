@@ -1,6 +1,6 @@
-# Wavelog Offline Logger — architecture and developer notes
+# QSODesk — architecture and developer notes
 
-> Version: 0.26.0
+> Version: 1.0.0
 > Goal: keep large functional areas independently maintainable without growing `app.py` back into a monolith.
 
 ## Overview
@@ -50,6 +50,7 @@ callbook.py
 xota.py
 wsjtx_sync.py
 qsl_eqsl.py
+online_services.py
 usage_stats.py
 ...
 ```
@@ -118,7 +119,7 @@ The Windows executable is a Go launcher. `bootstrap_windows.go` embeds all `feat
 
 Non-feature modules such as `app_common.py`, `ui_theme.py`, `dialogs.py`, `wsjtx_sync.py`, `qsl_eqsl.py` and `usage_stats.py` must be embedded explicitly.
 
-The runtime directory is derived from `appVersion`. For example, `0.26.0` becomes `app-v0260`, so a new release does not require a second hard-coded runtime-path update.
+The runtime directory is derived from `appVersion`. For example, `1.0.0` becomes `app-v100`, so a new release does not require a second hard-coded runtime-path update.
 
 Linux and macOS use PyInstaller with `app.py`; normal Python imports are discovered automatically, but real platform builds still need release smoke testing.
 
@@ -128,12 +129,12 @@ At minimum these values must match:
 
 ```python
 # logger_core.py
-VERSION = "0.26.0"
+VERSION = "1.0.0"
 ```
 
 ```go
 // bootstrap_windows.go
-appVersion = "0.26.0"
+appVersion = "1.0.0"
 ```
 
 The Windows build script verifies this relationship. `whats_new.py`, changelogs, user guides and release notes should be updated for every published version.
@@ -191,11 +192,11 @@ New/empty log files, editing, deletion, ADIF import and migration retain the ful
 
 ## Synchronization model
 
-The Offline Logger remains the local merge hub:
+QSODesk remains the local merge hub:
 
 ```text
-Wavelog  → Offline Logger ← WSJT-X
-Wavelog  ← Offline Logger → WSJT-X
+Wavelog  → QSODesk ← WSJT-X
+Wavelog  ← QSODesk → WSJT-X
 ```
 
 Core rules:

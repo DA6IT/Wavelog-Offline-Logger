@@ -52,7 +52,7 @@ try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $metadataUri = "https://pypi.org/pypi/Pillow/$PillowVersion/json"
     Write-Host "Lade Pillow-Metadaten von PyPI ..."
-    $metadata = Invoke-RestMethod -Uri $metadataUri -Headers @{ 'User-Agent' = 'DA6IT-Wavelog-Offline-Logger-Build' }
+    $metadata = Invoke-RestMethod -Uri $metadataUri -Headers @{ 'User-Agent' = 'DA6IT-QSODesk-Build' }
     $wheelSuffix = if ($Arch -eq 'x86') { '-cp312-cp312-win32.whl' } else { '-cp312-cp312-win_amd64.whl' }
     $wheelAsset = @($metadata.urls) | Where-Object {
         $candidateName = [string]$_.filename
@@ -73,7 +73,7 @@ try {
     New-Item -ItemType Directory -Path $downloadDirectory | Out-Null
     $wheelPath = Join-Path $downloadDirectory 'pillow.whl'
     Write-Host "Lade $($wheelAsset.filename) ..."
-    Invoke-WebRequest -Uri ([string]$wheelAsset.url) -OutFile $wheelPath -UseBasicParsing -Headers @{ 'User-Agent' = 'DA6IT-Wavelog-Offline-Logger-Build' }
+    Invoke-WebRequest -Uri ([string]$wheelAsset.url) -OutFile $wheelPath -UseBasicParsing -Headers @{ 'User-Agent' = 'DA6IT-QSODesk-Build' }
     $actualHash = (Get-FileHash -LiteralPath $wheelPath -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actualHash -ne $pinnedHash) {
         throw "Pillow-Pruefsumme stimmt nicht: $actualHash != $pinnedHash"

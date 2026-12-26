@@ -1,6 +1,6 @@
 """Built-in replacement for WaveLogGate.
 
-The DA6IT.de Wavelog Offline Logger already talks to the radio (Hamlib /
+DA6IT QSODesk already talks to the radio (Hamlib /
 FLRig through rigctld), the rotator (rotctld) and WSJT-X (UDP).  This module
 adds the three Wavelog-facing parts WaveLogGate provides, so a separate
 gateway is no longer needed:
@@ -42,7 +42,7 @@ from local_ports import PortConflict, tcp_port_conflict
 
 DEFAULT_QSY_PORT = 54321
 DEFAULT_WS_PORT = 54322
-DEFAULT_RADIO_NAME = "Offline Logger"
+DEFAULT_RADIO_NAME = "QSODesk"
 LOOPBACK = "127.0.0.1"
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 MAX_WS_PAYLOAD = 64 * 1024
@@ -230,7 +230,7 @@ class _QsyHTTPServer(ThreadingHTTPServer):
 
 
 class _QsyHandler(BaseHTTPRequestHandler):
-    server_version = "DA6IT-OfflineLogger-Gate"
+    server_version = "DA6IT-QSODesk-Gate"
     sys_version = ""
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002  (silence stderr)
@@ -277,7 +277,7 @@ class _QsyHandler(BaseHTTPRequestHandler):
             return
         parts = [p for p in urllib.parse.urlsplit(self.path).path.split("/") if p]
         if not parts:
-            self._reply(200, "DA6IT.de Wavelog Offline Logger QSY")
+            self._reply(200, "DA6IT QSODesk QSY")
             return
         try:
             frequency_hz = int(parts[0])
@@ -688,7 +688,7 @@ class WavelogGate:
             self.status["ws_clients"] = len(self._ws_clients)
             state = self._last_state if time.monotonic() - self._last_state_at < RADIO_STALE_AFTER else None
             name = self.config.radio_name
-        client.send_text(json.dumps({"type": "welcome", "message": "Connected to DA6IT.de Wavelog Offline Logger"}))
+        client.send_text(json.dumps({"type": "welcome", "message": "Connected to DA6IT QSODesk"}))
         if state is not None:
             # Fresh timestamp: an old one makes cat.js report a CAT timeout.
             client.send_text(json.dumps(state.ws_message(name), ensure_ascii=False, separators=(",", ":")))

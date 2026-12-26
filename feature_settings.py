@@ -33,20 +33,36 @@ class SettingsFeatureMixin:
         self.settings_notebook = notebook
         general_tab = ttk.Frame(notebook, padding=(2, 12))
         station_tab = ttk.Frame(notebook, padding=(2, 12))
-        online_tab = ttk.Frame(notebook, padding=(2, 12))
-        qsl_tab = ttk.Frame(notebook, padding=(2, 12))
-        data_tab = ttk.Frame(notebook, padding=(2, 12))
-        wsjtx_tab = ttk.Frame(notebook, padding=(2, 12))
         dx_alarm_tab = ttk.Frame(notebook, padding=(2, 12))
-        self.settings_wsjtx_tab = wsjtx_tab
         notebook.add(general_tab, text="Allgemein")
-        notebook.add(station_tab, text="Station & Wavelog")
-        notebook.add(online_tab, text="Callbook & Online-Dienste")
-        notebook.add(qsl_tab, text="QSL Card Manager")
-        notebook.add(data_tab, text="Daten & Verbindungen")
-        notebook.add(wsjtx_tab, text="WSJT-X / WS Sync")
+        notebook.add(station_tab, text="Station & Logdateien")
         notebook.add(dx_alarm_tab, text="DX-Alarm")
-        for tab in (general_tab, station_tab, online_tab, qsl_tab, data_tab, wsjtx_tab, dx_alarm_tab):
+
+        # Everything the logger connects to has its own page (v1.0.0).  The
+        # database keys and the shared "save" action are unchanged.
+        interfaces = self._new_page("interfaces")
+        interfaces.columnconfigure(0, weight=1)
+        interfaces.rowconfigure(0, weight=1)
+        links = ttk.Notebook(interfaces, style="Settings.TNotebook")
+        links.grid(row=0, column=0, sticky="nsew")
+        self.interfaces_notebook = links
+        wavelog_tab = ttk.Frame(links, padding=(2, 12))
+        online_logs_tab = ttk.Frame(links, padding=(2, 12))
+        online_tab = ttk.Frame(links, padding=(2, 12))
+        qsl_tab = ttk.Frame(links, padding=(2, 12))
+        wsjtx_tab = ttk.Frame(links, padding=(2, 12))
+        feeds_tab = ttk.Frame(links, padding=(2, 12))
+        self.settings_wavelog_tab = wavelog_tab
+        self.settings_online_logs_tab = online_logs_tab
+        self.settings_wsjtx_tab = wsjtx_tab
+        links.add(wavelog_tab, text="Wavelog")
+        links.add(online_logs_tab, text="Online-Logbücher")
+        links.add(online_tab, text="Callbook")
+        links.add(qsl_tab, text="QSL Card Manager")
+        links.add(wsjtx_tab, text="WSJT-X / WS Sync")
+        links.add(feeds_tab, text="DX-Spotter & xOTA")
+        for tab in (general_tab, station_tab, dx_alarm_tab, wavelog_tab, online_logs_tab, online_tab, qsl_tab,
+                    wsjtx_tab, feeds_tab):
             tab.columnconfigure(0, weight=1)
             tab.columnconfigure(1, weight=1)
             tab.rowconfigure(0, weight=1)
@@ -175,7 +191,7 @@ class SettingsFeatureMixin:
         hint = tk.Label(left, text="Die Aktivierungsreferenzen werden automatisch als MY_* Felder in jedes neue QSO geschrieben.", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 9), justify="left", wraplength=430)
         hint.grid(row=12, column=0, columnspan=2, sticky="w", pady=(12,0))
 
-        right = self._card(station_tab, row=0, column=1, sticky="nsew", padx=(8, 0))
+        right = self._card(wavelog_tab, row=0, column=0, sticky="nsew", padx=(0, 8))
         right.columnconfigure(0, weight=1)
         ttk.Label(right, text="Wavelog Sync", style="CardTitle.TLabel").grid(row=0, column=0, sticky="w")
         ttk.Label(right, text="API v2 (wl2_… Token). Manueller Sync bleibt immer möglich; optional wechselt die App automatisch in den Online-Modus. Für Callbook-Daten wird zusätzlich lookup:read benötigt.", style="Muted.Card.TLabel", wraplength=450).grid(row=1, column=0, sticky="w", pady=(3, 10))
@@ -203,14 +219,17 @@ class SettingsFeatureMixin:
             style="Muted.Card.TLabel", wraplength=450,
         ).grid(row=10, column=0, sticky="w", pady=(4, 6))
         ttk.Button(right, text="Werte aus Wavelog-Profil übernehmen", style="Secondary.TButton", command=self.copy_station_values).grid(row=11, column=0, sticky="w", pady=(4, 12))
-        ttk.Separator(right).grid(row=12, column=0, sticky="ew", pady=(2, 10))
+        sync_card = self._card(wavelog_tab, row=0, column=1, sticky="nsew", padx=(8, 0))
+        sync_card.columnconfigure(0, weight=1)
+        ttk.Label(sync_card, text="Automatischer Abgleich", style="CardTitle.TLabel").grid(
+            row=0, column=0, sticky="w", pady=(0, 8))
         ttk.Checkbutton(
-            right,
+            sync_card,
             text="Online-Modus: neue QSOs automatisch zu Wavelog pushen",
             variable=self.set_auto_sync_online,
-        ).grid(row=13, column=0, sticky="w")
-        auto_sync_delay_row = ttk.Frame(right, style="Card.TFrame")
-        auto_sync_delay_row.grid(row=14, column=0, sticky="ew", pady=(7, 0))
+        ).grid(row=1, column=0, sticky="w")
+        auto_sync_delay_row = ttk.Frame(sync_card, style="Card.TFrame")
+        auto_sync_delay_row.grid(row=2, column=0, sticky="ew", pady=(7, 0))
         ttk.Label(
             auto_sync_delay_row,
             text="Auto-Sync Verzögerung",
@@ -224,22 +243,22 @@ class SettingsFeatureMixin:
             width=9,
         ).pack(side="left", padx=(10, 0))
         ttk.Checkbutton(
-            right,
+            sync_card,
             text="Schnellen Delta-Sync beim App-Start ausführen",
             variable=self.set_delta_sync_on_start,
-        ).grid(row=15, column=0, sticky="w", pady=(6, 0))
+        ).grid(row=3, column=0, sticky="w", pady=(6, 0))
         ttk.Checkbutton(
-            right,
+            sync_card,
             text="Schnellen Delta-Sync beim Beenden ausführen",
             variable=self.set_delta_sync_on_exit,
-        ).grid(row=16, column=0, sticky="w", pady=(6, 0))
+        ).grid(row=4, column=0, sticky="w", pady=(6, 0))
         ttk.Label(
-            right,
+            sync_card,
             text="Die Auto-Sync-Verzögerung startet mit dem ersten neuen QSO eines Batches und wird durch weitere QSOs nicht verlängert.",
             style="Muted.Card.TLabel", wraplength=450,
-        ).grid(row=17, column=0, sticky="w", pady=(5, 0))
+        ).grid(row=5, column=0, sticky="w", pady=(5, 0))
 
-        callbook_card = self._card(online_tab, row=0, column=0, sticky="nsew", padx=(0, 8))
+        callbook_card = self._card(online_tab, row=0, column=0, columnspan=2, sticky="nsew")
         callbook_card.columnconfigure(0, weight=1)
         callbook_card.columnconfigure(1, weight=1)
         ttk.Label(callbook_card, text="Rufzeichen-Lookup", style="CardTitle.TLabel").grid(row=0, column=0, columnspan=2, sticky="w")
@@ -275,28 +294,6 @@ class SettingsFeatureMixin:
         ttk.Button(callbook_card, text="Callbook-Verbindung testen", style="Secondary.TButton", command=self.test_callbook).grid(row=10, column=0, columnspan=2, sticky="w", pady=(12, 7))
         self.callbook_test_label = tk.Label(callbook_card, text="", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 9), justify="left", anchor="w", wraplength=470)
         self.callbook_test_label.grid(row=11, column=0, columnspan=2, sticky="ew")
-
-        eqsl_card = self._card(online_tab, row=0, column=1, sticky="nsew", padx=(8, 0))
-        eqsl_card.columnconfigure(0, weight=1)
-        ttk.Label(eqsl_card, text="eQSL.cc", style="CardTitle.TLabel").grid(row=0, column=0, sticky="w")
-        coming = tk.Label(eqsl_card, text="COMING SOON", bg=theme.WARN_BADGE_BG, fg=theme.WARN, font=("Segoe UI Semibold", 8), padx=8, pady=3)
-        coming.grid(row=0, column=1, sticky="e")
-        ttk.Label(
-            eqsl_card,
-            text="Die Zugangsdaten können bereits profilspezifisch hinterlegt werden. Derzeit findet noch keine Verbindung, kein Download und kein Upload statt.",
-            style="Muted.Card.TLabel", wraplength=450,
-        ).grid(row=1, column=0, columnspan=2, sticky="w", pady=(5, 14))
-        self.set_eqsl_username = tk.StringVar()
-        self.set_eqsl_password = tk.StringVar()
-        ttk.Label(eqsl_card, text="eQSL.cc Benutzername", style="Card.TLabel").grid(row=2, column=0, columnspan=2, sticky="w", pady=(4, 3))
-        ttk.Entry(eqsl_card, textvariable=self.set_eqsl_username).grid(row=3, column=0, columnspan=2, sticky="ew")
-        ttk.Label(eqsl_card, text="eQSL.cc Passwort", style="Card.TLabel").grid(row=4, column=0, columnspan=2, sticky="w", pady=(10, 3))
-        ttk.Entry(eqsl_card, textvariable=self.set_eqsl_password, show="●").grid(row=5, column=0, columnspan=2, sticky="ew")
-        tk.Label(
-            eqsl_card, text="Coming soon – derzeit noch ohne Funktion.",
-            bg=theme.WARN_BADGE_BG, fg=theme.WARN, font=("Segoe UI Semibold", 10),
-            padx=12, pady=10, anchor="w",
-        ).grid(row=6, column=0, columnspan=2, sticky="ew", pady=(16, 0))
 
         qsl_connection_card = self._card(qsl_tab, row=0, column=0, sticky="nsew", padx=(0, 8))
         qsl_connection_card.columnconfigure(0, weight=1)
@@ -476,21 +473,22 @@ class SettingsFeatureMixin:
             pady=(8, 0),
         )
 
-        data_left = self._card(data_tab, row=0, column=0, sticky="nsew", padx=(0, 8))
-        data_left.columnconfigure(0, weight=1)
-        ttk.Label(data_left, text="Lokale Logdateien", style="CardTitle.TLabel").grid(row=0, column=0, sticky="w")
+        log_card = self._card(station_tab, row=0, column=1, sticky="nsew", padx=(8, 0))
+        log_card.columnconfigure(0, weight=1)
+        ttk.Label(log_card, text="Lokale Logdateien", style="CardTitle.TLabel").grid(row=0, column=0, sticky="w")
         ttk.Label(
-            data_left,
+            log_card,
             text="ADI bleibt das primäre Logbuchformat. Die SQLite-Datei enthält nur Einstellungen, Sync-Metadaten und den Callbook-Cache.",
             style="Muted.Card.TLabel", wraplength=450,
         ).grid(row=1, column=0, sticky="w", pady=(3, 12))
         self.set_log_dir = tk.StringVar()
-        logrow = ttk.Frame(data_left, style="Card.TFrame")
+        logrow = ttk.Frame(log_card, style="Card.TFrame")
         logrow.grid(row=2, column=0, sticky="ew", pady=(6, 0))
         logrow.columnconfigure(0, weight=1)
         ttk.Entry(logrow, textvariable=self.set_log_dir).grid(row=0, column=0, sticky="ew")
         ttk.Button(logrow, text="…", width=4, command=self.choose_log_dir).grid(row=0, column=1, padx=(6, 0))
-        ttk.Separator(data_left).grid(row=3, column=0, sticky="ew", pady=14)
+        data_left = self._card(feeds_tab, row=0, column=1, sticky="nsew", padx=(8, 0))
+        data_left.columnconfigure(0, weight=1)
         ttk.Label(data_left, text="xOTA-Datenquellen", style="CardTitle.TLabel").grid(row=4, column=0, sticky="w")
         ttk.Label(
             data_left,
@@ -508,7 +506,7 @@ class SettingsFeatureMixin:
             ttk.Label(data_left, text=label, style="Card.TLabel").grid(row=row, column=0, sticky="w", pady=(5, 2))
             ttk.Entry(data_left, textvariable=variable).grid(row=row+1, column=0, sticky="ew")
 
-        spotter = self._card(data_tab, row=0, column=1, sticky="nsew", padx=(8, 0))
+        spotter = self._card(feeds_tab, row=0, column=0, sticky="nsew", padx=(0, 8))
         spotter.columnconfigure(0, weight=2)
         spotter.columnconfigure(1, weight=1)
         spotter.columnconfigure(2, weight=2)
@@ -522,7 +520,7 @@ class SettingsFeatureMixin:
                 "DXSpider-Verbindung automatisch aufgebaut. Sie benötigt Internet; ohne Verbindung "
                 "wird nichts gesendet. Das Login-Rufzeichen kommt immer aus dem aktiven Stationsprofil."
             ),
-            style="Muted.Card.TLabel", wraplength=1050,
+            style="Muted.Card.TLabel", wraplength=450,
         ).grid(row=1, column=0, columnspan=3, sticky="w", pady=(3, 8))
         self.dx_spotter_host_var = tk.StringVar(value=DEFAULT_SPOTTER_HOST)
         self.dx_spotter_port_var = tk.StringVar(value=str(DEFAULT_SPOTTER_PORT))
@@ -560,6 +558,7 @@ class SettingsFeatureMixin:
             sticky="nsew",
         )
 
+        self._build_online_services_settings(online_logs_tab)
         self._build_dx_alarm_settings(dx_alarm_tab)
 
         # Descriptive copy remains visible at normal size.  In compact
@@ -576,12 +575,35 @@ class SettingsFeatureMixin:
                     except tk.TclError:
                         pass
         collect_optional_help(notebook)
+        collect_optional_help(links)
         self._settings_optional_help.append(hint)
 
-        savebar = ttk.Frame(p)
-        savebar.grid(row=1, column=0, sticky="ew", pady=(10, 0))
-        ttk.Label(savebar, text="Stationsdaten sind profilspezifisch; Sprache und Theme gelten app-weit.", foreground=theme.MUTED).pack(side="left")
-        ttk.Button(savebar, text="Einstellungen speichern", style="Primary.TButton", command=self.save_settings).pack(side="right")
+        for page in (p, interfaces):
+            savebar = ttk.Frame(page)
+            savebar.grid(row=1, column=0, sticky="ew", pady=(10, 0))
+            if page is interfaces:
+                # Links with their own page (live status and operation).
+                ttk.Label(savebar, text="Weitere:", foreground=theme.MUTED).pack(side="left")
+                for target, label in (("udp_log", "UDP Logging"), ("cat", "CAT Setup"), ("dx_cluster", "DX Cluster")):
+                    ttk.Button(
+                        savebar, text=label, style="Secondary.TButton",
+                        command=lambda name=target: self._show_page(name),
+                    ).pack(side="left", padx=(8, 0))
+            else:
+                ttk.Label(
+                    savebar, text="Stationsdaten sind profilspezifisch; Sprache und Theme gelten app-weit.",
+                    foreground=theme.MUTED,
+                ).pack(side="left")
+            ttk.Button(
+                savebar, text="Einstellungen speichern", style="Primary.TButton", command=self.save_settings,
+            ).pack(side="right")
+
+    def _show_interface(self, tab_name: str) -> None:
+        """Open the interfaces page on the given tab (attribute name)."""
+        self._show_page("interfaces")
+        tab = getattr(self, tab_name, None)
+        if tab is not None and hasattr(self, "interfaces_notebook"):
+            self.interfaces_notebook.select(tab)
 
     def _settings_row(self, parent, label, var, row):
         ttk.Label(parent, text=label, style="Card.TLabel").grid(row=row, column=0, sticky="w", padx=(0,12), pady=4)
@@ -619,8 +641,6 @@ class SettingsFeatureMixin:
         self.set_callbook_auto.set(self.db.get_setting("callbook_auto_lookup", "1") == "1")
         self.set_qrz_username.set(self.db.get_setting("qrz_username", ""))
         self.set_qrz_password.set(self.db.get_secret("qrz_password"))
-        self.set_eqsl_username.set(self.db.get_setting("eqsl_username", ""))
-        self.set_eqsl_password.set(self.db.get_secret("eqsl_password"))
         self.set_qsl_connection_key.set(self.db.get_secret("qsl_connection_key"))
         self.set_qsl_control_copy_enabled.set(self.db.get_setting("qsl_control_copy_enabled", "0") == "1")
         self.set_qsl_control_copy_email.set(self.db.get_setting("qsl_control_copy_email", ""))
@@ -644,6 +664,8 @@ class SettingsFeatureMixin:
                 self.db,
                 language=self.language,
             )
+        if hasattr(self, "online_services_panel"):
+            self.online_services_panel.reload(self.db)
         self._update_callbook_distance()
 
         # If Wavelog was configured before, profile labels are loaded only on explicit test.
@@ -700,8 +722,6 @@ class SettingsFeatureMixin:
             self.db.set_setting("callbook_auto_lookup", "1" if self.set_callbook_auto.get() else "0")
             self.db.set_setting("qrz_username", self.set_qrz_username.get().strip())
             self.db.set_secret("qrz_password", self.set_qrz_password.get())
-            self.db.set_setting("eqsl_username", self.set_eqsl_username.get().strip())
-            self.db.set_secret("eqsl_password", self.set_eqsl_password.get())
             self.db.set_secret("qsl_connection_key", self.set_qsl_connection_key.get().strip())
             self._schedule_qsl_background_sync(
                 500,
@@ -715,6 +735,9 @@ class SettingsFeatureMixin:
             self.db.set_setting("xota_reverse_geocode_url", self.set_xota_geocode_url.get().strip())
             if hasattr(self, "wsjtx_settings_panel"):
                 self.wsjtx_settings_panel.save_to_db(self.db)
+            if hasattr(self, "online_services_panel"):
+                self.online_services_panel.save_to_db(self.db)
+                self.online_services_panel.reload(self.db)  # Wavelog hint, callsign
             # replace(): keeps app-wide toggles saved elsewhere (Funkwetter, last "Was ist neu?").
             new_ui_preferences = dataclasses.replace(
                 self.ui_preferences,

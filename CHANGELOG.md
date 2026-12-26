@@ -2,6 +2,29 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## [1.0.0] - 2026-12-26
+
+### Added
+
+- **Cabrillo-Export für Conteste:** Knopf „Cabrillo exportieren …“ auf der Contest-Seite. Cabrillo 3.0 mit Vorschau, Klassen, DOK (`SPECIFIC`) für DARC-Conteste und passendem Austausch für WAG, DARC 10 m, Weihnachts-, Oster-, CW-Trainee- und FT4-Contest sowie WW Digi. Fehlende Angaben, Platzhalter, doppelte und ausgelassene QSOs werden angezeigt. Keine Punkteberechnung, keine QTCs, kein EDI.
+- **Online-Logbücher ohne Wavelog:** Der Logger lädt QSOs direkt zu **LoTW** (über das installierte TQSL), **eQSL.cc**, **Club Log**, **QRZ.com** und experimentell **QRZCQ** hoch und holt Bestätigungen von LoTW, eQSL.cc, Club Log und QRZ.com ab. Club Log nutzt das persönliche Token der neuen REST-API. Schnittstellen → Online-Logbücher, je Profil, standardmäßig aus; von Hand mit Rückfrage über „Online-Logs abgleichen“ oder automatisch (Upload alle 15 Minuten, Bestätigungen alle 12 Stunden). Übertragen werden nur Rufzeichen, Zeit, Band/Frequenz, Mode, Rapport, Locator, Operator und je nach Dienst Leistung; Kommentare, Notizen, Name und QTH nicht. Kein Voll-Sync: Bei den Diensten wird nichts geändert oder gelöscht.
+- **Schutz vor doppelten Uploads:** Ist im Profil Wavelog eingerichtet, lädt der Logger nichts zu LoTW, eQSL.cc, Club Log und QRZ.com hoch, sondern holt dort nur Bestätigungen ab; zu QRZCQ, das Wavelog nicht kennt, lädt er auch zusammen mit Wavelog hoch. Das gilt auch für QSOs, die früher mit Wavelog verknüpft waren, und für QSOs, die laut ADIF schon gesendet sind. Bricht eine Übertragung mit unklarem Ausgang ab, wird sie nur bei Diensten wiederholt, die Dubletten selbst erkennen.
+- **eQSL-Karten im Logbuch:** QSO auswählen, und die empfangene Karte erscheint in der Vorschau neben der Tabelle, zusammen mit allen Angaben zum QSO. Groß ansehen, mit den Pfeiltasten blättern, speichern; einmal geöffnete Karten bleiben offline verfügbar.
+- **QSL-Album:** alle empfangenen eQSL-Karten als Bilderwand mit Suche. Noch nicht geladene Karten liegen als Umschlag bereit und öffnen sich per Klick; eQSL.cc erlaubt keinen Massenabruf.
+
+### Fixed
+
+- **Contest-Logging:** In CW und RTTY steht der Rapport jetzt auf 599; bisher war er nach dem ersten QSO leer. Im DARC 10-m-Contest lassen sich ausländische Stationen ohne DOK loggen.
+- Englische Oberfläche: rund 40 noch deutsche Texte übersetzt, zum Beispiel „ADIF importieren“, „QSL E-Mail senden“ und die Hilfe zu UDP und QSL Card Manager.
+- **Linux-Pakete:** Logo und Bilder wurden nicht angezeigt, weil ein Bildmodul im Paket fehlte.
+- **Statistik:** keine Fehlermeldungen mehr im Hintergrund beim Umbrechen der Kacheltexte unter Linux.
+
+### Changed
+
+- **Neuer Name: DA6IT QSODesk**, bisher „DA6IT.de Wavelog Offline Logger“. Datenordner, Profile, Einstellungen und Update-Weg bleiben gleich. Unter Linux heißt das Paket weiter `wavelog-offline-logger`. Unter macOS heißt die App jetzt **DA6IT QSODesk.app**; die alte App danach löschen.
+- Bestätigungen aus den direkten Verbindungen zählen in Logbuch, Filter und Statistik wie die aus Wavelog.
+- **Neuer Menüpunkt „Schnittstellen“:** Wavelog, Online-Logbücher, Callbook, QSL Card Manager, WSJT-X/WS Sync, DX-Spotter und xOTA-Quellen werden dort eingerichtet. „Einstellungen“ enthält Allgemein, Station & Logdateien und DX-Alarm. Alle gespeicherten Werte bleiben erhalten.
+
 ## [0.26.0] - 2026-12-25
 
 ### Added

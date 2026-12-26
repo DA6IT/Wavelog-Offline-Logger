@@ -37,7 +37,7 @@ Vor jedem Push mit `git status` kontrollieren, dass weder `dist\`, EXE-Dateien, 
 Erst nach einem lokalen Test des erzeugten RC-Builds:
 
 ```powershell
-git tag -a v0.11.2-rc1 -m "DA6IT.de Wavelog Offline Logger v0.11.2-rc1"
+git tag -a v0.11.2-rc1 -m "DA6IT QSODesk v0.11.2-rc1"
 git push origin v0.11.2-rc1
 ```
 

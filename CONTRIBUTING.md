@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](CONTRIBUTING.en.md)
 
-Danke für dein Interesse am DA6IT.de Wavelog Offline Logger.
+Danke für dein Interesse an DA6IT QSODesk.
 
 ## Grundregeln
 

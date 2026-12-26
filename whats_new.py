@@ -6,6 +6,14 @@ from __future__ import annotations
 
 WHATS_NEW: dict[str, tuple[str, ...]] = {
 
+    "1.0.0": (
+        "Neuer Name: Aus dem Wavelog Offline Logger wird DA6IT QSODesk, denn er ist längst ein vollwertiges Logbuch, mit und ohne Wavelog. Deine Profile, QSOs und Einstellungen bleiben, wie sie sind.",
+        "Online-Logbücher auch ohne Wavelog: Der Logger lädt deine QSOs direkt zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und testweise QRZCQ hoch und holt Bestätigungen von LoTW, eQSL.cc, Club Log und QRZ.com ab. Standardmäßig ist alles aus.",
+        "Neuer Menüpunkt „Schnittstellen“: Wavelog, Online-Logbücher, Callbook, QSL Card Manager, WSJT-X/WS und DX-Spotter richtest du jetzt an einer Stelle ein. Deine bisherigen Einstellungen bleiben erhalten.",
+        "Keine doppelten Uploads: Nutzt du Wavelog, übernimmt Wavelog das Hochladen wie bisher. Der Logger holt dann nur Bestätigungen ab. Nur zu QRZCQ, das Wavelog nicht kennt, lädt der Logger auch dann selbst hoch.",
+        "eQSL-Karten ansehen: Wähle im Logbuch ein QSO aus, und die Karte erscheint direkt daneben. Im neuen QSL-Album liegen alle Karten als Bilderwand, ungeöffnete als Umschlag zum Anklicken.",
+        "Cabrillo für Conteste: Auf der Contest-Seite erzeugst du jetzt die Datei für die Auswertung, mit Vorschau und Prüfung. Für DARC-Conteste trägst du deinen DOK ein, er steht dann an der richtigen Stelle.",
+    ),
     "0.26.0": (
         "Die Statistik hat jetzt Reiter: Reichweite (ODX, Entfernungen je Band), DXCC & Diplome (DXCC je Band, Kontinente, CQ-/ITU-Zonen, Locator-Felder, US-Staaten, IOTA), Zeit (Monate, Wochentage, Uhrzeit × Band), Signal (Rapporte) und eine Karte deiner QSOs – als Weltkarte oder als Großkreiskarte ab deinem QTH. Welche Dienste als Bestätigung zählen (LoTW, QRZ, eQSL, ClubLog, DCL), stellst du selbst ein.",
         "Funkwetter oben im Fenster: SFI, K- und A-Index und eine Ampel je Bandgruppe für Tag oder Nacht an deinem QTH, Details beim Überfahren (Daten: N0NBH · hamqsl.com). Neu geloggte QSOs bekommen SFI, A- und K-Index automatisch eingetragen. Beides lässt sich unter Einstellungen → Allgemein abschalten.",
@@ -126,6 +134,14 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
 
 WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 
+    "1.0.0": (
+        "New name: the Wavelog Offline Logger is now DA6IT QSODesk, because it has long been a complete logbook, with or without Wavelog. Your profiles, QSOs and settings stay as they are.",
+        "Online logbooks without Wavelog: the logger uploads your QSOs directly to LoTW (through TQSL), eQSL.cc, Club Log, QRZ.com and, as a trial, QRZCQ, and fetches confirmations from LoTW, eQSL.cc, Club Log and QRZ.com. Everything is off by default.",
+        "New menu entry “Interfaces”: Wavelog, online logbooks, callbook, QSL Card Manager, WSJT-X/WS and DX spotter are now configured in one place. Your existing settings are kept.",
+        "No duplicate uploads: if you use Wavelog, Wavelog keeps doing the uploads. The logger then only fetches confirmations. Only to QRZCQ, which Wavelog does not support, the logger still uploads itself.",
+        "View eQSL cards: select a QSO in the logbook and its card appears right next to it. The new QSL album shows all cards as a picture wall, unopened ones as envelopes to click.",
+        "Cabrillo for contests: the contest page now creates the file for the contest organizer, with preview and checks. For DARC contests, enter your DOK and it is written in the right place.",
+    ),
     "0.26.0": (
         "Statistics now have tabs: Distance (ODX, distances per band), DXCC & awards (DXCC per band, continents, CQ/ITU zones, grid squares, US states, IOTA), Time (months, weekdays, time × band), Signal (reports) and a map of your QSOs – as a world map or a great-circle map centred on your QTH. You choose which services count as a confirmation (LoTW, QRZ, eQSL, ClubLog, DCL).",
         "Space weather at the top of the window: SFI, K and A index and a traffic light per band group for day or night at your QTH, details on hover (data: N0NBH · hamqsl.com). Newly logged QSOs get SFI, A and K index filled in automatically. Both can be switched off under Settings → General.",

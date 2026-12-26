@@ -43,6 +43,7 @@ rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}/dist" "${BUILD_DIR}/work" "${BUILD_DIR}/spec"
 APP_BINARY="wavelog-offline-logger"
 "${PYTHON_BIN}" -m PyInstaller \
+  --hidden-import PIL._tkinter_finder \
   --noconfirm \
   --clean \
   --windowed \
@@ -102,7 +103,7 @@ Homepage: https://github.com/DA6IT/Wavelog-Offline-Logger
 Description: Offline-first logger for Wavelog
  Local ADIF logging, manual Wavelog sync, Hamlib CAT, UDP logging and DX Cluster.
 EOF
-DEB_PATH="${OUTPUT_DIR}/DA6IT.de-Wavelog-Offline-Logger-v${VERSION}-linux-${PACKAGE_ARCH}.deb"
+DEB_PATH="${OUTPUT_DIR}/DA6IT-QSODesk-v${VERSION}-linux-${PACKAGE_ARCH}.deb"
 dpkg-deb --root-owner-group --build "${DEB_ROOT}" "${DEB_PATH}"
 
 # AppImage package from the same verified PyInstaller/Hamlib payload.
@@ -128,7 +129,7 @@ if [[ ! -x "${APPIMAGE_TOOL}" ]]; then
     "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${APPIMAGE_ARCH}.AppImage"
   chmod 755 "${APPIMAGE_TOOL}"
 fi
-APPIMAGE_PATH="${OUTPUT_DIR}/DA6IT.de-Wavelog-Offline-Logger-v${VERSION}-linux-${PACKAGE_ARCH}.AppImage"
+APPIMAGE_PATH="${OUTPUT_DIR}/DA6IT-QSODesk-v${VERSION}-linux-${PACKAGE_ARCH}.AppImage"
 ARCH="${APPIMAGE_ARCH}" VERSION="${VERSION}" APPIMAGE_EXTRACT_AND_RUN=1 \
   "${APPIMAGE_TOOL}" --no-appstream "${APPDIR}" "${APPIMAGE_PATH}"
 chmod 755 "${APPIMAGE_PATH}"

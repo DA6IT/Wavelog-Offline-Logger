@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](en/USER_GUIDE.md)
 
-Dieses Handbuch beschreibt den DA6IT.de Wavelog Offline Logger ab Version 0.22.0. Die Screenshots wurden automatisch mit isolierten Demo-Daten erzeugt. Sie enthalten keine privaten ADI-Dateien, API-Tokens oder echten Zugangsdaten.
+Dieses Handbuch beschreibt DA6IT QSODesk ab Version 0.22.0. Die Screenshots wurden automatisch mit isolierten Demo-Daten erzeugt. Sie enthalten keine privaten ADI-Dateien, API-Tokens oder echten Zugangsdaten.
 
 ## 1. Grundprinzip
 
@@ -19,7 +19,7 @@ Damit ist das Logbuch nicht von einer dauerhaften Internetverbindung abhängig. 
 
 ### Windows x64
 
-1. Auf der [Release-Seite](https://github.com/DA6IT/Wavelog-Offline-Logger/releases) `DA6IT.de-Wavelog-Offline-Logger-v<VERSION>-windows-x64.exe` herunterladen.
+1. Auf der [Release-Seite](https://github.com/DA6IT/Wavelog-Offline-Logger/releases) `DA6IT-QSODesk-v<VERSION>-windows-x64.exe` herunterladen.
 2. Optional die Datei gegen `SHA256SUMS.txt` prüfen.
 3. Die EXE starten.
 
@@ -36,7 +36,7 @@ Anwendungsdaten: `~/Library/Application Support/AFU-Tools/WavelogOfflineLogger/`
 ### Debian und Ubuntu
 
 ```bash
-sudo apt install ./DA6IT.de-Wavelog-Offline-Logger-*-linux-*.deb
+sudo apt install ./DA6IT-QSODesk-*-linux-*.deb
 ```
 
 Alternativ steht ein AppImage bereit. Dieses mit `chmod +x DATEI.AppImage` ausführbar machen und starten.
@@ -44,14 +44,14 @@ Alternativ steht ein AppImage bereit. Dieses mit `chmod +x DATEI.AppImage` ausf�
 ### Arch Linux
 
 ```bash
-sudo pacman -U DA6IT.de-Wavelog-Offline-Logger-*.pkg.tar.zst
+sudo pacman -U wavelog-offline-logger-*.pkg.tar.zst
 ```
 
 Anwendungsdaten unter Linux: `~/.local/share/AFU-Tools/WavelogOfflineLogger/`
 
 ### Deinstallation
 
-Vor der Deinstallation die App schließen. Ein ZIP-Backup unter **Einstellungen → Daten & Verbindungen** bewahrt Profile, Einstellungen, Metadaten und ADI-Logbücher gemeinsam auf.
+Vor der Deinstallation die App schließen. Ein ZIP-Backup unter **Einstellungen → Allgemein → Daten & Backup** bewahrt Profile, Einstellungen, Metadaten und ADI-Logbücher gemeinsam auf.
 
 - **Windows:** Die heruntergeladene EXE beziehungsweise den entpackten Programmordner und eigene Verknüpfungen löschen. `%LOCALAPPDATA%\AFU-Tools\WavelogOfflineLogger\` bleibt zunächst erhalten, damit Profile und Einstellungen nicht versehentlich verloren gehen. Wer wirklich alle App-Daten entfernen möchte, kann diesen Ordner anschließend bewusst löschen.
 - **macOS:** Die `.app` aus **Programme** löschen. Die optional zu entfernenden App-Daten liegen unter `~/Library/Application Support/AFU-Tools/WavelogOfflineLogger/`.
@@ -105,18 +105,25 @@ Beim ersten Start von v0.21.0 erscheint vor der ersten Statistikübertragung ein
 
 ![Englische Oberfläche im Dark-Theme](screenshots/qso-logging-english-dark.png)
 
-### 4.2 Station & Wavelog
+### 4.2 Station & Logdateien
 
-![Station und Wavelog](screenshots/settings-wavelog.png)
+![Station und Logdateien](screenshots/settings-station.png)
 
-Linke Seite:
+Unter **Einstellungen → Station & Logdateien** stehen:
 
 - Operator- und Stationsrufzeichen
 - eigener Locator und QTH
 - Standardleistung
 - optionale eigene POTA-, SOTA- und WWFF-Referenzen
+- der lokale ADI-Ordner, in dem das primäre Logbuch liegt
 
-Rechte Seite:
+### 4.3 Schnittstellen
+
+Seit v1.0.0 richtest du alle Verbindungen unter dem eigenen Menüpunkt **Schnittstellen** ein: Wavelog, Online-Logbücher (Kapitel 9.3), Callbook, QSL Card Manager, WSJT-X / WS Sync sowie DX-Spotter & xOTA. Über **Weitere** geht es zu UDP Logging, CAT Setup und DX Cluster. Beim Update bleiben alle gespeicherten Werte erhalten.
+
+#### Wavelog
+
+![Wavelog-Verbindung](screenshots/settings-wavelog.png)
 
 - Wavelog-URL, zum Beispiel `https://log.example.org`
 - API-v2-Token im Format `wl2_…`
@@ -129,7 +136,7 @@ Für den Sync werden passende QSO- und Stationsrechte benötigt. Für Callbook-A
 
 Die drei Sync-Optionen sind unabhängig voneinander und gelten nur für das aktive Profil. Die schnellen Start-/Beenden-Abgleiche übertragen nur neue lokale QSOs, zeigen Fortschritt und Ergebnis und führen keine Downloads, Änderungen, Löschungen, Integritätsprüfung oder Konfliktauflösung durch. Dafür bleibt **Jetzt vollständig abgleichen** verfügbar; ein Abbruch dieses vollständigen Abgleichs behält seinen gespeicherten Stand für die Fortsetzung. Ältere automatische Start-/Beenden-Einstellungen werden sicher in die passenden Delta-Sync-Optionen überführt. Jedes lokale Logger-Profil ist fest mit dem dort ausgewählten Wavelog-Stationsprofil verknüpft. Beim Download werden nur dessen QSOs übernommen; das aktive Logbuch muss dazu in der Wavelog-Weboberfläche nicht umgestellt werden.
 
-### 4.3 Callbook & Online-Dienste
+#### Callbook
 
 ![Callbook- und Online-Einstellungen](screenshots/settings-callbook.png)
 
@@ -141,20 +148,21 @@ Als Rufzeichenquelle stehen zur Verfügung:
 
 Der direkte QRZ-Modus arbeitet unabhängig von einer Wavelog-Konfiguration. Fehlen QRZ-Benutzername oder Passwort, zeigt der Verbindungstest dies als QRZ-Fehler an; es wird nicht unbemerkt auf Wavelog umgeschaltet. Erfolgreiche Ergebnisse werden lokal zwischengespeichert. Name, Locator und QTH werden nur in leere oder zuvor automatisch ausgefüllte Felder geschrieben; eigene Eingaben werden nicht überschrieben.
 
-Die eQSL.cc-Zugangsdaten bleiben für einen späteren direkten eQSL-Upload/-Sync vorbereitet. Unabhängig davon nutzt der **QSL Card Manager** die eQSL-Mitgliederliste ohne persönliche eQSL-Zugangsdaten für lokale QSL-Empfehlungen.
+Die Zugangsdaten für eQSL.cc stehen seit v1.0.0 unter **Schnittstellen → Online-Logbücher** (Kapitel 9.3). Unabhängig davon nutzt der **QSL Card Manager** die eQSL-Mitgliederliste ohne persönliche eQSL-Zugangsdaten.
 
-### 4.4 Daten & Verbindungen
+#### DX-Spotter & xOTA
 
-![Daten und Verbindungen](screenshots/settings-data-connections.png)
+![DX-Spotter und xOTA-Quellen](screenshots/settings-data-connections.png)
 
-- Der lokale ADI-Ordner bestimmt, wo das primäre Logbuch liegt.
 - Die getrennte DXSpider-Verbindung wird nur zum **eigenen Spotversand** verwendet.
 - Standard: `dxcluster.afu-tools.de`, Port `7301`.
 - Das Login-Rufzeichen wird automatisch aus dem aktiven Stationsprofil übernommen.
 
-### 4.5 WSJT-X / WS Sync
+### 4.4 WSJT-X / WS Sync
 
-Der separate Einstellungs-Tab **WSJT-X / WS Sync** verbindet das lokale Logger-Profil mit genau einer Logdatei von WSJT-X oder **WS** (WS – Digital Mode Suite, früher WSJT-X Improved). Unterstützt werden:
+![WSJT-X / WS Sync](screenshots/interfaces-wsjtx.png)
+
+Unter **Schnittstellen** der Reiter **WSJT-X / WS Sync** verbindet das lokale Logger-Profil mit genau einer Logdatei von WSJT-X oder **WS** (WS – Digital Mode Suite, früher WSJT-X Improved). Unterstützt werden:
 
 - WS: `%LOCALAPPDATA%\WS\wsjtx_log.adi`, mit `--rig-name` gestartet `%LOCALAPPDATA%\WS - <Rig-Name>\wsjtx_log.adi` (z. B. `WS - DA6IT`)
 - WSJT-X: `%LOCALAPPDATA%\WSJT-X\wsjtx_log.adi` bzw. `%LOCALAPPDATA%\WSJT-X - <Rig-Name>\wsjtx_log.adi`
@@ -167,7 +175,7 @@ Abgeglichen wird jederzeit über **Jetzt mit WSJT-X / WS abgleichen** im Tab ode
 
 Für jedes Logger-Profil kann zusätzlich getrennt festgelegt werden, ob der Abgleich automatisch beim **Start**, beim **Beenden** und/oder beim **manuellen Gesamtsync** (Knopf **Synchronisieren**) ausgeführt wird.
 
-Der Offline Logger behandelt seine lokale ADI-Datei als Merge-Hub. Fehlende QSOs werden zwischen Offline Logger und WSJT-X ergänzt; zusammen mit dem Wavelog-Vollsync entsteht bei vorhandener Wavelog-Konfiguration ein kontrollierter Drei-Wege-Abgleich. Es werden **keine automatischen Löschungen** aus einem bloßen Fehlen auf einer Seite abgeleitet.
+QSODesk behandelt seine lokale ADI-Datei als Merge-Hub. Fehlende QSOs werden zwischen QSODesk und WSJT-X ergänzt; zusammen mit dem Wavelog-Vollsync entsteht bei vorhandener Wavelog-Konfiguration ein kontrollierter Drei-Wege-Abgleich. Es werden **keine automatischen Löschungen** aus einem bloßen Fehlen auf einer Seite abgeleitet.
 
 Vor jeder Änderung an `wsjtx_log.adi` legt der Logger eine zeitgestempelte Sicherung an. Der Abgleich erkennt Dubletten anhand von Rufzeichen, Band, Mode und einer kleinen Zeittoleranz. Ein eindeutig fremdes `STATION_CALLSIGN` wird nicht in das aktive Logger-Profil importiert. Fehlt das Stationsrufzeichen in WSJT-X, werden Stationsdaten und verfügbare Profildefaults des aktiven Logger-Profils ergänzt.
 
@@ -233,6 +241,40 @@ Nach dem Start einer Sitzung werden Seriennummern und Exchanges in die entsprech
 
 Für diesen Abgleich benötigt der API-v2-Token `contest:read` und `contest:write` zusätzlich zu den QSO- und Stationsrechten. Bei einer Clubstation darf jedes Mitglied eigene QSOs einer Session zuordnen; das Anlegen oder Ändern der Session verlangt in Wavelog Club-Officer-Rechte. Unterstützt die verwendete Wavelog-Version die Contest-API noch nicht, bleiben Logging und normaler QSO-Sync vollständig nutzbar: `CONTEST_ID`, STX/SRX und Exchanges werden weiterhin übertragen. Bereits synchronisierte QSOs werden anhand von ADIF-Contest-Name und Jahr als lokale Contest-Auswahl rekonstruiert. Nur der Eintrag im Wavelog-Bereich **Contest Management** kann dann noch nicht automatisch erzeugt oder verknüpft werden.
 
+### Cabrillo-Datei für die Auswertung
+
+![Cabrillo exportieren](screenshots/cabrillo-export.png)
+
+Fast alle Kurzwellen-Conteste nehmen Logs im Format **Cabrillo** an. Wähle auf der Contest-Seite das Preset und klicke auf **Cabrillo exportieren …**. QSODesk nimmt alle QSOs dieses Contests vom letzten Termin, füllt die Felder so weit wie möglich aus und zeigt die fertige Datei als Vorschau.
+
+1. Kürzel, Rufzeichen und Zeitraum prüfen.
+2. **DOK** eintragen, bei DARC-Contesten ist er für deutsche Stationen Pflicht. Ohne Mitgliedschaft in DARC oder VFDB gilt **NM**.
+3. Teilnahme, Leistung, Band und Betriebsart wählen und angeben, ob du ein DX-Cluster genutzt hast.
+4. Hinweise über der Vorschau lesen. Rote Punkte müssen gelöst sein, erst dann lässt sich die Datei speichern.
+5. **Datei speichern …** und die Datei beim Veranstalter hochladen. Lies danach die Antwort des Logroboters.
+
+DOK, Name und Club merkt sich QSODesk für das nächste Mal. Leistung, Betriebsart und Operatoren liest es jedes Mal neu aus dem Log.
+
+**Welchen Austausch QSODesk als gesendet einträgt** (Einstellung „Automatisch“):
+
+| Contest | Deutsche Stationen | Andere Stationen |
+|---|---|---|
+| WAG, DARC-Weihnachts- und Ostercontest, CW-Trainee-Contest | Rapport + DOK | Rapport + Nummer |
+| DARC 10-m-Contest | Rapport + Nummer + DOK | Rapport + Nummer |
+| DARC FT4-Contest | Rapport + Locator (4 Stellen) | wie links |
+| WW Digi | Locator (4 Stellen), kein Rapport | wie links |
+| CQ WW, IARU HF | Rapport + Zone (Feld „Gesendeter Text“) | wie links |
+| alle anderen | wie im Preset eingestellt | wie im Preset eingestellt |
+
+Für WAG, Weihnachts- und Ostercontest kreuzt du als deutsche Station im Preset nur **Exchange (Text)** an und trägst deinen DOK bei **Gesendeter Text-Exchange** ein. Ins Textfeld kommt dann, was die Gegenstation gibt: ein DOK oder eine Nummer. Bei CQ WW gehört deine CQ-Zone in den gesendeten Text, in Deutschland ist das 14. Beim IARU HF ist es die ITU-Zone 28.
+
+**Gut zu wissen**
+
+- Doppelte QSOs bleiben in der Datei. Die Veranstalter verlangen das und werten sie mit 0 Punkten.
+- Punkte rechnet QSODesk nicht aus. Du kannst sie selbst eintragen oder das Feld leer lassen.
+- QTCs aus dem WAE-Contest speichert QSODesk nicht.
+- UKW-Conteste des DARC verlangen das EDI-Format, das QSODesk nicht schreibt.
+
 ## 8. xOTA-Aktivierungen
 
 ![xOTA-Aktivierung](screenshots/xota.png)
@@ -291,6 +333,37 @@ Beim automatischen Delta-Sync werden ausschließlich neue lokale QSOs hochgelade
 
 Nach Abschluss zeigt das Fenster die Zusammenfassung. Erst **OK** gibt die App frei beziehungsweise beendet sie. Scheitert der Sync, bleiben die lokalen ADI-Daten erhalten und die Fehlermeldung wird im Fenster angezeigt. Ein Abbruch des Delta-Abschluss-Syncs setzt das Beenden unmittelbar fort.
 
+### 9.3 Online-Logbücher (LoTW, eQSL.cc, Club Log, QRZ.com, QRZCQ)
+
+![Online-Logbücher unter Schnittstellen](screenshots/interfaces-online-logbooks.png)
+
+Unter **Schnittstellen → Online-Logbücher** verbindest du den Logger direkt mit deinen Online-Logbüchern, auch ganz ohne Wavelog. Jeder Dienst wird einzeln eingeschaltet, je Profil, und ist standardmäßig aus.
+
+| Dienst | QSOs hochladen | Bestätigungen abholen | Du brauchst |
+|---|---|---|---|
+| LoTW | ja, über TQSL | ja | installiertes TQSL mit Zertifikat und Stationsstandort; für den Abruf Benutzername und Passwort |
+| eQSL.cc | ja | ja, mit Karten | Benutzername und Passwort, bei mehreren Profilen den QTH-Nickname |
+| Club Log | ja | ja, Übereinstimmungen mit dem Log der Gegenstation | persönliches Token |
+| QRZ.com | ja | ja | API-Schlüssel des Logbuchs; laut QRZ.com ein Abo |
+| QRZCQ | experimentell | nein | API-Schlüssel |
+
+- **Club-Log-Token:** Auf clublog.org unter **Settings → API** eine Bezeichnung eintragen, **Test mode** nicht anhaken und **Create token** klicken. Das Token wird nur einmal angezeigt; kopiere es in den Logger. Gib es nicht weiter, jeder braucht sein eigenes.
+- **Ab wann:** „QSOs hochladen ab“ steht beim ersten Einrichten auf heute. Für das ganze Logbuch das Feld leeren.
+- **Von Hand:** **Logbuch & Sync → Online-Logs abgleichen** zeigt, wie viele QSOs je Dienst hochgeladen würden, und fragt nach. Bei „Nein“ werden nur Bestätigungen geholt.
+- **Automatisch:** Auf Wunsch lädt der Logger alle 15 Minuten neue QSOs hoch und holt alle 12 Stunden Bestätigungen. Lehnt ein Dienst die Zugangsdaten ab, pausiert die Automatik für ihn, bis du die Zugangsdaten änderst oder ein Abgleich von Hand klappt. Bei Club Log hilft nur ein neues Token, weil Club Log wiederholte Fehlversuche sperrt.
+- **Nur dein Rufzeichen:** Hochgeladen werden QSOs mit dem Stationsrufzeichen des Profils. Für DA6IT/P legst du ein eigenes Profil an.
+- **Kein Voll-Sync:** Der Logger ändert und löscht bei den Diensten nichts. Änderst oder löschst du ein schon hochgeladenes QSO, musst du das beim Dienst selbst nachziehen.
+- **Abgelehnte QSOs:** Markiere das QSO im Logbuch, der Grund steht darunter. „Abgelehnte QSOs erneut versuchen“ in den Einstellungen gibt sie wieder frei. „Unklar“ heißt: Die Antwort des Dienstes fehlte. Bei LoTW klärt das der nächste Abruf, dafür brauchst du dort Benutzername und Passwort.
+- **QRZCQ** nimmt das Log nur in eine Warteschlange auf; ob jedes QSO angekommen ist, siehst du nur dort.
+
+**Zusammen mit Wavelog:** Wavelog lädt selbst zu LoTW, eQSL.cc, Club Log und QRZ.com hoch. Damit nichts doppelt ankommt, lädt der Logger dort nichts hoch, solange im Profil Wavelog eingerichtet ist, und auch später keine QSOs, die einmal mit Wavelog verknüpft waren. Bestätigungen holt er trotzdem. **Ausnahme QRZCQ:** Diesen Dienst kennt Wavelog nicht, deshalb lädt der Logger dorthin auch zusammen mit Wavelog hoch. Richtest du Wavelog erst nachträglich ein, lädt Wavelog auch die schon vom Logger übertragenen QSOs hoch; die vier Dienste erkennen solche Dubletten.
+
+**eQSL-Karten:** Wähle unter **Logbuch & Sync** ein QSO aus. Ist eine eQSL eingegangen, erscheint die Karte rechts in der Vorschau. Damit Platz dafür ist, blendet die Tabelle bei Bedarf einige Spalten aus; deren Inhalt steht dann in der Vorschau. **Vorschau ausblenden** schaltet sie ab. In kleinen Fenstern gibt es keine Vorschau, dort öffnet **eQSL-Karte** die große Ansicht. Darin blätterst du mit ◀ ▶ oder den Pfeiltasten.
+
+**QSL-Album:** Der Menüpunkt zeigt alle empfangenen Karten als Bilderwand, neueste zuerst. Noch nicht geladene liegen als Umschlag bereit; ein Klick öffnet sie. eQSL.cc erlaubt höchstens sechs Karten pro Minute und keinen Abruf ganzer Eingänge, deshalb lädt der Logger nur Karten, die du auswählst. Jede Karte wird einmal geladen und bleibt offline verfügbar. Im Backup sind die Karten nicht enthalten, sie lassen sich neu laden.
+
+![QSL-Album](screenshots/qsl-album.png)
+
 ### ADIF importieren und exportieren
 
 Unter **Logbuch & Sync** kann ein ADIF-Log importiert oder das aktuelle Profil-Log exportiert werden. Vor einem Import legt die App eine Sicherung an, prüft Pflichtfelder, überspringt natürliche Dubletten und verifiziert die neu geschriebene Datei durch erneutes Einlesen.
@@ -300,6 +373,8 @@ Ab Version 0.17.0 verwendet jedes Profil genau eine fortlaufende ADI-Datei. Beim
 ## 10. Statistiken
 
 ![Lokale Statistiken](screenshots/statistics.png)
+
+![Statistik mit Weltkarte](screenshots/statistics-map.png)
 
 Statistiken werden ausschließlich aus dem lokalen Logbuch berechnet. Filterbar sind Zeitraum und Operator. Unter **Bestätigt durch** legst du fest, welche Dienste als Bestätigung zählen (LoTW, QRZ, eQSL, ClubLog, optional DCL); die Auswahl gilt je Profil. Die Reiter:
 
@@ -340,7 +415,7 @@ Beim Profilwechsel, Hamlib-Wechsel und Programmende wird die von der App gestart
 
 Unter **CAT → Wavelog-Verbindung für Funkgerät** übernimmt der Logger die Aufgaben von WaveLogGate. **WaveLogGate vorher beenden**, weil beide dieselben Ports verwenden.
 
-- **Frequenz und Modus an Wavelog senden:** Der Logger meldet nach jeder Änderung Frequenz, Modus und – falls im QSO-Formular eingetragen – die Sendeleistung an Wavelog. In Wavelog erscheint das Funkgerät unter dem eingetragenen Namen (Standard: „Offline Logger“) in der Funkgeräteauswahl. Das API-v2-Token braucht dafür die Berechtigung **radio:write** (in Wavelog z. B. über die Vorlage „WaveLogGate“ erzeugen).
+- **Frequenz und Modus an Wavelog senden:** Der Logger meldet nach jeder Änderung Frequenz, Modus und – falls im QSO-Formular eingetragen – die Sendeleistung an Wavelog. In Wavelog erscheint das Funkgerät unter dem eingetragenen Namen (Standard: „QSODesk“) in der Funkgeräteauswahl. Das API-v2-Token braucht dafür die Berechtigung **radio:write** (in Wavelog z. B. über die Vorlage „WaveLogGate“ erzeugen).
 - **QSY aus Wavelog annehmen:** Ein Klick auf einen DX-Spot oder in die Bandmap von Wavelog stellt das Funkgerät über CAT ein (Port 54321). Optional wird auch der von Wavelog gemeldete Modus gesetzt (z. B. LSB/USB, CW, RTTY, Daten).
 - **Live-Verbindung (WebSocket):** In Wavelog als Funkgerät **„Live - WebSocket“** wählen. Frequenz und Modus erscheinen dann ohne Verzögerung (Port 54322).
 - **Rotor folgt der Peilung aus Wavelog:** Bei einer Rufzeichensuche bzw. Satellitenverfolgung in Wavelog dreht der Rotor auf die gemeldete Richtung. Voraussetzung: Rotor ist verbunden und die Live-Verbindung ist eingeschaltet.
@@ -417,6 +492,8 @@ Die Spalte **Status** vergleicht mit dem lokalen Logbuch (Rufzeichen samt Varian
 
 ### 12.2 DX-Alarm
 
+![DX-Alarm einrichten](screenshots/settings-dx-alarm.png)
+
 Der **DX-Alarm** meldet per Systemhinweis, wenn ein Spot etwas Neues für das Logbuch des aktiven Profils bringt. Er ist standardmäßig **aus** und wird unter **Einstellungen → DX-Alarm** oder direkt mit dem Schalter **DX-Alarm** unter der Spot-Tabelle (DX Cluster) bzw. unter der Tabelle der Live DXpeditionen eingeschaltet. Die Einstellungen gelten pro Profil und sofort.
 
 - **Neues DXCC** (Standard an): Das DXCC ist noch auf keinem Band und in keinem Mode gearbeitet.
@@ -455,7 +532,7 @@ Empfohlene lokale Bind-Adresse ist `127.0.0.1`. Der Port ist frei wählbar und m
 
 Beim nativen WSJT-X-Protokoll verarbeitet der Logger zusätzlich die laufenden Statuspakete. Dafür muss der **primäre UDP-Server** von WSJT-X auf dieselbe Adresse und denselben Port wie der Logger zeigen; der sekundäre ADIF-Broadcast überträgt nur abgeschlossene QSOs und enthält keine Live-Statuspakete. Sobald in WSJT-X ein DX-Rufzeichen gewählt ist, werden Rufzeichen, Locator, Frequenz, Band, Mode und der aktuelle Report in das normale QSO-Formular gespiegelt. Dadurch stehen auch Callbook-Foto, Name, QTH und lokale Worked-Historie bereits während des QSOs zur Verfügung. Liegen sowohl der eigene Profil-Locator als auch der Locator der Gegenstation vor, zeigt der Callbook-Bereich zusätzlich die offline berechnete ungefähre Entfernung und Peilung an. Ein Statuspaket speichert ausdrücklich noch nichts: Erst die Bestätigung in WSJT-X und das danach gesendete `QSO Logged`-Paket erzeugen den lokalen ADI-Eintrag. Anschließend wird das Formular automatisch geleert. Eine gleichzeitig vorhandene manuelle Formulareingabe für ein anderes Rufzeichen wird nicht überschrieben.
 
-Fehlen bei einem über WSJT-X oder den ADIF/UDP-Broadcast empfangenen QSO Name, Locator oder QTH, ergänzt der Logger diese Angaben im Hintergrund über die unter **Callbook & Online-Dienste** gewählte Quelle. Bereits vom sendenden Programm gelieferte Werte werden niemals überschrieben. Das QSO wird aus Sicherheitsgründen vor der Abfrage lokal gespeichert; ohne Internet oder bei einem Lookup-Fehler bleibt es unverändert erhalten. Die automatische Ergänzung folgt der Einstellung **Bei vollständigem Rufzeichen automatisch abfragen**. Ein Batch-ADIF-Import löst bewusst keine massenhaften Online-Abfragen aus.
+Fehlen bei einem über WSJT-X oder den ADIF/UDP-Broadcast empfangenen QSO Name, Locator oder QTH, ergänzt der Logger diese Angaben im Hintergrund über die unter **Schnittstellen → Callbook** gewählte Quelle. Bereits vom sendenden Programm gelieferte Werte werden niemals überschrieben. Das QSO wird aus Sicherheitsgründen vor der Abfrage lokal gespeichert; ohne Internet oder bei einem Lookup-Fehler bleibt es unverändert erhalten. Die automatische Ergänzung folgt der Einstellung **Bei vollständigem Rufzeichen automatisch abfragen**. Ein Batch-ADIF-Import löst bewusst keine massenhaften Online-Abfragen aus.
 
 ## 14. Lokale Daten sichern und wiederherstellen
 
@@ -481,6 +558,7 @@ Netzwerk können aktivierte, konfigurierte oder ausdrücklich gestartete Funktio
 - Wavelog- oder QRZ-Callbook
 - DA6IT.de QSL Card Manager
 - Download der eQSL-Mitgliederliste für lokale QSL-Empfehlungen
+- eingeschaltete Online-Logbücher (LoTW, eQSL.cc, Club Log, QRZ.com, QRZCQ)
 - pseudonyme Nutzungsstatistik nach Bestätigung des Erststart-Hinweises
 - DX-Cluster-Empfang und Spotversand
 - Seite **Live DXpeditionen**: Abruf des DXpedition-Kalenders und der Spot-Übersicht von `da6it.de` (nur solange die Seite offen ist, abschaltbar; es werden keine Profil- oder QSO-Daten gesendet)
@@ -502,7 +580,7 @@ Die vollständige Bildübersicht steht in der [Screenshot-Galerie](SCREENSHOTS.m
 ![QSL Card Manager](screenshots/qsl-card-manager.png)
 
 
-Unter **Einstellungen → QSL** wird der Connection Key hinterlegt. Im **QSL Card Manager** werden QSOs synchronisiert, Motive geladen und pro Stationsprofil ausgewählt. **Vorschau** rendert die Karte lokal.
+Unter **Schnittstellen → QSL Card Manager** wird der Connection Key hinterlegt. Im **QSL Card Manager** werden QSOs synchronisiert, Motive geladen und pro Stationsprofil ausgewählt. **Vorschau** rendert die Karte lokal.
 
 Im Bereich **Logbuch & Sync** versendet **QSL E-Mail senden** ein einzelnes markiertes QSO direkt. Mehrere mit Strg/Shift markierte QSOs werden an die serverseitige DA6IT.de Mail-Queue übergeben.
 
@@ -519,7 +597,7 @@ Die Empfehlung versendet niemals automatisch. Erst **QSL per E-Mail senden** sta
 
 ### Private Kontrollkopie
 
-Unter **Einstellungen → QSL Card Manager** kann optional **Kontrollkopie an mich senden** aktiviert und eine E-Mail-Adresse hinterlegt werden. Die Kopie wird serverseitig privat per BCC mit derselben QSL-Karte versendet; die Gegenstation sieht die Kontrolladresse nicht.
+Unter **Schnittstellen → QSL Card Manager** kann optional **Kontrollkopie an mich senden** aktiviert und eine E-Mail-Adresse hinterlegt werden. Die Kopie wird serverseitig privat per BCC mit derselben QSL-Karte versendet; die Gegenstation sieht die Kontrolladresse nicht.
 
 Die bereits bestätigte QSL-Account-E-Mail kann direkt verwendet werden. Bei einer anderen Adresse sendet DA6IT.de eine Freigabemail an die QSL-Account-Adresse. Erst nach dieser Freigabe wird die neue Kontrolladresse aktiv.
 
@@ -527,7 +605,7 @@ Die bereits bestätigte QSL-Account-E-Mail kann direkt verwendet werden. Bei ein
 
 Nach der einmaligen Einrichtung verwendet der Logger den lokalen QSL-Cache sofort und gleicht neue QSOs, QSL-Status sowie Motive automatisch im Hintergrund ab. Bei einem Profilwechsel wird das passende Motiv/Layout automatisch aktualisiert. Offline-Logging bleibt unabhängig davon nutzbar.
 
-Unter **Einstellungen → QSL** kann optional eine private **Kontrollkopie** aktiviert und eine eigene bestätigte E-Mail-Adresse hinterlegt werden. Die Gegenstation sieht diese Kontrolladresse nicht.
+Unter **Schnittstellen → QSL Card Manager** kann optional eine private **Kontrollkopie** aktiviert und eine eigene bestätigte E-Mail-Adresse hinterlegt werden. Die Gegenstation sieht diese Kontrolladresse nicht.
 
 Der automatische Hintergrundabgleich versendet niemals selbstständig QSL-Mails. Der Versand benötigt weiterhin eine ausdrückliche Benutzeraktion.
 
@@ -539,6 +617,6 @@ Ein neu gespeichertes QSO wird automatisch zum QSL-System ergänzt und erhält s
 
 Bei einem Profilwechsel wird das passende QSL-Motiv samt persönlicher Feldpositionen automatisch aktualisiert. Der manuelle QSL-Sync bleibt als Force-Refresh verfügbar.
 
-Optional kann unter **Einstellungen → QSL** eine private Kontrollkopie aktiviert werden. Die dort hinterlegte bestätigte eigene E-Mail-Adresse ist für die Gegenstation nicht sichtbar.
+Optional kann unter **Schnittstellen → QSL Card Manager** eine private Kontrollkopie aktiviert werden. Die dort hinterlegte bestätigte eigene E-Mail-Adresse ist für die Gegenstation nicht sichtbar.
 
 Der automatische Hintergrundabgleich versendet niemals QSL-Mails. Jede QSL-Mail erfordert weiterhin eine ausdrückliche Benutzeraktion.

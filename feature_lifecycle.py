@@ -40,6 +40,11 @@ class LifecycleFeatureMixin:
         if self.sync_busy:
             if self.sync_operation == "wsjtx":
                 self.status_var.set("Beenden wartet auf den laufenden WSJT-X/WS-Abgleich …")
+            elif self.sync_operation == "services":
+                # The running request finishes, so its result is still stored.
+                self.status_var.set("Beenden wartet auf den laufenden Online-Logbuch-Abgleich …")
+                if self.online_cancel is not None:
+                    self.online_cancel.set()
             else:
                 self.status_var.set("Laufende Wavelog-Übertragung wird sicher abgebrochen …")
                 self.cancel_active_sync()
@@ -90,7 +95,7 @@ class LifecycleFeatureMixin:
         if clear_taskbar is not None:
             clear_taskbar()
         self.wavelog_check_generation += 1
-        for job_name in ("wavelog_check_job", "auto_sync_job", "dx_cluster_refresh_job"):
+        for job_name in ("wavelog_check_job", "auto_sync_job", "dx_cluster_refresh_job", "online_auto_job"):
             job = getattr(self, job_name, None)
             if job is not None:
                 try:

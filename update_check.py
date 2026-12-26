@@ -77,7 +77,7 @@ def find_newer_release(
         RELEASES_API_URL,
         headers={
             "Accept": "application/vnd.github+json",
-            "User-Agent": f"DA6IT.de-Wavelog-Offline-Logger/{current_version}",
+            "User-Agent": f"DA6IT-QSODesk/{current_version}",
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
@@ -158,7 +158,7 @@ def _read_url(url: str, *, timeout: float, opener: Callable | None = None) -> by
         raise RuntimeError("Update-Downloads sind ausschließlich über HTTPS erlaubt.")
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": "DA6IT.de-Wavelog-Offline-Logger-Updater", "Accept": "application/octet-stream"},
+        headers={"User-Agent": "DA6IT-QSODesk-Updater", "Accept": "application/octet-stream"},
     )
     open_request = opener or secure_urlopen
     with open_request(request, timeout=timeout) as response:
@@ -200,7 +200,7 @@ def download_verified_asset(
         raise RuntimeError("Update-Downloads sind ausschließlich über HTTPS erlaubt.")
     request = urllib.request.Request(
         asset.url,
-        headers={"User-Agent": f"DA6IT.de-Wavelog-Offline-Logger/{release.version}", "Accept": "application/octet-stream"},
+        headers={"User-Agent": f"DA6IT-QSODesk/{release.version}", "Accept": "application/octet-stream"},
     )
     digest = hashlib.sha256()
     received = 0

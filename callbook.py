@@ -215,7 +215,7 @@ class QrzClient:
         *,
         timeout: int = 8,
         opener: Callable[..., Any] | None = None,
-        agent: str = "DA6IT.de-Wavelog-Offline-Logger",
+        agent: str = "DA6IT-QSODesk",
     ):
         self.username = (username or "").strip()
         self.password = password or ""

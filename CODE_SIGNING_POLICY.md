@@ -1,6 +1,6 @@
 # Code signing policy
 
-The DA6IT.de Wavelog Offline Logger is preparing to use SignPath for future Windows releases.
+DA6IT QSODesk is preparing to use SignPath for future Windows releases.
 
 **Free code signing provided by SignPath.io, certificate by SignPath Foundation**
 
@@ -31,7 +31,7 @@ After SignPath acceptance, the Windows release procedure will be:
 A signing failure must fail the signed-release stage; it must never be silently presented as signed. The signed Windows file can be checked with:
 
 ```powershell
-Get-AuthenticodeSignature -LiteralPath '.\DA6IT.de-Wavelog-Offline-Logger-vX.Y.Z-windows-x64.exe'
+Get-AuthenticodeSignature -LiteralPath '.\DA6IT-QSODesk-vX.Y.Z-windows-x64.exe'
 ```
 
 The expected signer after acceptance is **SignPath Foundation** and the status must be `Valid`. A checksum proves file integrity but is not a replacement for an Authenticode signature.

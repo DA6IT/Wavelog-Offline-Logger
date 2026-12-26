@@ -16,6 +16,7 @@ from logger_core import (
     ContestSyncEngine, SyncEngine, WavelogClient, merge_qso_records, merge_remote_into_local, qso_hash,
     utc_now_iso,
 )
+from online_services import ServiceStateStore, merge_statuses
 from qsl_storage import QslStorage
 from qso_tree_view import (
     NO_COUNTRY, PERIOD_CHOICES, QSL_CHOICES, SYNC_CHOICES, QsoFilter, apply_row_diff, filter_choices, filter_rows, insert_row,
@@ -53,6 +54,7 @@ class QsoSyncFeatureMixin:
         self._qso_cached_by_id: dict[str, dict] = {}
         self._qso_cached_meta_by_id: dict[str, dict] = {}
         self._qso_cached_qsl_by_wid: dict[int, dict] = {}
+        self._qso_cached_direct_qsl: dict[str, dict[str, str]] = {}
         self._qso_cached_fastlog_worked_keys: set[tuple[str, str, str]] = set()
         self._qso_cached_rows: list[tuple[str, str, tuple]] = []
         # Rows currently shown in the Treeview (None while a full rebuild is
@@ -94,8 +96,15 @@ class QsoSyncFeatureMixin:
             top, text="WSJT-X / WS abgleichen", style="Secondary.TButton", command=self.sync_wsjtx_now,
         )
         self.wsjtx_sync_button.pack(side="left")
-        self.sync_label = tk.Label(card_top, text="", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 9), anchor="w")
-        self.sync_label.pack(side="top", fill="x", pady=(6, 0))
+        # Second line: the first one is already full in the smallest window.
+        second = ttk.Frame(card_top, style="Card.TFrame")
+        second.pack(side="top", fill="x", pady=(6, 0))
+        self.online_logs_button = ttk.Button(
+            second, text="Online-Logs abgleichen", style="Secondary.TButton", command=self.sync_online_services_now,
+        )
+        self.online_logs_button.pack(side="right")
+        self.sync_label = tk.Label(second, text="", bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 9), anchor="w")
+        self.sync_label.pack(side="left", fill="x", expand=True)
 
         card = self._card(p, row=1, column=0, sticky="nsew")
         card.columnconfigure(0, weight=1)
@@ -201,11 +210,18 @@ class QsoSyncFeatureMixin:
         self.force_local_button = ttk.Button(actions, text="Lokale Version erzwingen", style="Secondary.TButton", command=lambda: self.resolve_conflict(True))
         self.force_local_button.pack(side="right", padx=8)
 
+        detail_row = ttk.Frame(card, style="Card.TFrame")
+        detail_row.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        self.eqsl_card_button = ttk.Button(
+            detail_row, text="eQSL-Karte", style="Secondary.TButton", command=self.show_eqsl_card,
+        )
+        self.eqsl_card_button.pack(side="right", anchor="n")
+        self._build_card_preview(card, detail_row)
         self.sync_detail_label = tk.Label(
-            card, text="Keine offenen Sync-Details.", bg=theme.CARD, fg=theme.MUTED,
+            detail_row, text="Keine offenen Sync-Details.", bg=theme.CARD, fg=theme.MUTED,
             font=("Segoe UI", 9), anchor="w", justify="left", wraplength=1050,
         )
-        self.sync_detail_label.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(9, 0))
+        self.sync_detail_label.pack(side="left", fill="x", expand=True)
 
         legend = tk.Label(card, text="QSL-Status: ✓ bestätigt · ↑ gesendet/hochgeladen · … wartet · — kein Status · ? nicht verfügbar · E-Mail QSL: ✅ versendet · — nicht versendet",
                           bg=theme.CARD, fg=theme.MUTED, font=("Segoe UI", 8), anchor="w")
@@ -550,6 +566,8 @@ class QsoSyncFeatureMixin:
                 # linked QSOs this can no longer freeze navigation.
                 # One bulk query instead of get_qsl_status() per linked QSO.
                 all_qsl = db.qsl_status_map()
+                # Uploads/confirmations of the direct online logbooks (v1.0).
+                direct_qsl = ServiceStateStore(db).status_map()
                 unknown_qsl = {
                     "qrz": "unknown", "lotw": "unknown", "eqsl": "unknown",
                     "clublog": "unknown", "dcl": "unknown",
@@ -632,6 +650,14 @@ class QsoSyncFeatureMixin:
                                     self._display_qsl_status(qsl.get(service) if qsl else "unknown")
                                     for service in ("qrz", "lotw", "eqsl", "clublog", "dcl")
                                 )
+                    if local_id in direct_qsl:
+                        merged = merge_statuses(
+                            qsl_by_wid.get(int(wid)) if str(wid or "").isdigit() else None, direct_qsl[local_id],
+                        )
+                        qsl_display = tuple(
+                            self._display_qsl_status(merged.get(service))
+                            for service in ("qrz", "lotw", "eqsl", "clublog", "dcl")
+                        )
 
                     rows.append((
                         local_id,
@@ -686,6 +712,7 @@ class QsoSyncFeatureMixin:
                     "filter_choices": filter_choices(rows, countries),
                     "meta_by_id": meta_by_id,
                     "qsl_by_wid": qsl_by_wid,
+                    "direct_qsl": direct_qsl,
                     "fastlog_worked_keys": fastlog_worked_keys,
                     "local_only": local_only,
                     "wavelog": wavelog,
@@ -736,6 +763,7 @@ class QsoSyncFeatureMixin:
             self._qso_hidden_ids.intersection_update(self._qso_cached_by_id)
         self._qso_cached_meta_by_id = dict(result["meta_by_id"])
         self._qso_cached_qsl_by_wid = dict(result["qsl_by_wid"])
+        self._qso_cached_direct_qsl = dict(result.get("direct_qsl") or {})
         self._qso_cached_fastlog_worked_keys = set(result["fastlog_worked_keys"])
         self._qso_cached_summary = {
             "count": len(qsos),
@@ -764,6 +792,8 @@ class QsoSyncFeatureMixin:
             self.refresh_fast_log_page()
         elif current_page == "stats":
             self.refresh_stats()
+        elif current_page == "qsl_album":
+            self._refresh_qsl_album()
 
     def _qso_refresh_failed(self, generation: int, message: str):
         self._qso_refresh_running = False
@@ -1004,7 +1034,9 @@ class QsoSyncFeatureMixin:
             }
             self.sync_detail_label.configure(text=self._tr("KONFLIKT: ") + self._tr(explanations.get(reason, reason))[:900], fg=theme.ERR)
         elif local_id:
-            self.sync_detail_label.configure(text=self._tr("Keine offenen Sync-Details."), fg=theme.MUTED)
+            problem = self._online_problem_text(local_id) if hasattr(self, "_online_problem_text") else ""
+            self.sync_detail_label.configure(
+                text=problem[:900] or self._tr("Keine offenen Sync-Details."), fg=theme.WARN if problem else theme.MUTED)
         else:
             self.sync_detail_label.configure(text=self._tr("QSO auswählen, um Sync-Details anzuzeigen."), fg=theme.MUTED)
 
@@ -1228,9 +1260,7 @@ class QsoSyncFeatureMixin:
             thread.join(timeout)
 
     def configure_wsjtx_sync(self):
-        self._show_page("settings")
-        if hasattr(self, "settings_notebook") and hasattr(self, "settings_wsjtx_tab"):
-            self.settings_notebook.select(self.settings_wsjtx_tab)
+        self._show_interface("settings_wsjtx_tab")
 
     def _refresh_wsjtx_panel(self):
         panel = getattr(self, "wsjtx_settings_panel", None)
@@ -1279,7 +1309,7 @@ class QsoSyncFeatureMixin:
             self.configure_wsjtx_sync()
             messagebox.showinfo(
                 "WSJT-X/WS Sync",
-                self._tr("Bitte zuerst unter Einstellungen → WSJT-X / WS Sync das Profil bzw. die Logdatei auswählen."),
+                self._tr("Bitte zuerst unter Schnittstellen → WSJT-X / WS Sync das Profil bzw. die Logdatei auswählen."),
                 parent=self,
             )
             return

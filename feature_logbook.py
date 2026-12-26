@@ -589,7 +589,7 @@ class LogbookFeatureMixin:
                 image_url = urllib.parse.urlunparse(parsed._replace(scheme="https"))
             request = urllib.request.Request(
                 image_url,
-                headers={"User-Agent": f"DA6IT.de-Wavelog-Offline-Logger/{VERSION}", "Accept": "image/*"},
+                headers={"User-Agent": f"DA6IT-QSODesk/{VERSION}", "Accept": "image/*"},
             )
             with secure_urlopen(request, timeout=8) as response:
                 content_type = str(response.headers.get("Content-Type") or "").lower()

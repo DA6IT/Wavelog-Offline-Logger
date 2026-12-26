@@ -1162,13 +1162,13 @@ assert find_newer_release("not-a-version", opener=offline) is None
 payload = b"verified Windows update payload"
 import hashlib
 digest = hashlib.sha256(payload).hexdigest()
-asset = ReleaseAsset("DA6IT.de-Wavelog-Offline-Logger-v9.9.9-windows-x64.exe", "https://example.invalid/app.exe", len(payload))
+asset = ReleaseAsset("DA6IT-QSODesk-v9.9.9-windows-x64.exe", "https://example.invalid/app.exe", len(payload))
 checksums = ReleaseAsset("SHA256SUMS.txt", "https://example.invalid/SHA256SUMS.txt")
 release_info = ReleaseInfo("9.9.9", "Test", "https://example.invalid/release", False, (asset, checksums))
 assert select_update_asset(release_info, system="win32", machine="AMD64") == asset
 
 with TemporaryDirectory() as launcher_dir:
-    custom_launcher = Path(launcher_dir) / "DA6IT.de-Wavelog-Offline-Logger-latest.exe"
+    custom_launcher = Path(launcher_dir) / "DA6IT-QSODesk-latest.exe"
     custom_launcher.write_bytes(b"launcher")
     assert current_windows_launcher({"WAVELOG_LAUNCHER_PATH": str(custom_launcher)}) == custom_launcher
     assert current_windows_launcher({"WAVELOG_LAUNCHER_PATH": str(Path(launcher_dir) / "missing.exe")}) is None
@@ -1178,7 +1178,7 @@ helper_script = windows_update_helper_script()
 assert "$targetFull" in helper_script and "Start-Process -FilePath $targetFull" in helper_script
 assert "$targetFull + '.update-new'" in helper_script
 assert "Remove-Item -LiteralPath $packageFull" in helper_script
-assert "DA6IT.de-Wavelog-Offline-Logger-v" not in helper_script
+assert "DA6IT-QSODesk-v" not in helper_script
 
 class DownloadResponse:
     def __init__(self, body):

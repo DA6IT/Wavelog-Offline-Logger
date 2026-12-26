@@ -34,7 +34,7 @@ Der Button **DX-Spot senden** verwendet Rufzeichen und Frequenz aus dem normalen
 
 Ein UDP-Port kann auf derselben Bind-Adresse normalerweise nur von einem Empfänger verwendet werden. Trage unter **UDP Logging** einen anderen freien Port ein und verwende exakt dieselbe Nummer im sendenden Programm. Nach **UDP stoppen** und erneutem **UDP starten** ist die Änderung aktiv; ein kompletter Programmneustart ist nicht nötig.
 
-Wenn JTAlert oder GridTracker bereits den primären WSJT-X-Port belegt, kann WSJT-X den zusätzlichen „logged contact ADIF broadcast“ an einen separaten Port des Offline Loggers senden.
+Wenn JTAlert oder GridTracker bereits den primären WSJT-X-Port belegt, kann WSJT-X den zusätzlichen „logged contact ADIF broadcast“ an einen separaten Port von QSODesk senden.
 
 ## Kein Update-Hinweis beim Programmstart
 
@@ -58,7 +58,7 @@ Bei `CERTIFICATE_VERIFY_FAILED` verwendet ein aktueller Build zuerst den nativen
 
 ## WSJT-X/WS-Abgleich findet keine neuen QSOs
 
-WS (früher WSJT-X Improved) schreibt nach dem ersten Start nur noch in den eigenen Ordner `%LOCALAPPDATA%\WS` bzw. `WS - <Rig-Name>`. Unter **Einstellungen → WSJT-X / WS Sync** das WS-Profil wählen (der Tab weist auf einen noch gewählten alten WSJT-X-Ordner hin) und mit **Jetzt mit WSJT-X / WS abgleichen** prüfen. Unter dem Knopf stehen Datei und Ergebnis des letzten Abgleichs.
+WS (früher WSJT-X Improved) schreibt nach dem ersten Start nur noch in den eigenen Ordner `%LOCALAPPDATA%\WS` bzw. `WS - <Rig-Name>`. Unter **Schnittstellen → WSJT-X / WS Sync** das WS-Profil wählen (der Tab weist auf einen noch gewählten alten WSJT-X-Ordner hin) und mit **Jetzt mit WSJT-X / WS abgleichen** prüfen. Unter dem Knopf stehen Datei und Ergebnis des letzten Abgleichs.
 
 ## Live DXpeditionen bleibt leer
 
@@ -132,6 +132,14 @@ Das Funkwetter ist standardmäßig an und lädt höchstens stündlich von `hamqs
 ## Statistik zeigt eine andere DXCC-Zahl als früher
 
 Seit v0.26.0 bestimmt die Statistik das DXCC aus dem Rufzeichen (CTY.DAT); WAE-Gebiete wie Sizilien oder die europäische Türkei zählen zu ihrem DXCC (Italien bzw. Türkei), unterschiedliche Schreibweisen importierter QSOs zählen nicht mehr doppelt. Die Zahl kann deshalb kleiner sein als in 0.25. Was als „bestätigt“ gilt, stellst du oben unter **Bestätigt durch** ein (LoTW, QRZ, eQSL, ClubLog, DCL). Die Entfernungen brauchen einen eigenen Locator (Einstellungen) und mindestens vierstellige Locatoren der Gegenstationen.
+
+## Online-Logbuch nimmt QSOs nicht an
+
+Öffne **Schnittstellen → Online-Logbücher** und lies die Meldung beim Dienst. Lehnt ein Dienst den Zugang ab, pausiert QSODesk ihn, bis du die Zugangsdaten neu speicherst. Für LoTW muss TQSL auf demselben Rechner installiert sein und ein gültiges Zertifikat für dein Rufzeichen haben. Ist im Profil Wavelog eingerichtet, lädt QSODesk zu LoTW, eQSL.cc, Club Log und QRZ.com bewusst nichts hoch, das übernimmt Wavelog.
+
+## Cabrillo-Datei lässt sich nicht speichern
+
+Der Knopf bleibt grau, solange über der Vorschau rote Hinweise stehen. Häufig fehlen der DOK (ohne Mitgliedschaft: NM), die Leistung oder die Angabe zum DX-Cluster. Bei CQ WW und IARU HF gehört deine Zone in das Feld **Gesendeter Text**.
 
 ## Diagnoseinformationen für ein Issue
 

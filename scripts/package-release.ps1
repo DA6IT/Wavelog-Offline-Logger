@@ -26,8 +26,8 @@ if (-not $versionMatch.Success) {
     throw 'Versionsnummer konnte nicht gelesen werden.'
 }
 $version = $versionMatch.Groups[1].Value
-$exeName = "DA6IT.de-Wavelog-Offline-Logger-v$version-windows-$Arch.exe"
-$zipName = "DA6IT.de-Wavelog-Offline-Logger-v$version-windows-$Arch.zip"
+$exeName = "DA6IT-QSODesk-v$version-windows-$Arch.exe"
+$zipName = "DA6IT-QSODesk-v$version-windows-$Arch.zip"
 $exePath = Join-Path $OutputDirectory $exeName
 $zipPath = Join-Path $OutputDirectory $zipName
 $checksumName = if ($Arch -eq 'x86') { 'SHA256SUMS-windows-x86.txt' } else { 'SHA256SUMS.txt' }

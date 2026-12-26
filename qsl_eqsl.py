@@ -280,7 +280,7 @@ class EqslMemberCache:
         request = urllib.request.Request(
             url,
             headers={
-                "User-Agent": "DA6IT-Wavelog-Offline-Logger/eQSL-member-cache",
+                "User-Agent": "DA6IT-QSODesk/eQSL-member-cache",
                 "Accept": "text/csv,text/plain,application/octet-stream,*/*;q=0.5",
             },
             method="GET",

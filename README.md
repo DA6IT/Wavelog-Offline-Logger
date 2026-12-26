@@ -1,8 +1,8 @@
-# DA6IT.de Wavelog Offline Logger
+# DA6IT QSODesk
 
 **Deutsch** · [English](README.en.md)
 
-Ein Offline-first Desktop-Logger für Funkamateure: unterwegs loggen, auch wenn Wavelog oder das Internet nicht erreichbar ist. Jedes QSO wird zuerst sicher lokal als ADI gespeichert und später manuell oder automatisch mit Wavelog synchronisiert.
+Offline-Logbuch für Windows, macOS und Linux mit Wavelog-Sync, **früher „DA6IT.de Wavelog Offline Logger“**. Ein Offline-first Desktop-Logger für Funkamateure: unterwegs loggen, auch wenn Wavelog oder das Internet nicht erreichbar ist. Jedes QSO wird zuerst sicher lokal als ADI gespeichert und später manuell oder automatisch mit Wavelog synchronisiert.
 
 **Download:** [Aktuelles Release für Windows, macOS und Linux](https://github.com/DA6IT/Wavelog-Offline-Logger/releases/latest)
 
@@ -11,6 +11,7 @@ Ein Offline-first Desktop-Logger für Funkamateure: unterwegs loggen, auch wenn 
 ## Highlights
 
 - normales QSO-Logging, Fast Log/DXpedition und Contest-Logging mit Wavelog-Session-Abgleich
+- Cabrillo-Export für Conteste mit Prüfung, Vorschau und DOK für DARC-Conteste
 - FLRig-CAT über frei editierbare Netzwerkadresse mit optionaler lokaler Erkennung
 - stationsbezogener Wavelog-3.2.0-Abgleich mit ClubLog-Status
 - eine fortlaufende ADI-Datei je Profil als primäres lokales Logbuch
@@ -53,11 +54,11 @@ Der integrierte QSL Card Manager zeigt QSL-Sync, aktives Motiv und lokale eQSL-b
 
 ## WSJT-X Sync
 
-Neben dem bestehenden UDP-Live-Logging kann der Logger jetzt die von WSJT-X verwendete `wsjtx_log.adi` direkt abgleichen. Der Offline Logger ist dabei der lokale Merge-Hub:
+Neben dem bestehenden UDP-Live-Logging kann der Logger jetzt die von WSJT-X verwendete `wsjtx_log.adi` direkt abgleichen. QSODesk ist dabei der lokale Merge-Hub:
 
 ```text
-Wavelog  → Offline Logger ← WSJT-X
-Wavelog  ← Offline Logger → WSJT-X
+Wavelog  → QSODesk ← WSJT-X
+Wavelog  ← QSODesk → WSJT-X
 ```
 
 Der Abgleich ergänzt fehlende QSOs, führt aber keine automatischen Löschungen durch. Vor Änderungen an der WSJT-X-Datei wird eine Sicherung angelegt. Standardinstallationen und mit `--rig-name` getrennte WSJT-X-Profile werden erkannt; alternativ kann der Pfad manuell gewählt werden. Start-, Beenden- und manueller Sync sind pro Logger-Profil getrennt konfigurierbar.
@@ -90,16 +91,16 @@ Beim ersten Windows-Start lädt der Bootstrapper einmalig eine verifizierte priv
 Programm und Benutzerdaten werden bewusst getrennt entfernt:
 
 - **Windows:** App schließen und die heruntergeladene EXE beziehungsweise den entpackten Programmordner und eigene Verknüpfungen löschen. Optional anschließend `%LOCALAPPDATA%\AFU-Tools\WavelogOfflineLogger\` entfernen. Dieser Ordner enthält die private Python-Laufzeit, Profile, Einstellungen, Tokens, Caches und Sync-Metadaten.
-- **macOS:** App schließen und **DA6IT.de Wavelog Offline Logger.app** aus **Programme** in den Papierkorb verschieben. Optional `~/Library/Application Support/AFU-Tools/WavelogOfflineLogger/` löschen.
+- **macOS:** App schließen und **DA6IT QSODesk.app** aus **Programme** in den Papierkorb verschieben. Optional `~/Library/Application Support/AFU-Tools/WavelogOfflineLogger/` löschen.
 - **Debian/Ubuntu:** `sudo apt remove wavelog-offline-logger`; optional danach `~/.local/share/AFU-Tools/WavelogOfflineLogger/` löschen.
 - **Arch Linux:** `sudo pacman -R wavelog-offline-logger`; optional danach denselben lokalen Datenordner löschen.
 - **AppImage:** App schließen und die AppImage-Datei löschen; optional den genannten Linux-Datenordner entfernen.
 
-**Wichtig:** Die ADI-Logbücher liegen standardmäßig getrennt unter `Dokumente/DA6IT.de Wavelog Logger/Profiles/…/Logs` oder an einem selbst gewählten Speicherort. Sie werden durch die obigen Schritte nicht automatisch gelöscht. Vor dem Entfernen von Benutzerdaten empfiehlt sich **Einstellungen → Daten & Verbindungen → Backup erstellen**.
+**Wichtig:** Die ADI-Logbücher liegen standardmäßig getrennt unter `Dokumente/DA6IT.de Wavelog Logger/Profiles/…/Logs` oder an einem selbst gewählten Speicherort. Sie werden durch die obigen Schritte nicht automatisch gelöscht. Vor dem Entfernen von Benutzerdaten empfiehlt sich **Einstellungen → Allgemein → Daten & Backup → Backup erstellen**.
 
 ## Schnelleinstieg
 
-1. Unter **Einstellungen → Station & Wavelog** Rufzeichen, Operator und optional Wavelog eintragen.
+1. Unter **Einstellungen → Station & Logdateien** Rufzeichen und Operator eintragen, Wavelog optional unter **Schnittstellen → Wavelog**.
 2. Im **Logbuch** ein Rufzeichen und die QSO-Daten erfassen.
 3. QSO speichern – es ist sofort lokal in der ADI-Datei vorhanden.
 4. Später **Synchronisieren** anklicken oder den profilbezogenen Online-Modus aktivieren.
@@ -114,7 +115,7 @@ Der Logger ersetzt Wavelog nicht. Er ergänzt es für portable Einsätze, DXpedi
 - Ein Laufzeit-Push überträgt ausschließlich neue, unverknüpfte QSOs.
 - Änderungen, Downloads, Löschungen und Konflikte behandelt nur der vollständige Sync.
 - Profil-Löschung wirkt ausschließlich lokal und löscht keine Wavelog-Daten.
-- Direkter eQSL-Upload/-Sync mit persönlichen eQSL-Zugangsdaten bleibt **Coming soon**. Für QSL-Empfehlungen wird unabhängig davon die eQSL-Mitgliederliste lokal gecacht und ausgewertet.
+- Direkte Verbindung zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und experimentell QRZCQ, auch ohne Wavelog; standardmäßig aus, einstellbar unter **Schnittstellen**. Für QSL-Empfehlungen wird unabhängig davon die eQSL-Mitgliederliste lokal gecacht und ausgewertet.
 - Eine datensparsame pseudonyme Nutzungsstatistik kann nach dem Erststart-Hinweis höchstens einmal täglich eine zufällige Installations-ID, Version und Betriebssystemfamilie melden. Sie kann abgeschaltet und die zugehörigen Statistikdaten können in der App gelöscht werden; Rufzeichen und QSO-Daten werden nicht übertragen.
 - [Datenschutzerklärung](PRIVACY.md) und [Sicherheitsmeldungen](SECURITY.md) beschreiben lokale Daten und optionale Netzwerkdienste im Detail.
 

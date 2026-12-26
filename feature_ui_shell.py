@@ -494,7 +494,7 @@ class UiShellFeatureMixin:
         self.brand_label = brand
         brand.pack(anchor="w", padx=16, pady=(16, 0))
         brand.bind("<Button-1>", self._open_da6it_website)
-        tk.Label(side, text="Wavelog Offline Logger", bg=theme.SIDEBAR, fg=theme.MUTED, font=("Segoe UI", 9)).pack(anchor="w", padx=16, pady=(0, 17))
+        tk.Label(side, text="QSODesk", bg=theme.SIDEBAR, fg=theme.TEXT, font=("Segoe UI Semibold", 13)).pack(anchor="w", padx=16, pady=(0, 17))
         self.nav_buttons: dict[str, ttk.Button] = {}
         nav_items = (
             ("log", "▣   Logbuch"),
@@ -503,11 +503,13 @@ class UiShellFeatureMixin:
             ("xota", "⌖   xOTA"),
             ("qsos", "☁   Logbuch & Sync"),
             ("qsl", "✉   QSL Card Manager"),
+            ("qsl_album", "▦   QSL-Album"),
             ("stats", "▤   Statistiken"),
             ("dx_cluster", "◎   DX Cluster"),
             ("dxpeditions", "✈   Live DXpeditionen"),
             ("cat", "⌁   CAT Setup"),
             ("udp_log", "◉   UDP Logging"),
+            ("interfaces", "⇄   Schnittstellen"),
             ("settings", "⚙   Einstellungen"),
         )
         for page_name, label in nav_items:
@@ -606,7 +608,7 @@ class UiShellFeatureMixin:
         return f
 
     def _show_page(self, name: str):
-        titles = {"log": "QSO loggen", "fast_log": "Fast Log / DXpedition", "contest": "Contest Logging", "xota": "xOTA", "qsos": "Logbuch & Sync", "qsl": "QSL Card Manager", "stats": "Statistiken", "cat": "CAT Setup", "dx_cluster": "DX Cluster", "dxpeditions": "Live DXpeditionen", "udp_log": "UDP Logging", "settings": "Einstellungen"}
+        titles = {"log": "QSO loggen", "fast_log": "Fast Log / DXpedition", "contest": "Contest Logging", "xota": "xOTA", "qsos": "Logbuch & Sync", "qsl": "QSL Card Manager", "qsl_album": "QSL-Album", "stats": "Statistiken", "cat": "CAT Setup", "dx_cluster": "DX Cluster", "dxpeditions": "Live DXpeditionen", "udp_log": "UDP Logging", "interfaces": "Schnittstellen", "settings": "Einstellungen"}
         subtitles = {
             "log": "Neues QSO erfassen und sicher lokal speichern.",
             "fast_log": "Pileups zügig abarbeiten: Rufzeichen und Enter.",
@@ -614,12 +616,14 @@ class UiShellFeatureMixin:
             "xota": "Portable Aktivierungen offline vorbereiten, kombinieren und sicher protokollieren.",
             "qsos": "Lokale QSOs prüfen und Wavelog bewusst manuell synchronisieren.",
             "qsl": "QSL-Daten mit dem DA6IT.de QSL Card Manager abgleichen.",
+            "qsl_album": "Deine empfangenen eQSL-Karten. Ungeöffnete liegen als Umschlag bereit.",
             "stats": "Das lokale Logbuch auf einen Blick.",
             "cat": "Funkgerät über das eingebettete Hamlib steuern.",
             "dx_cluster": "Live-Spots empfangen, filtern und an den TRX übergeben.",
             "dxpeditions": "Gerade aktive DXpeditionen: wo, auf welchem Band und ob schon gearbeitet.",
             "udp_log": "QSOs von WSJT-X und kompatiblen Programmen empfangen.",
-            "settings": "Stationsprofil, Online-Dienste und lokale Daten verwalten.",
+            "interfaces": "Wavelog, Online-Logbücher und andere Dienste verbinden.",
+            "settings": "App, Stationsprofil und lokale Logdateien verwalten.",
         }
         self.page_title.configure(text=self._tr(titles[name]))
         self.page_subtitle.configure(text=self._tr(subtitles.get(name, "")))
@@ -652,6 +656,9 @@ class UiShellFeatureMixin:
             self.refresh_qsos(force=False, immediate=True)
         elif name == "qsl":
             self.refresh_qsl_page()
+        elif name == "qsl_album":
+            self.refresh_qsos(force=False, immediate=True)
+            self._refresh_qsl_album()
         elif name == "stats":
             self.refresh_stats()
         elif name == "cat":

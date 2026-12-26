@@ -206,7 +206,7 @@ def probe_flrig(endpoint: str, timeout: float = 0.35) -> str | None:
     try:
         connection.request(
             "POST", "/RPC2", body=body,
-            headers={"Content-Type": "text/xml", "User-Agent": "Wavelog-Offline-Logger"},
+            headers={"Content-Type": "text/xml", "User-Agent": "DA6IT-QSODesk"},
         )
         response = connection.getresponse()
         if response.status != 200:

@@ -23,8 +23,9 @@ from datetime import datetime, timedelta, timezone
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Wavelog Offline Logger documentation screenshots")
+    parser = argparse.ArgumentParser(description="QSODesk documentation screenshots")
     parser.add_argument("--output", type=Path, required=True, help="Target directory for PNG files")
+    parser.add_argument("--warn-clipped", action="store_true", help="Report clipped buttons instead of stopping")
     parser.add_argument("--keep-demo-data", action="store_true", help="Keep and print the isolated demo directory")
     return parser.parse_args()
 
@@ -39,6 +40,65 @@ def set_isolated_environment(root: Path) -> None:
         path = root / child
         path.mkdir(parents=True, exist_ok=True)
         os.environ[name] = str(path)
+
+
+# Invented stations (suffix DEMO) with their locator and country.
+DEMO_STATIONS = (
+    ("JA1DEMO", "PM95VQ", "Japan"), ("K1DEMO", "FN42HN", "United States"), ("VK3DEMO", "QF22LE", "Australia"),
+    ("EA5DEMO", "IM99SL", "Spain"), ("SM0DEMO", "JO89XH", "Sweden"), ("G4DEMO", "IO91WM", "England"),
+    ("PY2DEMO", "GG66QL", "Brazil"), ("ZS6DEMO", "KG33XU", "South Africa"), ("OH2DEMO", "KP20LE", "Finland"),
+    ("I2DEMO", "JN45OL", "Italy"), ("LA1DEMO", "JO59JV", "Norway"), ("EI3DEMO", "IO63TI", "Ireland"),
+    ("9A1DEMO", "JN75XT", "Croatia"), ("YO3DEMO", "KN34BK", "Romania"), ("SV1DEMO", "KM17UX", "Greece"),
+    ("4X1DEMO", "KM72JB", "Israel"), ("A61DEMO", "LL75QG", "United Arab Emirates"), ("HS0DEMO", "OK03GR", "Thailand"),
+    ("W6DEMO", "DM04SB", "United States"), ("VE3DEMO", "FN03GP", "Canada"), ("LU5DEMO", "GF05TJ", "Argentina"),
+    ("ZL2DEMO", "RE78JR", "New Zealand"), ("OK1DEMO", "JO70FB", "Czech Republic"), ("F5DEMO", "JN18EU", "France"),
+)
+DEMO_SLOTS = (("20m", "FT8", "14.074"), ("15m", "SSB", "21.285"), ("40m", "CW", "7.025"), ("10m", "FT8", "28.074"), ("17m", "FT4", "18.104"))
+
+
+def draw_demo_card(target: Path, call: str, country: str, qso: dict, variant: int) -> None:
+    """A drawn eQSL card, so no real card of another operator is published."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    def font(size: int):
+        for name in ("segoeuib.ttf", "arialbd.ttf", "DejaVuSans-Bold.ttf"):
+            try:
+                return ImageFont.truetype(name, size)
+            except OSError:
+                continue
+        return ImageFont.load_default(size)
+
+    skies = (((22, 58, 112), (247, 160, 92)), ((13, 86, 125), (168, 222, 226)), ((64, 28, 92), (240, 130, 140)),
+             ((10, 62, 58), (190, 226, 160)), ((20, 26, 58), (92, 128, 196)))
+    top, bottom = skies[variant % len(skies)]
+    width, height = 840, 540
+    image = Image.new("RGB", (width, height))
+    draw = ImageDraw.Draw(image)
+    for y in range(height):
+        share = y / height
+        draw.line((0, y, width, y), fill=tuple(int(a + (b - a) * share) for a, b in zip(top, bottom)))
+    sun = 270 + (variant * 47) % 150
+    draw.ellipse((sun, 190, sun + 120, 310), fill=(255, 236, 178))
+    for level, shade in ((330, 0.55), (365, 0.38)):
+        points = [(0, height)]
+        for x in range(0, width + 60, 60):
+            points.append((x, level + ((x // 60 * 53 + variant * 31 + level) % 70) - 35))
+        draw.polygon([*points, (width, height)], fill=tuple(int(c * shade) for c in top))
+    mast = 90 + (variant * 71) % 120
+    draw.line((mast, 380, mast, 190), fill=(235, 235, 235), width=5)
+    for offset, half in ((190, 62), (214, 50), (238, 40)):
+        draw.line((mast - half, offset, mast + half, offset), fill=(235, 235, 235), width=4)
+    draw.text((width - 40, 36), call, font=font(76), fill="white", anchor="ra", stroke_width=3, stroke_fill=(20, 30, 50))
+    draw.text((width - 42, 128), country, font=font(26), fill="white", anchor="ra", stroke_width=2, stroke_fill=(20, 30, 50))
+    draw.rounded_rectangle((30, 418, width - 30, 516), 14, fill=(250, 250, 246))
+    cells = (("To Radio", "DA6IT"), ("Date", qso["qso_date"]), ("UTC", f"{qso['time_on'][:2]}:{qso['time_on'][2:4]}"),
+             ("Band", qso["band"]), ("Mode", qso["mode"]), ("RST", qso["rst_sent"]))
+    for x, (label, value) in zip((52, 190, 376, 480, 584, 706), cells):
+        draw.text((x, 430), label, font=font(16), fill=(110, 116, 128))
+        draw.text((x, 458), str(value), font=font(20), fill=(24, 32, 48))
+    draw.text((52, 490), "TNX QSO · 73 · documentation demo", font=font(14), fill=(110, 116, 128))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    image.save(target)
 
 
 def main() -> int:
@@ -70,11 +130,24 @@ def main() -> int:
     messagebox.showinfo = lambda *args, **kwargs: None
     from app import LoggerApp
     from dialogs import SyncProgressDialog
+    from feature_cabrillo import CabrilloDialog
     from cat_control import DEFAULT_FLRIG_ENDPOINT, FLRIG_MODEL_ID
     from dx_cluster import DxSpot
     from logger_core import app_data_dir, qso_hash
     from ui_theme import theme
     from xota import ReferenceCandidate
+
+    # The packaged app is not DPI aware: Windows lays it out at 96 dpi and
+    # enlarges the finished window. This script is DPI aware for exact pixels,
+    # so it has to use the same 96 dpi layout, or a scaled desktop shows
+    # clipped fields that no user ever sees.
+    original_tk_init = tk.Tk.__init__
+
+    def tk_init_96_dpi(self, *tk_args, **tk_kwargs):
+        original_tk_init(self, *tk_args, **tk_kwargs)
+        self.tk.call("tk", "scaling", 96 / 72)
+
+    tk.Tk.__init__ = tk_init_96_dpi
 
     # Scheduled callbacks that would contact the network or bind a socket are
     # replaced before LoggerApp is instantiated.  CAT is never started either.
@@ -90,8 +163,14 @@ def main() -> int:
     # mistaken for clipped controls belonging to the current main page.
     LoggerApp._show_whats_new_if_needed = lambda self: None
     LoggerApp._show_startup_notices = lambda self: None
+    LoggerApp._reset_wavelog_monitor = lambda self, *args, **kwargs: None
+    LoggerApp._schedule_qsl_background_sync = lambda self, *args, **kwargs: None
+    # eQSL cards come from drawn demo files; envelopes stay closed.
+    LoggerApp._card_request = lambda self, *args, **kwargs: None
+    LoggerApp._card_ready_to_load = lambda self: True
 
     created: list[Path] = []
+    card_ids: list[str] = []
     root: LoggerApp | None = None
 
     class Rect(ctypes.Structure):
@@ -132,11 +211,19 @@ def main() -> int:
         widget.geometry(f"{safe_width}x{safe_height}+{x}+{y}")
 
     def settle(widget: tk.Misc, delay: float = 0.22) -> None:
+        # A real main loop: worker threads of the app hand their results over
+        # with after(), which fails while Tk is only polled with update().
         widget.update_idletasks()
+        widget.after(max(1, int(delay * 1000)), widget.quit)
+        widget.mainloop()
         widget.update()
-        time.sleep(delay)
-        widget.update_idletasks()
-        widget.update()
+
+    def wait_for(widget: tk.Misc, ready, what: str, seconds: float = 15.0) -> None:
+        end = time.monotonic() + seconds
+        while not ready():
+            if time.monotonic() > end:
+                raise RuntimeError(f"Timeout: {what}")
+            settle(widget, 0.05)
 
     def cancel_all_after(widget: tk.Misc) -> None:
         """Cancel pending Tk timers before destroying a documentation window."""
@@ -151,7 +238,11 @@ def main() -> int:
                 pass
 
     def capture(widget: tk.Misc, filename: str) -> None:
-        settle(widget)
+        # Windows needs a moment to finish painting after a page change.
+        settle(widget, 0.7)
+        if hasattr(widget, "_localize_widget_tree"):
+            widget._localize_widget_tree(widget)  # texts set since the last periodic translation
+        settle(widget, 0.2)
         x = widget.winfo_rootx()
         y = widget.winfo_rooty()
         width = widget.winfo_width()
@@ -166,6 +257,11 @@ def main() -> int:
             )
         target = output / filename
         target.parent.mkdir(parents=True, exist_ok=True)
+        if os.name != "nt":  # only for checks of this script; the documentation uses Windows
+            from PIL import ImageGrab
+            ImageGrab.grab(bbox=(x, y, x + width, y + height), xdisplay=os.environ["DISPLAY"]).save(target)
+            created.append(target)
+            return
         # Copy exactly the Tk client rectangle. fit_window() keeps that
         # rectangle inside the taskbar-free work area and the documentation
         # window is topmost, so no desktop, taskbar, title bar or surrounding
@@ -274,11 +370,14 @@ try {
 
         visit(window)
         if clipped:
-            raise RuntimeError(f"Responsive UI check failed ({context}): " + "; ".join(clipped))
+            message = f"Responsive UI check failed ({context}): " + "; ".join(clipped)
+            if not args.warn_clipped:
+                raise RuntimeError(message)
+            print("WARNING: " + message)
 
     def validate_responsive_pages(window: LoggerApp) -> None:
         """Exercise every main page at representative supported sizes."""
-        page_names = ("log", "fast_log", "contest", "xota", "qsos", "qsl", "stats", "cat", "dx_cluster", "udp_log", "settings")
+        page_names = ("log", "fast_log", "contest", "xota", "qsos", "qsl", "qsl_album", "stats", "cat", "dx_cluster", "udp_log", "interfaces", "settings")
         for width, height in ((900, 580), (1100, 680), (1355, 790), (1420, 820)):
             fit_window(window, width, height, 20, 8)
             settle(window, 0.04)
@@ -286,13 +385,14 @@ try {
                 window._show_page(page_name)
                 if page_name != "cat":
                     assert_actions_visible(window, f"{page_name} at {width}x{height}")
-            window._show_page("settings")
-            settings_notebook = notebook_below(window.pages["settings"])
-            if settings_notebook is None:
-                raise RuntimeError("Settings notebook was not found during responsive UI check")
-            for tab_index in range(len(settings_notebook.tabs())):
-                settings_notebook.select(tab_index)
-                assert_actions_visible(window, f"settings tab {tab_index} at {width}x{height}")
+            for page_name in ("settings", "interfaces"):
+                window._show_page(page_name)
+                settings_notebook = notebook_below(window.pages[page_name])
+                if settings_notebook is None:
+                    raise RuntimeError(f"Notebook of {page_name} was not found during responsive UI check")
+                for tab_index in range(len(settings_notebook.tabs())):
+                    settings_notebook.select(tab_index)
+                    assert_actions_visible(window, f"{page_name} tab {tab_index} at {width}x{height}")
 
     def find_widget_by_text(parent: tk.Misc, expected: str) -> tk.Misc | None:
         try:
@@ -386,6 +486,68 @@ try {
         tree.focus("doc-qsl-1")
         window.qsl_recommendation_send_button.configure(state="normal")
         settle(window, 0.08)
+
+    def capture_logbook(window: LoggerApp, filename: str) -> None:
+        """Logbook with the received card of the selected QSO next to it."""
+        window._show_page("qsos")
+        wait_for(window, lambda: window.tree.exists(card_ids[0]) and window.tree.set(card_ids[0], "eqsl") == "✓", "logbook")
+        window.tree.selection_set(card_ids[0])
+        window.tree.see(card_ids[0])
+        settle(window, 0.5)
+        capture(window, filename)
+
+    def capture_v100_pages(window: LoggerApp, prefix: str = "") -> None:
+        """Pages added or rearranged with v1.0.0."""
+        capture_logbook(window, prefix + "logbook-sync.png")
+        window.show_eqsl_card(card_ids[1])
+        window._viewer.attributes("-topmost", True)
+        settle(window._viewer, 0.6)
+        capture(window._viewer, prefix + "eqsl-card-viewer.png")
+        window._viewer.destroy()
+        window._show_page("qsl_album")
+        wait_for(window, lambda: len(window._album_ids) >= len(DEMO_STATIONS), "album")
+        settle(window, 0.8)
+        capture(window, prefix + "qsl-album.png")
+        window._show_page("stats")
+        for tab in ("reach", "awards", "time", "signal", "map"):
+            window.stats_notebook.select(window.stats_tabs[tab])
+            settle(window, 1.2)
+            capture(window, f"{prefix}statistics-{tab}.png")
+        window.stats_notebook.select(window.stats_tabs["overview"])
+        # Neither the Windows account nor the temporary demo folder belongs in public pictures.
+        window.set_log_dir.set(r"C:\Users\DA6IT\Documents\DA6IT.de Wavelog Logger\Logs")
+        for page_name, index, filename in (
+            ("settings", 1, "settings-station.png"), ("settings", 2, "settings-dx-alarm.png"),
+            ("interfaces", 1, "interfaces-online-logbooks.png"), ("interfaces", 3, "interfaces-qsl-card-manager.png"),
+            ("interfaces", 4, "interfaces-wsjtx.png"),
+        ):
+            window._show_page(page_name)
+            notebook_below(window.pages[page_name]).select(index)
+            capture(window, prefix + filename)
+
+    def capture_cabrillo(window: LoggerApp, filename: str) -> None:
+        """Cabrillo export of an invented WAG log."""
+        contacts = (
+            ("UR7DEMO", "CW", "14.025", "599", "082"), ("DL1DEMO", "CW", "7.021", "599", "B10"),
+            ("G4DEMO", "SSB", "7.155", "59", "113"), ("OK1DEMO", "CW", "3.531", "599", "047"),
+            ("DB6DEMO", "SSB", "3.655", "59", "NM"), ("SM5DEMO", "SSB", "14.255", "59", "209"),
+        )
+        bands = {"14": "20m", "7": "40m", "3": "80m"}
+        qsos = [{
+            "local_id": f"wag{index}", "call": call, "mode": mode, "freq": freq, "band": bands[freq.split(".")[0]],
+            "qso_date": "2026-10-17", "time_on": f"17{40 + 2 * index}00", "rst_sent": report, "rst_rcvd": report,
+            "stx_string": "L17", "srx_string": received, "station_call": "DA6IT", "operator_call": "DA6IT",
+            "my_gridsquare": "JO31EJ", "tx_pwr": "100", "contest_id": "DARC-WAG",
+        } for index, (call, mode, freq, report, received) in enumerate(contacts)]
+        dialog = CabrilloDialog(window, {"contest_id": "DARC-WAG", "use_text": True, "sent_exchange": "L17"}, qsos)
+        dialog.vars["assisted"].set("No" if window.language == "en" else "Nein")
+        dialog.vars["name"].set("Daniel Eschner")
+        dialog.refresh()
+        fit_window(dialog, 940, 760, 60, 30)
+        dialog.attributes("-topmost", True)
+        capture(dialog, filename)
+        dialog.destroy()
+        settle(window, 0.1)
 
     def capture_usage_settings(window: LoggerApp, filename: str) -> None:
         window._show_page("settings")
@@ -509,6 +671,28 @@ try {
             stored[4]["local_id"], "synced", wavelog_id=1002,
             last_synced_hash=qso_hash(stored[4]), remote_hash=qso_hash(stored[4]),
         )
+
+        # A small worldwide log for statistics, map and the eQSL album.
+        from online_services import EQSL, LOTW, ServiceStateStore, card_stem
+        demo = []
+        for index, (call, locator, country) in enumerate(DEMO_STATIONS * 2):
+            band, mode, freq = DEMO_SLOTS[index % len(DEMO_SLOTS)]
+            qso = sample_qso(call, band, mode, freq, f"{(index * 5) % 24:02d}{(index * 7) % 60:02d}00", country)
+            qso["qso_date"] = (datetime.now(timezone.utc) - timedelta(days=1 + index * 5)).strftime("%Y-%m-%d")
+            qso["gridsquare"] = locator
+            if mode in ("FT8", "FT4"):
+                qso["rst_sent"], qso["rst_rcvd"] = f"-{3 + index % 15:02d}", f"-{5 + index % 13:02d}"
+            demo.append(root.store.add(qso))
+        for row in demo:
+            root.db.ensure_local(row["local_id"], qso_hash(row))
+        states = ServiceStateStore(root.db)
+        states.set_confirmed(EQSL, {row["local_id"]: row["qso_date"] for row in demo[:len(DEMO_STATIONS)]})
+        states.set_confirmed(LOTW, {row["local_id"]: row["qso_date"] for row in demo[::2]})
+        for index, row in enumerate(demo[:len(DEMO_STATIONS)]):
+            if index in (3, 6, 10) or index > 13:
+                continue  # these stay closed envelopes
+            draw_demo_card(root._card_folder() / (card_stem(row["local_id"]) + ".png"), row["call"], DEMO_STATIONS[index][2], row, index)
+            card_ids.append(row["local_id"])
         root.refresh_qsos()
         root.refresh_stats()
 
@@ -585,6 +769,7 @@ try {
         for line in ("026  I0VCE      30m CW", "025  HB9JCL     17m FT8", "024  F5RRS      15m USB"):
             root.contest_recent.insert("end", line)
         capture(root, "contest-logging.png")
+        capture_cabrillo(root, "cabrillo-export.png")
         fit_window(root, 1420, 820, 20, 8)
 
         # xOTA with several deliberately unconfirmed references. No GPS,
@@ -617,8 +802,8 @@ try {
         root.status_var.set("xOTA: mehrere mögliche Referenzen gefunden · Dokumentations-Demo")
         capture(root, "xota.png")
 
-        root._show_page("qsos")
-        capture(root, "logbook-sync.png")
+        root.status_var.set("Bereit · Dokumentations-Demo ohne echte Online-Verbindung")
+        capture_v100_pages(root)
 
         prepare_qsl_demo(root)
         capture(root, "qsl-card-manager.png")
@@ -691,13 +876,14 @@ try {
         if notebook is None:
             raise RuntimeError("Settings notebook not found")
         settings_files = (
-            (0, "settings-general.png"),
-            (1, "settings-wavelog.png"),
-            (2, "settings-callbook.png"),
-            (4, "settings-data-connections.png"),
+            ("settings", 0, "settings-general.png"),
+            ("interfaces", 0, "settings-wavelog.png"),
+            ("interfaces", 2, "settings-callbook.png"),
+            ("interfaces", 5, "settings-data-connections.png"),
         )
-        for index, filename in settings_files:
-            notebook.select(index)
+        for page_name, index, filename in settings_files:
+            root._show_page(page_name)
+            notebook_below(root.pages[page_name]).select(index)
             capture(root, filename)
 
         capture_usage_settings(root, "settings-usage-statistics.png")
@@ -755,7 +941,6 @@ try {
             ("fast_log", "en/fast-log.png"),
             ("contest", "en/contest-logging.png"),
             ("xota", "en/xota.png"),
-            ("qsos", "en/logbook-sync.png"),
             ("stats", "en/statistics.png"),
             ("cat", "en/cat-setup.png"),
             ("dx_cluster", "en/dx-cluster.png"),
@@ -764,6 +949,9 @@ try {
         for page_name, filename in english_pages:
             root._show_page(page_name)
             capture(root, filename)
+        capture_cabrillo(root, "en/cabrillo-export.png")
+
+        capture_v100_pages(root, "en/")
 
         prepare_qsl_demo(root)
         capture(root, "en/qsl-card-manager.png")
@@ -790,13 +978,14 @@ try {
         notebook = notebook_below(root.pages["settings"])
         if notebook is None:
             raise RuntimeError("Settings notebook not found for English documentation")
-        for index, filename in (
-            (0, "en/settings-general.png"),
-            (1, "en/settings-wavelog.png"),
-            (2, "en/settings-callbook.png"),
-            (4, "en/settings-data-connections.png"),
+        for page_name, index, filename in (
+            ("settings", 0, "en/settings-general.png"),
+            ("interfaces", 0, "en/settings-wavelog.png"),
+            ("interfaces", 2, "en/settings-callbook.png"),
+            ("interfaces", 5, "en/settings-data-connections.png"),
         ):
-            notebook.select(index)
+            root._show_page(page_name)
+            notebook_below(root.pages[page_name]).select(index)
             capture(root, filename)
 
         capture_usage_settings(root, "en/settings-usage-statistics.png")
@@ -847,6 +1036,10 @@ try {
         root.status_var.set("Ready · English dark-theme documentation demo")
         root._show_page("log")
         capture(root, "qso-logging-english-dark.png")
+        root._show_page("qsl_album")
+        wait_for(root, lambda: len(root._album_ids) >= len(DEMO_STATIONS), "dark album")
+        settle(root, 0.8)
+        capture(root, "qsl-album-english-dark.png")
 
         root.attributes("-topmost", False)
 
