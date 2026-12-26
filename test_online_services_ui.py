@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import gc
 import re
 import tempfile
 import time
@@ -171,11 +172,18 @@ class PanelTests(unittest.TestCase):
         except tk.TclError as exc:
             self.skipTest(f"Tk display unavailable: {exc}")
         self.root.withdraw()
-        self.addCleanup(self.root.destroy)
+        self.addCleanup(self._drop_root)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.db = MetadataDB(Path(tmp.name) / "m.db")
         self.addCleanup(self.db.close)
+
+    def _drop_root(self):
+        # Free every Tk variable here in the main thread.  Otherwise the
+        # garbage collector may do it inside a later test's worker thread.
+        self.root.destroy()
+        self.root = None
+        gc.collect()
 
     def test_defaults_roundtrip_and_validation(self):
         panel = fos.OnlineServicesPanel(self.root, self.db)
