@@ -13,7 +13,7 @@ GERMAN = re.compile(
     r"[äöüßÄÖÜ]|\b(der|die|das|und|oder|nicht|noch|kein|keine|ist|wird|werden|mit|für|von|zum|zur|auf|aus|alle|"
     r"importieren|exportieren|speichern|starten|stoppen|suchen|laden|senden|anzeigen)\b")
 # Own dictionary (online_text / album texts) or German and English side by side.
-OWN_TRANSLATION = {"feature_online_services.py", "feature_qsl_album.py"}
+OWN_TRANSLATION = {"feature_online_services.py", "feature_qsl_album.py", "feature_cabrillo.py"}
 
 
 def german_labels():

@@ -246,6 +246,13 @@ ENGLISH = {
     "QSOs nach Mode": "QSOs by mode", "QSOs nach Operator": "QSOs by operator",
     "ADI-Ordner öffnen": "Open ADI folder", "Aktivieren": "Enable", "Andere Logprogramme": "Other logging programs",
     "Bind-Adresse": "Bind address", "CAT-/COM-Schnittstelle": "CAT / COM interface", "CAT-Status": "CAT status",
+    "Cabrillo exportieren …": "Export Cabrillo …",
+    "Deutsche Stationen senden hier den DOK statt einer Nummer: nur „Exchange (Text)“ ankreuzen und den eigenen DOK bei „Gesendeter Text-Exchange“ eintragen (ohne Mitgliedschaft NM). Nummern ausländischer Stationen kommen ebenfalls ins Textfeld.":
+        "German stations send their DOK instead of a number here: tick only “Exchange (Text)” and enter your own DOK as sent text exchange (NM for non-members). Numbers of foreign stations go into the text field as well.",
+    "Deutsche Stationen senden hier Nummer und DOK: „Seriennummer“ und „Exchange (Text)“ ankreuzen und den eigenen DOK bei „Gesendeter Text-Exchange“ eintragen (ohne Mitgliedschaft NM).":
+        "German stations send number and DOK here: tick serial number and “Exchange (Text)” and enter your own DOK as sent text exchange (NM for non-members).",
+    "Hier wird die Zone gesendet, keine Nummer: nur „Exchange (Text)“ ankreuzen und die eigene Zone bei „Gesendeter Text-Exchange“ eintragen (Deutschland: CQ-Zone 14, ITU-Zone 28).":
+        "Stations send their zone here, not a number: tick only “Exchange (Text)” and enter your own zone as sent text exchange (Germany: CQ zone 14, ITU zone 28).",
     "Contest-Preset": "Contest preset", "Contest-QSO loggen": "Log contest QSO", "Contest-Session": "Contest session",
     "Mit Wavelog abgleichen": "Sync with Wavelog", "ADIF Contest-ID": "ADIF contest ID",
     "Contest (ADIF-Name)": "Contest (ADIF name)", "Standardband": "Default band",

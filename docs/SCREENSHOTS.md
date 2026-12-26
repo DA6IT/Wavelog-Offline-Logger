@@ -16,6 +16,8 @@ Die Bilder zeigen Version 1.0.0 mit automatisch erzeugten, isolierten Demo-Daten
 
 ![Contest Logging](screenshots/contest-logging.png)
 
+![Cabrillo exportieren](screenshots/cabrillo-export.png)
+
 ## xOTA
 
 ![xOTA-Aktivierung mit mehreren möglichen Referenzen](screenshots/xota.png)

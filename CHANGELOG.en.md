@@ -6,6 +6,7 @@
 
 ### Added
 
+- **Cabrillo export for contests:** “Export Cabrillo …” on the contest page. Cabrillo 3.0 with preview, categories, DOK (`SPECIFIC`) for DARC contests and the matching exchange for WAG, DARC 10 m, Christmas, Easter, CW trainee and FT4 contests as well as WW Digi. Missing details, placeholders, duplicates and omitted QSOs are shown. No score calculation, no QTCs, no EDI.
 - **Online logbooks without Wavelog:** the logger uploads QSOs directly to **LoTW** (through the installed TQSL), **eQSL.cc**, **Club Log**, **QRZ.com** and, experimentally, **QRZCQ**, and fetches confirmations from LoTW, eQSL.cc, Club Log and QRZ.com. Club Log uses the personal token of its new REST API. Interfaces → Online logbooks, per profile, off by default; manually with a confirmation prompt via "Sync online logs" or automatically (upload every 15 minutes, confirmations every 12 hours). Only callsign, time, band/frequency, mode, report, locator, operator and, depending on the service, power are sent; comments, notes, name and QTH are not. Not a full sync: nothing is changed or deleted at the services.
 - **Protection against duplicate uploads:** while Wavelog is configured in the profile, the logger uploads nothing to LoTW, eQSL.cc, Club Log and QRZ.com and only fetches confirmations there; to QRZCQ, which Wavelog does not support, it uploads even together with Wavelog. The same applies to QSOs that were linked to Wavelog earlier and to QSOs already marked as sent in ADIF. A transfer with an unknown outcome is only repeated at services that detect duplicates themselves.
 - **eQSL cards in the logbook:** select a QSO and the received card appears in the preview next to the table, together with all QSO details. View it large, leaf through with the arrow keys, save it; opened cards stay available offline.
@@ -13,6 +14,7 @@
 
 ### Fixed
 
+- **Contest logging:** The report defaults to 599 in CW and RTTY; it used to be empty after the first QSO. Foreign stations can be logged without DOK in the DARC 10 m contest.
 - English interface: about 40 texts that were still German are now translated, for example "Import ADIF", "Send QSL e-mail" and the help for UDP and the QSL Card Manager.
 - **Linux packages:** logo and images were not shown because an image module was missing from the package.
 - **Statistics:** no more background errors when wrapping tile texts on Linux.

@@ -241,6 +241,40 @@ Nach dem Start einer Sitzung werden Seriennummern und Exchanges in die entsprech
 
 Für diesen Abgleich benötigt der API-v2-Token `contest:read` und `contest:write` zusätzlich zu den QSO- und Stationsrechten. Bei einer Clubstation darf jedes Mitglied eigene QSOs einer Session zuordnen; das Anlegen oder Ändern der Session verlangt in Wavelog Club-Officer-Rechte. Unterstützt die verwendete Wavelog-Version die Contest-API noch nicht, bleiben Logging und normaler QSO-Sync vollständig nutzbar: `CONTEST_ID`, STX/SRX und Exchanges werden weiterhin übertragen. Bereits synchronisierte QSOs werden anhand von ADIF-Contest-Name und Jahr als lokale Contest-Auswahl rekonstruiert. Nur der Eintrag im Wavelog-Bereich **Contest Management** kann dann noch nicht automatisch erzeugt oder verknüpft werden.
 
+### Cabrillo-Datei für die Auswertung
+
+![Cabrillo exportieren](screenshots/cabrillo-export.png)
+
+Fast alle Kurzwellen-Conteste nehmen Logs im Format **Cabrillo** an. Wähle auf der Contest-Seite das Preset und klicke auf **Cabrillo exportieren …**. QSODesk nimmt alle QSOs dieses Contests vom letzten Termin, füllt die Felder so weit wie möglich aus und zeigt die fertige Datei als Vorschau.
+
+1. Kürzel, Rufzeichen und Zeitraum prüfen.
+2. **DOK** eintragen, bei DARC-Contesten ist er für deutsche Stationen Pflicht. Ohne Mitgliedschaft in DARC oder VFDB gilt **NM**.
+3. Teilnahme, Leistung, Band und Betriebsart wählen und angeben, ob du ein DX-Cluster genutzt hast.
+4. Hinweise über der Vorschau lesen. Rote Punkte müssen gelöst sein, erst dann lässt sich die Datei speichern.
+5. **Datei speichern …** und die Datei beim Veranstalter hochladen. Lies danach die Antwort des Logroboters.
+
+DOK, Name und Club merkt sich QSODesk für das nächste Mal. Leistung, Betriebsart und Operatoren liest es jedes Mal neu aus dem Log.
+
+**Welchen Austausch QSODesk als gesendet einträgt** (Einstellung „Automatisch“):
+
+| Contest | Deutsche Stationen | Andere Stationen |
+|---|---|---|
+| WAG, DARC-Weihnachts- und Ostercontest, CW-Trainee-Contest | Rapport + DOK | Rapport + Nummer |
+| DARC 10-m-Contest | Rapport + Nummer + DOK | Rapport + Nummer |
+| DARC FT4-Contest | Rapport + Locator (4 Stellen) | wie links |
+| WW Digi | Locator (4 Stellen), kein Rapport | wie links |
+| CQ WW, IARU HF | Rapport + Zone (Feld „Gesendeter Text“) | wie links |
+| alle anderen | wie im Preset eingestellt | wie im Preset eingestellt |
+
+Für WAG, Weihnachts- und Ostercontest kreuzt du als deutsche Station im Preset nur **Exchange (Text)** an und trägst deinen DOK bei **Gesendeter Text-Exchange** ein. Ins Textfeld kommt dann, was die Gegenstation gibt: ein DOK oder eine Nummer. Bei CQ WW gehört deine CQ-Zone in den gesendeten Text, in Deutschland ist das 14. Beim IARU HF ist es die ITU-Zone 28.
+
+**Gut zu wissen**
+
+- Doppelte QSOs bleiben in der Datei. Die Veranstalter verlangen das und werten sie mit 0 Punkten.
+- Punkte rechnet QSODesk nicht aus. Du kannst sie selbst eintragen oder das Feld leer lassen.
+- QTCs aus dem WAE-Contest speichert QSODesk nicht.
+- UKW-Conteste des DARC verlangen das EDI-Format, das QSODesk nicht schreibt.
+
 ## 8. xOTA-Aktivierungen
 
 ![xOTA-Aktivierung](screenshots/xota.png)

@@ -4,11 +4,20 @@ import json
 from datetime import datetime, timezone
 import tkinter as tk
 from tkinter import messagebox, ttk
+from cabrillo import dok_received_is_optional
 from dialogs import ContestPresetDialog
 from logger_core import (
     BANDS, MODES, band_from_mhz, qso_hash, valid_contest_adif_name,
 )
 from ui_theme import theme
+
+
+PHONE_MODES = ("SSB", "USB", "LSB", "FM", "AM")
+
+
+def default_report(mode: str) -> str:
+    """59 on phone, 599 for CW and RTTY; digital modes report in dB."""
+    return "59" if mode in PHONE_MODES else "599" if mode in ("CW", "RTTY", "PSK31") else ""
 
 
 class ContestFeatureMixin:
@@ -87,6 +96,8 @@ class ContestFeatureMixin:
         self.contest_operator_var = tk.StringVar()
         self.contest_power_var = tk.StringVar()
 
+        self._contest_report_mode = self.contest_mode_var.get()
+        self.contest_mode_var.trace_add("write", self._contest_mode_changed)
         self._field(left, "Frequenz (MHz)", self.contest_freq_var, 2, 0)
         ce = left.grid_slaves(row=3, column=0)[0]; ce.bind("<KeyRelease>", self._contest_freq_changed)
         self._combo(left, "Band", self.contest_band_var, BANDS, 2, 1)
@@ -126,11 +137,12 @@ class ContestFeatureMixin:
         self.contest_stop_btn.pack(side="left", padx=8)
 
         ttk.Button(right, text="Mit Wavelog abgleichen", style="Secondary.TButton", command=self.sync_now).grid(row=6, column=0, sticky="ew", pady=(10, 0))
-        ttk.Separator(right).grid(row=7, column=0, sticky="ew", pady=16)
-        ttk.Label(right, text="Letzte Contest-QSOs", style="CardTitle.TLabel").grid(row=8, column=0, sticky="w")
+        ttk.Button(right, text="Cabrillo exportieren …", style="Secondary.TButton", command=self.export_cabrillo).grid(row=7, column=0, sticky="ew", pady=(6, 0))
+        ttk.Separator(right).grid(row=8, column=0, sticky="ew", pady=12)
+        ttk.Label(right, text="Letzte Contest-QSOs", style="CardTitle.TLabel").grid(row=9, column=0, sticky="w")
         self.contest_recent = tk.Listbox(right, height=10, font=("Consolas", 9), relief="solid", borderwidth=1)
-        self.contest_recent.grid(row=9, column=0, sticky="nsew", pady=(7, 0))
-        right.rowconfigure(9, weight=1)
+        self.contest_recent.grid(row=10, column=0, sticky="nsew", pady=(7, 0))
+        right.rowconfigure(10, weight=1)
 
     def _contest_preset_changed(self):
         self.db.set_setting("contest_active_preset", self.contest_preset_var.get())
@@ -254,10 +266,23 @@ class ContestFeatureMixin:
             if b: self.contest_band_var.set(b)
         except Exception: pass
 
+    def _contest_mode_changed(self, *_args):
+        """Follow a real mode change with the standard report, but never touch an entered one.
+
+        CAT polling sets the mode again and again, usually to the same value.
+        """
+        mode = self.contest_mode_var.get()
+        previous, self._contest_report_mode = self._contest_report_mode, mode
+        if mode == previous:
+            return
+        for variable in (self.contest_rst_sent_var, self.contest_rst_rcvd_var):
+            if variable.get().strip() == default_report(previous):
+                variable.set(default_report(mode))
+
     def clear_contest_form(self):
         self.contest_call_var.set(""); self.contest_serial_rcvd_var.set(""); self.contest_grid_var.set(""); self.contest_exchange_rx_var.set("")
-        self.contest_rst_sent_var.set("59" if self.contest_mode_var.get() in ("SSB","USB","LSB","FM","AM") else "")
-        self.contest_rst_rcvd_var.set("59" if self.contest_mode_var.get() in ("SSB","USB","LSB","FM","AM") else "")
+        report = default_report(self.contest_mode_var.get())
+        self.contest_rst_sent_var.set(report); self.contest_rst_rcvd_var.set(report)
         self.contest_call_entry.focus_set()
 
     def refresh_contest_page(self):
@@ -286,7 +311,9 @@ class ContestFeatureMixin:
                 self.contest_freq_var.set(str(preset.get("freq") or ""))
                 self.contest_band_var.set(str(preset.get("band") or "2m"))
                 self.contest_mode_var.set(str(preset.get("mode") or "SSB"))
-                rst=str(preset.get("rst_default") or ("59" if self.contest_mode_var.get() in ("SSB","USB","LSB","FM","AM") else ""))
+                standard=default_report(self.contest_mode_var.get())
+                rst=str(preset.get("rst_default") or standard)
+                if rst in ("59", "599"): rst=standard  # the preset dialog offers 59 for every mode
                 self.contest_rst_sent_var.set(rst); self.contest_rst_rcvd_var.set(rst)
             enabled=[]
             if preset.get("use_serial"): enabled.append("Seriennummer")
@@ -328,7 +355,7 @@ class ContestFeatureMixin:
         else:
             recent = [q for q in self.store.scan() if contest_id and str(q.get("contest_id") or "").upper() == contest_id]
         for q in sorted(recent, key=lambda x:(x.get("qso_date",""),x.get("time_on","")), reverse=True)[:12]:
-            self.contest_recent.insert("end", f"{q.get('time_on','')[:4]:4}  {q.get('call',''):10}  {q.get('operator_call',''):8}  {q.get('stx','')}/{q.get('srx','')}")
+            self.contest_recent.insert("end", f"{q.get('time_on','')[:4]:4}  {q.get('call',''):10}  {q.get('operator_call',''):8}  {q.get('stx') or q.get('stx_string') or ''}/{q.get('srx') or q.get('srx_string') or ''}")
 
     def save_contest_qso(self):
         session = self._contest_session(); preset = self._selected_contest_preset()
@@ -349,7 +376,7 @@ class ContestFeatureMixin:
             rxtext = self.contest_exchange_rx_var.get().strip()
             if preset.get("use_serial") and (not srx or not srx.isdigit()): raise ValueError("Bitte die empfangene Seriennummer eingeben")
             if preset.get("use_grid") and not grid: raise ValueError("Bitte das empfangene Grid Square eingeben")
-            if preset.get("use_text") and not rxtext: raise ValueError("Bitte den empfangenen Text-Exchange eingeben")
+            if preset.get("use_text") and not rxtext and not (preset.get("use_serial") and dok_received_is_optional(preset.get("contest_id"), call)): raise ValueError("Bitte den empfangenen Text-Exchange eingeben")
             profile=self._profile_values(); station=profile.get("station_call") or profile.get("operator_call")
             now=datetime.now(timezone.utc)
             q={"call":call, **self._country_fields_for_call(call), "band":self.contest_band_var.get(), "mode":self.contest_mode_var.get(),

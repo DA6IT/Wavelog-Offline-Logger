@@ -7,6 +7,7 @@ from typing import Any
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 
+import cabrillo
 from logger_core import BANDS, MODES, valid_contest_adif_name
 from ui_theme import theme
 
@@ -130,7 +131,7 @@ class ContestPresetDialog(tk.Toplevel):
         super().__init__(app)
         self.app=app; self.callback=callback; self.old_name=(preset or {}).get("name")
         self.title("Contest-Preset")
-        configure_responsive_dialog(self, (720, 540), (500, 420)); self.transient(app); self.grab_set(); self.configure(bg=theme.BG)
+        configure_responsive_dialog(self, (720, 600), (600, 520)); self.transient(app); self.grab_set(); self.configure(bg=theme.BG)
         box=tk.Frame(self,bg=theme.CARD,highlightbackground=theme.BORDER,highlightthickness=1); box.pack(fill="both",expand=True,padx=18,pady=18)
         inner=ttk.Frame(box,style="Card.TFrame",padding=18); inner.pack(fill="both",expand=True); inner.columnconfigure(0,weight=1)
         p=preset or {}
@@ -178,10 +179,28 @@ class ContestPresetDialog(tk.Toplevel):
             api_status="Diese Wavelog-Version bietet noch keine Contest-Session-API. Contest-QSOs werden mit CONTEST_ID weiterhin normal synchronisiert."
         help_text=(api_status if api_status and api_status != "ok" else "Wavelog vergibt die numerische Session-ID automatisch. Verwende den ADIF-Namen aus dem Wavelog-Katalog, keine Zahl aus der Weboberfläche.")
         self.help_label=tk.Label(form,text=help_text,bg=theme.CARD,fg=(theme.WARN if api_status and api_status != "ok" else theme.MUTED),font=("Segoe UI",9),justify="left",anchor="w",wraplength=620)
-        self.help_label.grid(row=7,column=0,columnspan=3,sticky="ew",pady=(8,0))
-        self.bind("<Configure>",lambda e:self.help_label.configure(wraplength=max(300,e.width-90)) if e.widget is self else None,add="+")
+        self.help_label.grid(row=8,column=0,columnspan=3,sticky="ew",pady=(8,0))
+        self.dok_label=tk.Label(form,text="",bg=theme.CARD,fg=theme.TEXT,font=("Segoe UI",9),justify="left",anchor="w",wraplength=620)
+        self.dok_label.grid(row=7,column=0,columnspan=3,sticky="ew",pady=(8,0))
+        self.cid.trace_add("write",lambda *_:self._dok_hint()); self._dok_hint()
+        self.bind("<Configure>",lambda e:[label.configure(wraplength=max(300,e.width-90)) for label in (self.help_label,self.dok_label)] if e.widget is self else None,add="+")
         b=ttk.Frame(inner,style="Card.TFrame"); b.grid(row=2,column=0,sticky="e",pady=(10,0))
         ttk.Button(b,text="Abbrechen",command=self.destroy).pack(side="right"); ttk.Button(b,text="Speichern",style="Primary.TButton",command=self.save).pack(side="right",padx=8)
+
+    def _dok_hint(self):
+        """German stations send their DOK in some DARC contests."""
+        contest=cabrillo.cabrillo_name(self.cid.get())
+        if contest in cabrillo.DOK_ONLY:
+            text="Deutsche Stationen senden hier den DOK statt einer Nummer: nur „Exchange (Text)“ ankreuzen und den eigenen DOK bei „Gesendeter Text-Exchange“ eintragen (ohne Mitgliedschaft NM). Nummern ausländischer Stationen kommen ebenfalls ins Textfeld."
+        elif contest in cabrillo.SERIAL_AND_DOK:
+            text="Deutsche Stationen senden hier Nummer und DOK: „Seriennummer“ und „Exchange (Text)“ ankreuzen und den eigenen DOK bei „Gesendeter Text-Exchange“ eintragen (ohne Mitgliedschaft NM)."
+        elif contest in cabrillo.ZONES:
+            text="Hier wird die Zone gesendet, keine Nummer: nur „Exchange (Text)“ ankreuzen und die eigene Zone bei „Gesendeter Text-Exchange“ eintragen (Deutschland: CQ-Zone 14, ITU-Zone 28)."
+        else:
+            text=""
+        self.dok_label.configure(text=self.app._tr(text))
+        if text: self.dok_label.grid()
+        else: self.dok_label.grid_remove()
 
     def save(self):
         try:

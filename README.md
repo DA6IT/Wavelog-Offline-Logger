@@ -11,6 +11,7 @@ Offline-Logbuch für Windows, macOS und Linux mit Wavelog-Sync, **früher „DA6
 ## Highlights
 
 - normales QSO-Logging, Fast Log/DXpedition und Contest-Logging mit Wavelog-Session-Abgleich
+- Cabrillo-Export für Conteste mit Prüfung, Vorschau und DOK für DARC-Conteste
 - FLRig-CAT über frei editierbare Netzwerkadresse mit optionaler lokaler Erkennung
 - stationsbezogener Wavelog-3.2.0-Abgleich mit ClubLog-Status
 - eine fortlaufende ADI-Datei je Profil als primäres lokales Logbuch

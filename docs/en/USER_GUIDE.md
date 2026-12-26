@@ -38,6 +38,22 @@ Set fixed band, mode, frequency, reports and power once. Enter a callsign and pr
 
 Create or select a contest preset, choose operator and start the session. Presets contain the ADIF contest name, time range, starting serial, exchange fields and defaults. Numeric Wavelog session IDs are assigned automatically during synchronization and are not entered as the ADIF contest name. **Sync with Wavelog** exchanges sessions and QSO assignments bidirectionally. Contest QSOs use the same ADI logbook and safety rules as normal QSOs.
 
+### Cabrillo file for the contest organizer
+
+![Export Cabrillo](../screenshots/en/cabrillo-export.png)
+
+Most HF contests accept logs in **Cabrillo** format. Select the preset on the contest page and click **Export Cabrillo …**. QSODesk takes all QSOs of the latest event of this contest, fills in what it knows and shows the finished file as a preview.
+
+1. Check contest name, callsign and period.
+2. Enter your **DOK**. It is mandatory for German stations in DARC contests; use **NM** if you are not a DARC or VFDB member.
+3. Choose entry, power, band and mode, and state whether you used a DX cluster.
+4. Read the notes above the preview. Red ones must be solved before the file can be saved.
+5. **Save file …**, upload it to the organizer and read the reply of the log robot.
+
+QSODesk remembers DOK, name and club, and reads power, mode and operators from the log each time. With **Automatic**, German stations send the DOK in WAG and in the DARC Christmas, Easter and CW trainee contests, and number plus DOK in the DARC 10 m contest; other stations send a number. The DARC FT4 contest and WW Digi use the four character locator. All other contests follow the exchange fields of the preset; for CQ WW and IARU HF, enter your CQ or ITU zone as sent text.
+
+Duplicates stay in the file, because organizers want them there. QSODesk does not calculate the score, does not store WAE QTCs and does not write the EDI format of VHF contests.
+
 ## 5. xOTA
 
 ![xOTA](../screenshots/en/xota.png)

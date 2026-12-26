@@ -12,6 +12,7 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
         "Neuer Menüpunkt „Schnittstellen“: Wavelog, Online-Logbücher, Callbook, QSL Card Manager, WSJT-X/WS und DX-Spotter richtest du jetzt an einer Stelle ein. Deine bisherigen Einstellungen bleiben erhalten.",
         "Keine doppelten Uploads: Nutzt du Wavelog, übernimmt Wavelog das Hochladen wie bisher. Der Logger holt dann nur Bestätigungen ab. Nur zu QRZCQ, das Wavelog nicht kennt, lädt der Logger auch dann selbst hoch.",
         "eQSL-Karten ansehen: Wähle im Logbuch ein QSO aus, und die Karte erscheint direkt daneben. Im neuen QSL-Album liegen alle Karten als Bilderwand, ungeöffnete als Umschlag zum Anklicken.",
+        "Cabrillo für Conteste: Auf der Contest-Seite erzeugst du jetzt die Datei für die Auswertung, mit Vorschau und Prüfung. Für DARC-Conteste trägst du deinen DOK ein, er steht dann an der richtigen Stelle.",
     ),
     "0.26.0": (
         "Die Statistik hat jetzt Reiter: Reichweite (ODX, Entfernungen je Band), DXCC & Diplome (DXCC je Band, Kontinente, CQ-/ITU-Zonen, Locator-Felder, US-Staaten, IOTA), Zeit (Monate, Wochentage, Uhrzeit × Band), Signal (Rapporte) und eine Karte deiner QSOs – als Weltkarte oder als Großkreiskarte ab deinem QTH. Welche Dienste als Bestätigung zählen (LoTW, QRZ, eQSL, ClubLog, DCL), stellst du selbst ein.",
@@ -139,6 +140,7 @@ WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
         "New menu entry “Interfaces”: Wavelog, online logbooks, callbook, QSL Card Manager, WSJT-X/WS and DX spotter are now configured in one place. Your existing settings are kept.",
         "No duplicate uploads: if you use Wavelog, Wavelog keeps doing the uploads. The logger then only fetches confirmations. Only to QRZCQ, which Wavelog does not support, the logger still uploads itself.",
         "View eQSL cards: select a QSO in the logbook and its card appears right next to it. The new QSL album shows all cards as a picture wall, unopened ones as envelopes to click.",
+        "Cabrillo for contests: the contest page now creates the file for the contest organizer, with preview and checks. For DARC contests, enter your DOK and it is written in the right place.",
     ),
     "0.26.0": (
         "Statistics now have tabs: Distance (ODX, distances per band), DXCC & awards (DXCC per band, continents, CQ/ITU zones, grid squares, US states, IOTA), Time (months, weekdays, time × band), Signal (reports) and a map of your QSOs – as a world map or a great-circle map centred on your QTH. You choose which services count as a confirmation (LoTW, QRZ, eQSL, ClubLog, DCL).",

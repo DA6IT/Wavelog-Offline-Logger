@@ -13,6 +13,7 @@ An offline-first desktop logger for amateur radio: log contacts in the field eve
 ## Highlights
 
 - normal, Fast/DXpedition and contest logging with Wavelog session synchronization
+- Cabrillo export for contests with checks, preview and DOK for DARC contests
 - FLRig CAT through an editable network endpoint with optional local discovery
 - station-scoped Wavelog 3.2.0 synchronization with ClubLog status
 - one continuous ADI file per profile as the primary local logbook

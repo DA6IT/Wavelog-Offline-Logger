@@ -21,6 +21,7 @@ from feature_app_instance import (
     show_second_start_message,
 )
 from feature_backup import BackupFeatureMixin
+from feature_cabrillo import CabrilloFeatureMixin
 from feature_cat import CatFeatureMixin
 from feature_contest import ContestFeatureMixin
 from feature_dxalarm import DxAlarmFeatureMixin
@@ -63,6 +64,7 @@ class LoggerApp(
     LogbookFeatureMixin,
     FastLogFeatureMixin,
     ContestFeatureMixin,
+    CabrilloFeatureMixin,
     XotaFeatureMixin,
     QsoSyncFeatureMixin,
     QslFeatureMixin,

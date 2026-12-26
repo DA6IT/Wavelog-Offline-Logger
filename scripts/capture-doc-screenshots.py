@@ -130,6 +130,7 @@ def main() -> int:
     messagebox.showinfo = lambda *args, **kwargs: None
     from app import LoggerApp
     from dialogs import SyncProgressDialog
+    from feature_cabrillo import CabrilloDialog
     from cat_control import DEFAULT_FLRIG_ENDPOINT, FLRIG_MODEL_ID
     from dx_cluster import DxSpot
     from logger_core import app_data_dir, qso_hash
@@ -524,6 +525,30 @@ try {
             notebook_below(window.pages[page_name]).select(index)
             capture(window, prefix + filename)
 
+    def capture_cabrillo(window: LoggerApp, filename: str) -> None:
+        """Cabrillo export of an invented WAG log."""
+        contacts = (
+            ("UR7DEMO", "CW", "14.025", "599", "082"), ("DL1DEMO", "CW", "7.021", "599", "B10"),
+            ("G4DEMO", "SSB", "7.155", "59", "113"), ("OK1DEMO", "CW", "3.531", "599", "047"),
+            ("DB6DEMO", "SSB", "3.655", "59", "NM"), ("SM5DEMO", "SSB", "14.255", "59", "209"),
+        )
+        bands = {"14": "20m", "7": "40m", "3": "80m"}
+        qsos = [{
+            "local_id": f"wag{index}", "call": call, "mode": mode, "freq": freq, "band": bands[freq.split(".")[0]],
+            "qso_date": "2026-10-17", "time_on": f"17{40 + 2 * index}00", "rst_sent": report, "rst_rcvd": report,
+            "stx_string": "L17", "srx_string": received, "station_call": "DA6IT", "operator_call": "DA6IT",
+            "my_gridsquare": "JO31EJ", "tx_pwr": "100", "contest_id": "DARC-WAG",
+        } for index, (call, mode, freq, report, received) in enumerate(contacts)]
+        dialog = CabrilloDialog(window, {"contest_id": "DARC-WAG", "use_text": True, "sent_exchange": "L17"}, qsos)
+        dialog.vars["assisted"].set("No" if window.language == "en" else "Nein")
+        dialog.vars["name"].set("Daniel Eschner")
+        dialog.refresh()
+        fit_window(dialog, 940, 760, 60, 30)
+        dialog.attributes("-topmost", True)
+        capture(dialog, filename)
+        dialog.destroy()
+        settle(window, 0.1)
+
     def capture_usage_settings(window: LoggerApp, filename: str) -> None:
         window._show_page("settings")
         notebook = notebook_below(window.pages["settings"])
@@ -744,6 +769,7 @@ try {
         for line in ("026  I0VCE      30m CW", "025  HB9JCL     17m FT8", "024  F5RRS      15m USB"):
             root.contest_recent.insert("end", line)
         capture(root, "contest-logging.png")
+        capture_cabrillo(root, "cabrillo-export.png")
         fit_window(root, 1420, 820, 20, 8)
 
         # xOTA with several deliberately unconfirmed references. No GPS,
@@ -923,6 +949,7 @@ try {
         for page_name, filename in english_pages:
             root._show_page(page_name)
             capture(root, filename)
+        capture_cabrillo(root, "en/cabrillo-export.png")
 
         capture_v100_pages(root, "en/")
 

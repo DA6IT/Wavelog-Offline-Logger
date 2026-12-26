@@ -7,6 +7,7 @@ All images are generated automatically with isolated demo data. No real ADI log,
 - [QSO logging](../screenshots/en/qso-logging.png)
 - [Fast Log](../screenshots/en/fast-log.png)
 - [Contest logging](../screenshots/en/contest-logging.png)
+- [Export Cabrillo](../screenshots/en/cabrillo-export.png)
 - [xOTA](../screenshots/en/xota.png)
 - [Logbook and sync](../screenshots/en/logbook-sync.png)
 - [eQSL card viewer](../screenshots/en/eqsl-card-viewer.png)
