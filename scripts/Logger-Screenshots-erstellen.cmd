@@ -25,7 +25,7 @@ try {
     $loaded = ''
     foreach ($branch in $branches) {
         try {
-            Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/DA6IT/Wavelog-Offline-Logger/archive/refs/heads/$branch.zip" -OutFile $archive
+            Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/DA6IT/QSODesk/archive/refs/heads/$branch.zip" -OutFile $archive
             $loaded = $branch
             break
         } catch {

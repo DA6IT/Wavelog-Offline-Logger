@@ -1,4 +1,6 @@
-# DA6IT QSODesk v1.0.0
+# DA6IT QSODesk v1.0.1
+
+> **1.0.1 fixes a bug in 1.0.0:** the program did not start on Windows. If that happened to you, download the new EXE here and start it. Your QSOs, profiles and settings are not affected.
 
 The **Wavelog Offline Logger** is now **DA6IT QSODesk**. It started as an offline add-on for Wavelog and has become a complete logbook, with or without Wavelog. Your QSOs, profiles and settings are kept when you update.
 
@@ -24,4 +26,4 @@ The **Wavelog Offline Logger** is now **DA6IT QSODesk**. It started as an offlin
 - **Linux:** the package is still called `wavelog-offline-logger`.
 - The programs for Windows and macOS are not signed, so the system warns on first start.
 
-Documentation: [Deutsch](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v1.0.0/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v1.0.0/docs/en/USER_GUIDE.md)
+Documentation: [Deutsch](https://github.com/DA6IT/QSODesk/blob/v1.0.1/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/QSODesk/blob/v1.0.1/docs/en/USER_GUIDE.md)

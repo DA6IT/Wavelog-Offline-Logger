@@ -1,10 +1,10 @@
 # Maintainer: DA6IT <opensource@da6it.de>
 pkgname=wavelog-offline-logger
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc='Offline-first amateur-radio logger with manual Wavelog sync'
 arch=('x86_64' 'aarch64')
-url='https://github.com/DA6IT/Wavelog-Offline-Logger'
+url='https://github.com/DA6IT/QSODesk'
 license=('MIT')
 depends=('glibc' 'libx11' 'libxext' 'libxrender' 'libxft' 'fontconfig' 'freetype2')
 makedepends=('python' 'python-pyinstaller' 'python-pillow' 'curl' 'autoconf' 'automake' 'gcc' 'make')
@@ -13,7 +13,7 @@ source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz
 sha256sums=('SKIP')
 
 build() {
-  cd "Wavelog-Offline-Logger-${pkgver}"
+  cd "QSODesk-${pkgver}"
   local machine_arch
   machine_arch="$(uname -m)"
   bash ./scripts/prepare-hamlib-linux.sh
@@ -26,7 +26,7 @@ build() {
 }
 
 package() {
-  cd "Wavelog-Offline-Logger-${pkgver}"
+  cd "QSODesk-${pkgver}"
   install -d "${pkgdir}/opt/wavelog-offline-logger" "${pkgdir}/usr/bin"
   cp -a dist/wavelog-offline-logger/. "${pkgdir}/opt/wavelog-offline-logger/"
   install -Dm755 /dev/stdin "${pkgdir}/usr/bin/wavelog-offline-logger" <<'EOF'

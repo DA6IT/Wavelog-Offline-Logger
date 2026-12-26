@@ -4,7 +4,7 @@
 
 Offline-Logbuch für Windows, macOS und Linux mit Wavelog-Sync, **früher „DA6IT.de Wavelog Offline Logger“**. Ein Offline-first Desktop-Logger für Funkamateure: unterwegs loggen, auch wenn Wavelog oder das Internet nicht erreichbar ist. Jedes QSO wird zuerst sicher lokal als ADI gespeichert und später manuell oder automatisch mit Wavelog synchronisiert.
 
-**Download:** [Aktuelles Release für Windows, macOS und Linux](https://github.com/DA6IT/Wavelog-Offline-Logger/releases/latest)
+**Download:** [Aktuelles Release für Windows, macOS und Linux](https://github.com/DA6IT/QSODesk/releases/latest)
 
 ![QSO-Logging mit Callbook-Seitenleiste](docs/screenshots/qso-logging.png)
 

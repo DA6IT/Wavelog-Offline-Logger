@@ -252,6 +252,15 @@ WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 }
 
 
+# 1.0.0 did not start on Windows, so most users see its news with 1.0.1.
+WHATS_NEW["1.0.1"] = WHATS_NEW["1.0.0"] + (
+    "Behoben: Version 1.0.0 startete unter Windows nicht, weil eine Datei im Programmpaket fehlte.",
+)
+WHATS_NEW_EN["1.0.1"] = WHATS_NEW_EN["1.0.0"] + (
+    "Fixed: version 1.0.0 did not start on Windows because a file was missing in the package.",
+)
+
+
 def notes_for_version(version: str, language: str = "de") -> tuple[str, ...]:
     table = WHATS_NEW_EN if language == "en" else WHATS_NEW
     return table.get(str(version or "").strip(), ())

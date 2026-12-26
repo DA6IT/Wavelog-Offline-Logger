@@ -28,7 +28,7 @@ from qso_duplicates import QsoMatcher
 from sync_write_buffer import DEFAULT_BATCH_SIZE as DEFAULT_SYNC_WRITE_BATCH, SyncWriteBuffer
 
 APP_NAME = "DA6IT QSODesk"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 ADIF_VERSION = "3.1.8"
 USER_AGENT = f"DA6IT-QSODesk/{VERSION}"
 APP_ID_FIELD = "APP_AFUTOOLS_ID"

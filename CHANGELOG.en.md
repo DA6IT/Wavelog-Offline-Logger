@@ -2,6 +2,13 @@
 
 [Deutsch](CHANGELOG.md) · **English**
 
+## 1.0.1 — 2026-12-26
+
+### Fixed
+
+- **Windows:** version 1.0.0 did not start because `cabrillo.py` was missing in the EXE. QSOs, profiles and settings were not affected. The finished EXE is now started automatically before every release.
+- Links and the update check use the new repository address `DA6IT/QSODesk`.
+
 ## 1.0.0 — 2026-12-26
 
 ### Added

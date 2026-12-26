@@ -60,6 +60,32 @@ class ArchitectureTests(unittest.TestCase):
         }
         self.assertNotIn("_vars", class_level_vars)
 
+    def test_windows_launcher_contains_every_imported_module(self):
+        """v1.0.0 did not start on Windows: cabrillo.py was missing in the EXE."""
+        modules = {path.stem for path in ROOT.glob("*.py")}
+        needed: set[str] = set()
+        queue = ["app"]
+        while queue:
+            name = queue.pop()
+            if name in needed:
+                continue
+            needed.add(name)
+            for node in ast.walk(ast.parse((ROOT / f"{name}.py").read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Import):
+                    imported = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    imported = [node.module]
+                else:
+                    continue
+                queue.extend(top for top in (item.split(".")[0] for item in imported) if top in modules)
+        launcher = (ROOT / "bootstrap_windows.go").read_text(encoding="utf-8")
+        self.assertIn("//go:embed feature_*.py", launcher)
+        for name in sorted(n for n in needed if not n.startswith("feature_")):
+            with self.subTest(module=name):
+                self.assertRegex(launcher, rf"(?m)^//go:embed {name}\.py$")
+                self.assertIn(f'os.WriteFile(filepath.Join(appDir, "{name}.py")', launcher)
+                self.assertRegex(launcher, rf'(?m)^\t\tfilepath\.Join\(appDir, "{name}\.py"\),$')
+
     def test_all_python_sources_parse(self):
         failures = {}
         for path in sorted(ROOT.glob("*.py")):

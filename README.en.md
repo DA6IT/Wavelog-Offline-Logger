@@ -6,7 +6,7 @@ An offline-first desktop logger for amateur radio: log contacts in the field eve
 
 *Offline logbook for Windows, macOS and Linux with Wavelog sync, formerly "DA6IT.de Wavelog Offline Logger".*
 
-**Download:** [Latest release for Windows, macOS and Linux](https://github.com/DA6IT/Wavelog-Offline-Logger/releases/latest)
+**Download:** [Latest release for Windows, macOS and Linux](https://github.com/DA6IT/QSODesk/releases/latest)
 
 ![QSO logging with callbook sidebar](docs/screenshots/en/qso-logging.png)
 

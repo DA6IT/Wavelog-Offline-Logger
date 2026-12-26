@@ -33,6 +33,19 @@ jobs:
         shell: pwsh
         run: .\scripts\package-release.ps1 -OutputDirectory dist
 
+      - name: Set up Python runtime for the start test
+        id: runtime
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.10'
+          architecture: x64
+
+      - name: Start the finished EXE
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist -Filter '*-windows-x64.exe' | Select-Object -First 1
+          .\scripts\test-windows-start.ps1 -Exe $exe.FullName -Arch x64 -PythonDirectory (Split-Path '${{ steps.runtime.outputs.python-path }}')
+
       - name: Publish GitHub release
         shell: pwsh
         env:
@@ -83,6 +96,19 @@ jobs:
       - name: Test and package
         shell: pwsh
         run: .\scripts\package-release.ps1 -OutputDirectory dist -Arch x86
+
+      - name: Set up Python runtime for the start test
+        id: runtime
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.10'
+          architecture: x86
+
+      - name: Start the finished EXE
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist -Filter '*-windows-x86.exe' | Select-Object -First 1
+          .\scripts\test-windows-start.ps1 -Exe $exe.FullName -Arch x86 -PythonDirectory (Split-Path '${{ steps.runtime.outputs.python-path }}')
 
       - name: Publish Windows x86 assets
         shell: pwsh

@@ -16,7 +16,7 @@ Changes from contributors without commit access require review by the maintainer
 
 ## Source and build provenance
 
-Only binaries built from the public [DA6IT/Wavelog-Offline-Logger](https://github.com/DA6IT/Wavelog-Offline-Logger) repository may be submitted for this project. Release builds originate from a version tag, run the repository's tests and use the checked-in GitHub Actions build definitions. The product name and version embedded in an artifact must match the source tag.
+Only binaries built from the public [DA6IT/QSODesk](https://github.com/DA6IT/QSODesk) repository may be submitted for this project. Release builds originate from a version tag, run the repository's tests and use the checked-in GitHub Actions build definitions. The product name and version embedded in an artifact must match the source tag.
 
 Unsigned third-party open-source runtimes and libraries may be included where permitted by the SignPath Foundation conditions, but they are not represented as code authored by this project. Their origins and licenses are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

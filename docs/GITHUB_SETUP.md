@@ -1,6 +1,6 @@
 # GitHub-Einstellungen für Maintainer
 
-Das öffentliche Repository liegt unter [DA6IT/Wavelog-Offline-Logger](https://github.com/DA6IT/Wavelog-Offline-Logger). Der Standardbranch ist `main`.
+Das öffentliche Repository liegt unter [DA6IT/QSODesk](https://github.com/DA6IT/QSODesk). Der Standardbranch ist `main`.
 
 ## Empfohlene Repository-Einstellungen
 

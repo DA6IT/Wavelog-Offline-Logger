@@ -15,11 +15,11 @@ Dieses Dokument ist die Maintainer-Checkliste für die Bewerbung und spätere CI
 Antragsdaten:
 
 - Project: `DA6IT QSODesk`
-- Repository: `https://github.com/DA6IT/Wavelog-Offline-Logger`
-- Download: `https://github.com/DA6IT/Wavelog-Offline-Logger/releases/latest`
+- Repository: `https://github.com/DA6IT/QSODesk`
+- Download: `https://github.com/DA6IT/QSODesk/releases/latest`
 - License: `MIT`
-- Privacy policy: `https://github.com/DA6IT/Wavelog-Offline-Logger/blob/main/PRIVACY.md`
-- Code signing policy: `https://github.com/DA6IT/Wavelog-Offline-Logger/blob/main/CODE_SIGNING_POLICY.md`
+- Privacy policy: `https://github.com/DA6IT/QSODesk/blob/main/PRIVACY.md`
+- Code signing policy: `https://github.com/DA6IT/QSODesk/blob/main/CODE_SIGNING_POLICY.md`
 - Contact: `opensource@da6it.de`
 
 Antrag: https://signpath.org/apply.html
