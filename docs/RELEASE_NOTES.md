@@ -1,6 +1,8 @@
-# DA6IT QSODesk v1.0.0
+# DA6IT QSODesk v1.0.1
 
 ## Deutsch
+
+> **1.0.1 behebt einen Fehler in 1.0.0:** Unter Windows startete das Programm nicht („Die Anwendung wurde unerwartet beendet“). Lade in dem Fall die neue EXE hier herunter und starte sie. Deine QSOs, Profile und Einstellungen sind nicht betroffen.
 
 Aus dem **Wavelog Offline Logger** wird **DA6IT QSODesk**. Angefangen hat er als Offline-Ergänzung zu Wavelog, inzwischen ist er ein vollständiges Logbuch, mit und ohne Wavelog. Deine QSOs, Profile und Einstellungen bleiben beim Update erhalten.
 
@@ -26,11 +28,13 @@ Aus dem **Wavelog Offline Logger** wird **DA6IT QSODesk**. Angefangen hat er als
 - **Linux:** Das Paket heißt weiter `wavelog-offline-logger`.
 - Die Programme für Windows und macOS sind nicht signiert, deshalb warnt das System beim ersten Start.
 
-Dokumentation: [Deutsch](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v1.0.0/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v1.0.0/docs/en/USER_GUIDE.md)
+Dokumentation: [Deutsch](https://github.com/DA6IT/QSODesk/blob/v1.0.1/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/QSODesk/blob/v1.0.1/docs/en/USER_GUIDE.md)
 
 ---
 
 ## English
+
+> **1.0.1 fixes a bug in 1.0.0:** the program did not start on Windows. If that happened to you, download the new EXE here and start it. Your QSOs, profiles and settings are not affected.
 
 The **Wavelog Offline Logger** is now **DA6IT QSODesk**. It started as an offline add-on for Wavelog and has become a complete logbook, with or without Wavelog. Your QSOs, profiles and settings are kept when you update.
 
@@ -56,4 +60,4 @@ The **Wavelog Offline Logger** is now **DA6IT QSODesk**. It started as an offlin
 - **Linux:** the package is still called `wavelog-offline-logger`.
 - The programs for Windows and macOS are not signed, so the system warns on first start.
 
-Documentation: [Deutsch](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v1.0.0/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/Wavelog-Offline-Logger/blob/v1.0.0/docs/en/USER_GUIDE.md)
+Documentation: [Deutsch](https://github.com/DA6IT/QSODesk/blob/v1.0.1/docs/USER_GUIDE.md) · [English](https://github.com/DA6IT/QSODesk/blob/v1.0.1/docs/en/USER_GUIDE.md)

@@ -54,7 +54,7 @@ class UpdateFeatureMixin:
         actions.pack(side="bottom", fill="x", pady=(22, 0))
         ttk.Button(
             actions, text="Vollständiges Changelog",
-            command=lambda: webbrowser.open(f"https://github.com/DA6IT/Wavelog-Offline-Logger/releases/tag/v{VERSION}"),
+            command=lambda: webbrowser.open(f"https://github.com/DA6IT/QSODesk/releases/tag/v{VERSION}"),
         ).pack(side="left")
         ttk.Button(actions, text="Loslegen", style="Primary.TButton", command=dialog.destroy).pack(side="right")
         dialog.update_idletasks()

@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$repository = "DA6IT/Wavelog-Offline-Logger"
+$repository = "DA6IT/QSODesk"
 $coreVersionText = [System.IO.File]::ReadAllText((Join-Path $projectRoot "logger_core.py"))
 $coreVersionMatch = [regex]::Match($coreVersionText, '(?m)^VERSION\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)"\s*$')
 if (-not $coreVersionMatch.Success) {

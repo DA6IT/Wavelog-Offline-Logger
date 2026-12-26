@@ -19,7 +19,7 @@ Damit ist das Logbuch nicht von einer dauerhaften Internetverbindung abhängig. 
 
 ### Windows x64
 
-1. Auf der [Release-Seite](https://github.com/DA6IT/Wavelog-Offline-Logger/releases) `DA6IT-QSODesk-v<VERSION>-windows-x64.exe` herunterladen.
+1. Auf der [Release-Seite](https://github.com/DA6IT/QSODesk/releases) `DA6IT-QSODesk-v<VERSION>-windows-x64.exe` herunterladen.
 2. Optional die Datei gegen `SHA256SUMS.txt` prüfen.
 3. Die EXE starten.
 

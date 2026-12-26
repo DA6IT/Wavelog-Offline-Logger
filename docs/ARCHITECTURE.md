@@ -1,6 +1,6 @@
 # QSODesk – Architektur & Entwicklerhinweise
 
-> Stand: 1.0.0
+> Stand: 1.0.1
 > Ziel: große Funktionsbereiche getrennt entwickeln, ohne die zentrale `app.py` wieder wachsen zu lassen.
 
 ## Überblick
@@ -385,13 +385,13 @@ Der Verzeichnisname wird aus `appVersion` erzeugt.
 Beispiel:
 
 ```go
-appVersion = "1.0.0"
+appVersion = "1.0.1"
 ```
 
 ergibt:
 
 ```text
-app-v100
+app-v101
 ```
 
 Damit muss der Runtime-Pfad beim nächsten Release nicht mehr separat von Hand geändert werden.
@@ -425,13 +425,13 @@ Mindestens diese beiden Werte müssen übereinstimmen:
 `logger_core.py`:
 
 ```python
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 ```
 
 `bootstrap_windows.go`:
 
 ```go
-appVersion = "1.0.0"
+appVersion = "1.0.1"
 ```
 
 Das Windows-Buildscript prüft diesen Zustand absichtlich und bricht bei einem Konflikt ab.

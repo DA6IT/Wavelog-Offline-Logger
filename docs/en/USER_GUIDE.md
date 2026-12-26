@@ -1,4 +1,4 @@
-# User guide — DA6IT QSODesk 1.0.0
+# User guide — DA6IT QSODesk 1.0.1
 
 [Deutsch](../USER_GUIDE.md) · **English**
 

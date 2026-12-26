@@ -99,7 +99,7 @@ Architecture: ${DEB_ARCH}
 Installed-Size: ${INSTALLED_SIZE}
 Depends: libc6, libx11-6, libxext6, libxrender1, libxft2, libfontconfig1, libfreetype6
 Maintainer: DA6IT <opensource@da6it.de>
-Homepage: https://github.com/DA6IT/Wavelog-Offline-Logger
+Homepage: https://github.com/DA6IT/QSODesk
 Description: Offline-first logger for Wavelog
  Local ADIF logging, manual Wavelog sync, Hamlib CAT, UDP logging and DX Cluster.
 EOF
@@ -144,7 +144,7 @@ pkgname = wavelog-offline-logger
 pkgbase = wavelog-offline-logger
 pkgver = ${VERSION}-1
 pkgdesc = Offline-first logger for Wavelog
-url = https://github.com/DA6IT/Wavelog-Offline-Logger
+url = https://github.com/DA6IT/QSODesk
 builddate = $(date +%s)
 packager = GitHub Actions
 size = $(du -sb "${ARCH_ROOT}" | awk '{print $1}')

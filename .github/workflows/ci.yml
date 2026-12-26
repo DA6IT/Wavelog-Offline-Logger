@@ -310,6 +310,19 @@ jobs:
         shell: pwsh
         run: .\scripts\build-windows.ps1 -OutputDirectory dist -SkipTests -Arch ${{ matrix.arch }}
 
+      - name: Set up Python runtime for the start test
+        id: runtime
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.10'
+          architecture: ${{ matrix.arch }}
+
+      - name: Start the finished EXE
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist -Filter '*-windows-${{ matrix.arch }}.exe' | Select-Object -First 1
+          .\scripts\test-windows-start.ps1 -Exe $exe.FullName -Arch ${{ matrix.arch }} -PythonDirectory (Split-Path '${{ steps.runtime.outputs.python-path }}')
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:

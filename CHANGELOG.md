@@ -2,6 +2,13 @@
 
 **Deutsch** · [English](CHANGELOG.en.md)
 
+## [1.0.1] - 2026-12-26
+
+### Fixed
+
+- **Windows:** Version 1.0.0 startete nicht („Die Anwendung wurde unerwartet beendet“), weil `cabrillo.py` in der EXE fehlte. QSOs, Profile und Einstellungen waren nicht betroffen. Vor jeder Veröffentlichung wird die fertige EXE jetzt automatisch gestartet.
+- Links und Update-Suche nutzen die neue Repo-Adresse `DA6IT/QSODesk`.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added

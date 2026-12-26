@@ -15,8 +15,8 @@ from typing import Callable
 from logger_core import secure_urlopen
 
 
-RELEASES_API_URL = "https://api.github.com/repos/DA6IT/Wavelog-Offline-Logger/releases?per_page=20"
-RELEASES_PAGE_URL = "https://github.com/DA6IT/Wavelog-Offline-Logger/releases"
+RELEASES_API_URL = "https://api.github.com/repos/DA6IT/QSODesk/releases?per_page=20"
+RELEASES_PAGE_URL = "https://github.com/DA6IT/QSODesk/releases"
 
 _VERSION_RE = re.compile(
     r"^[vV]?(\d+)\.(\d+)\.(\d+)(?:[-.]?(dev|alpha|a|beta|b|rc)[.-]?(\d*)?)?(?:\+.*)?$",

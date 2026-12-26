@@ -1,6 +1,6 @@
 # QSODesk — architecture and developer notes
 
-> Version: 1.0.0
+> Version: 1.0.1
 > Goal: keep large functional areas independently maintainable without growing `app.py` back into a monolith.
 
 ## Overview
@@ -119,7 +119,7 @@ The Windows executable is a Go launcher. `bootstrap_windows.go` embeds all `feat
 
 Non-feature modules such as `app_common.py`, `ui_theme.py`, `dialogs.py`, `wsjtx_sync.py`, `qsl_eqsl.py` and `usage_stats.py` must be embedded explicitly.
 
-The runtime directory is derived from `appVersion`. For example, `1.0.0` becomes `app-v100`, so a new release does not require a second hard-coded runtime-path update.
+The runtime directory is derived from `appVersion`. For example, `1.0.1` becomes `app-v101`, so a new release does not require a second hard-coded runtime-path update.
 
 Linux and macOS use PyInstaller with `app.py`; normal Python imports are discovered automatically, but real platform builds still need release smoke testing.
 
@@ -129,12 +129,12 @@ At minimum these values must match:
 
 ```python
 # logger_core.py
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 ```
 
 ```go
 // bootstrap_windows.go
-appVersion = "1.0.0"
+appVersion = "1.0.1"
 ```
 
 The Windows build script verifies this relationship. `whats_new.py`, changelogs, user guides and release notes should be updated for every published version.

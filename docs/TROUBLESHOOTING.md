@@ -38,7 +38,7 @@ Wenn JTAlert oder GridTracker bereits den primären WSJT-X-Port belegt, kann WSJ
 
 ## Kein Update-Hinweis beim Programmstart
 
-Ohne Internetverbindung oder wenn GitHub nicht erreichbar ist, bleibt die Update-Prüfung absichtlich still. Stabile Versionen weisen außerdem nicht auf Vorabversionen hin. Releases können jederzeit manuell unter https://github.com/DA6IT/Wavelog-Offline-Logger/releases geprüft werden.
+Ohne Internetverbindung oder wenn GitHub nicht erreichbar ist, bleibt die Update-Prüfung absichtlich still. Stabile Versionen weisen außerdem nicht auf Vorabversionen hin. Releases können jederzeit manuell unter https://github.com/DA6IT/QSODesk/releases geprüft werden.
 
 Scheitert der automatische Download oder stimmt die SHA-256-Prüfsumme nicht, bleibt die installierte Programmdatei unverändert. Unter Windows muss die gestartete EXE an ihrem Speicherort überschreibbar sein. Bei einer portable gestarteten Datei in einem geschützten Ordner die EXE zuerst in einen eigenen beschreibbaren Ordner verschieben.
 
