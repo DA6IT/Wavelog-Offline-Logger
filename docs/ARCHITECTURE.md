@@ -1,4 +1,4 @@
-# Wavelog Offline Logger – Architektur & Entwicklerhinweise
+# QSODesk – Architektur & Entwicklerhinweise
 
 > Stand: 1.0.0
 > Ziel: große Funktionsbereiche getrennt entwickeln, ohne die zentrale `app.py` wieder wachsen zu lassen.
@@ -554,14 +554,14 @@ Doppelte Methodennamen zwischen Mixins sind gefährlich, weil die Python-MRO ent
 
 # Synchronisationsprinzip
 
-Der Offline Logger bleibt der lokale Merge-Hub:
+QSODesk bleibt der lokale Merge-Hub:
 
 ```text
-Wavelog  ───────→  Offline Logger
-WSJT-X   ───────→  Offline Logger
+Wavelog  ───────→  QSODesk
+WSJT-X   ───────→  QSODesk
 
-Offline Logger ─→  Wavelog
-Offline Logger ─→  WSJT-X
+QSODesk ─→  Wavelog
+QSODesk ─→  WSJT-X
 ```
 
 Grundregeln:

@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](en/USER_GUIDE.md)
 
-Dieses Handbuch beschreibt den DA6IT.de Wavelog Offline Logger ab Version 0.22.0. Die Screenshots wurden automatisch mit isolierten Demo-Daten erzeugt. Sie enthalten keine privaten ADI-Dateien, API-Tokens oder echten Zugangsdaten.
+Dieses Handbuch beschreibt DA6IT QSODesk ab Version 0.22.0. Die Screenshots wurden automatisch mit isolierten Demo-Daten erzeugt. Sie enthalten keine privaten ADI-Dateien, API-Tokens oder echten Zugangsdaten.
 
 ## 1. Grundprinzip
 
@@ -19,7 +19,7 @@ Damit ist das Logbuch nicht von einer dauerhaften Internetverbindung abhängig. 
 
 ### Windows x64
 
-1. Auf der [Release-Seite](https://github.com/DA6IT/Wavelog-Offline-Logger/releases) `DA6IT.de-Wavelog-Offline-Logger-v<VERSION>-windows-x64.exe` herunterladen.
+1. Auf der [Release-Seite](https://github.com/DA6IT/Wavelog-Offline-Logger/releases) `DA6IT-QSODesk-v<VERSION>-windows-x64.exe` herunterladen.
 2. Optional die Datei gegen `SHA256SUMS.txt` prüfen.
 3. Die EXE starten.
 
@@ -36,7 +36,7 @@ Anwendungsdaten: `~/Library/Application Support/AFU-Tools/WavelogOfflineLogger/`
 ### Debian und Ubuntu
 
 ```bash
-sudo apt install ./DA6IT.de-Wavelog-Offline-Logger-*-linux-*.deb
+sudo apt install ./DA6IT-QSODesk-*-linux-*.deb
 ```
 
 Alternativ steht ein AppImage bereit. Dieses mit `chmod +x DATEI.AppImage` ausführbar machen und starten.
@@ -44,7 +44,7 @@ Alternativ steht ein AppImage bereit. Dieses mit `chmod +x DATEI.AppImage` ausf�
 ### Arch Linux
 
 ```bash
-sudo pacman -U DA6IT.de-Wavelog-Offline-Logger-*.pkg.tar.zst
+sudo pacman -U wavelog-offline-logger-*.pkg.tar.zst
 ```
 
 Anwendungsdaten unter Linux: `~/.local/share/AFU-Tools/WavelogOfflineLogger/`
@@ -171,7 +171,7 @@ Abgeglichen wird jederzeit über **Jetzt mit WSJT-X / WS abgleichen** im Tab ode
 
 Für jedes Logger-Profil kann zusätzlich getrennt festgelegt werden, ob der Abgleich automatisch beim **Start**, beim **Beenden** und/oder beim **manuellen Gesamtsync** (Knopf **Synchronisieren**) ausgeführt wird.
 
-Der Offline Logger behandelt seine lokale ADI-Datei als Merge-Hub. Fehlende QSOs werden zwischen Offline Logger und WSJT-X ergänzt; zusammen mit dem Wavelog-Vollsync entsteht bei vorhandener Wavelog-Konfiguration ein kontrollierter Drei-Wege-Abgleich. Es werden **keine automatischen Löschungen** aus einem bloßen Fehlen auf einer Seite abgeleitet.
+QSODesk behandelt seine lokale ADI-Datei als Merge-Hub. Fehlende QSOs werden zwischen QSODesk und WSJT-X ergänzt; zusammen mit dem Wavelog-Vollsync entsteht bei vorhandener Wavelog-Konfiguration ein kontrollierter Drei-Wege-Abgleich. Es werden **keine automatischen Löschungen** aus einem bloßen Fehlen auf einer Seite abgeleitet.
 
 Vor jeder Änderung an `wsjtx_log.adi` legt der Logger eine zeitgestempelte Sicherung an. Der Abgleich erkennt Dubletten anhand von Rufzeichen, Band, Mode und einer kleinen Zeittoleranz. Ein eindeutig fremdes `STATION_CALLSIGN` wird nicht in das aktive Logger-Profil importiert. Fehlt das Stationsrufzeichen in WSJT-X, werden Stationsdaten und verfügbare Profildefaults des aktiven Logger-Profils ergänzt.
 
@@ -371,7 +371,7 @@ Beim Profilwechsel, Hamlib-Wechsel und Programmende wird die von der App gestart
 
 Unter **CAT → Wavelog-Verbindung für Funkgerät** übernimmt der Logger die Aufgaben von WaveLogGate. **WaveLogGate vorher beenden**, weil beide dieselben Ports verwenden.
 
-- **Frequenz und Modus an Wavelog senden:** Der Logger meldet nach jeder Änderung Frequenz, Modus und – falls im QSO-Formular eingetragen – die Sendeleistung an Wavelog. In Wavelog erscheint das Funkgerät unter dem eingetragenen Namen (Standard: „Offline Logger“) in der Funkgeräteauswahl. Das API-v2-Token braucht dafür die Berechtigung **radio:write** (in Wavelog z. B. über die Vorlage „WaveLogGate“ erzeugen).
+- **Frequenz und Modus an Wavelog senden:** Der Logger meldet nach jeder Änderung Frequenz, Modus und – falls im QSO-Formular eingetragen – die Sendeleistung an Wavelog. In Wavelog erscheint das Funkgerät unter dem eingetragenen Namen (Standard: „QSODesk“) in der Funkgeräteauswahl. Das API-v2-Token braucht dafür die Berechtigung **radio:write** (in Wavelog z. B. über die Vorlage „WaveLogGate“ erzeugen).
 - **QSY aus Wavelog annehmen:** Ein Klick auf einen DX-Spot oder in die Bandmap von Wavelog stellt das Funkgerät über CAT ein (Port 54321). Optional wird auch der von Wavelog gemeldete Modus gesetzt (z. B. LSB/USB, CW, RTTY, Daten).
 - **Live-Verbindung (WebSocket):** In Wavelog als Funkgerät **„Live - WebSocket“** wählen. Frequenz und Modus erscheinen dann ohne Verzögerung (Port 54322).
 - **Rotor folgt der Peilung aus Wavelog:** Bei einer Rufzeichensuche bzw. Satellitenverfolgung in Wavelog dreht der Rotor auf die gemeldete Richtung. Voraussetzung: Rotor ist verbunden und die Live-Verbindung ist eingeschaltet.

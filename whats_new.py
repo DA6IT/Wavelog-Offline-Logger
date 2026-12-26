@@ -7,6 +7,7 @@ from __future__ import annotations
 WHATS_NEW: dict[str, tuple[str, ...]] = {
 
     "1.0.0": (
+        "Neuer Name: Aus dem Wavelog Offline Logger wird DA6IT QSODesk, denn er ist längst ein vollwertiges Logbuch, mit und ohne Wavelog. Deine Profile, QSOs und Einstellungen bleiben, wie sie sind.",
         "Online-Logbücher auch ohne Wavelog: Der Logger lädt deine QSOs direkt zu LoTW (über TQSL), eQSL.cc, Club Log, QRZ.com und testweise QRZCQ hoch und holt Bestätigungen von LoTW, eQSL.cc, Club Log und QRZ.com ab. Standardmäßig ist alles aus.",
         "Neuer Menüpunkt „Schnittstellen“: Wavelog, Online-Logbücher, Callbook, QSL Card Manager, WSJT-X/WS und DX-Spotter richtest du jetzt an einer Stelle ein. Deine bisherigen Einstellungen bleiben erhalten.",
         "Keine doppelten Uploads: Nutzt du Wavelog, übernimmt Wavelog das Hochladen wie bisher. Der Logger holt dann nur Bestätigungen ab. Nur zu QRZCQ, das Wavelog nicht kennt, lädt der Logger auch dann selbst hoch.",
@@ -133,6 +134,7 @@ WHATS_NEW: dict[str, tuple[str, ...]] = {
 WHATS_NEW_EN: dict[str, tuple[str, ...]] = {
 
     "1.0.0": (
+        "New name: the Wavelog Offline Logger is now DA6IT QSODesk, because it has long been a complete logbook, with or without Wavelog. Your profiles, QSOs and settings stay as they are.",
         "Online logbooks without Wavelog: the logger uploads your QSOs directly to LoTW (through TQSL), eQSL.cc, Club Log, QRZ.com and, as a trial, QRZCQ, and fetches confirmations from LoTW, eQSL.cc, Club Log and QRZ.com. Everything is off by default.",
         "New menu entry “Interfaces”: Wavelog, online logbooks, callbook, QSL Card Manager, WSJT-X/WS and DX spotter are now configured in one place. Your existing settings are kept.",
         "No duplicate uploads: if you use Wavelog, Wavelog keeps doing the uploads. The logger then only fetches confirmations. Only to QRZCQ, which Wavelog does not support, the logger still uploads itself.",

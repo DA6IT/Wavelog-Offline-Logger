@@ -50,7 +50,7 @@ try {
     foreach ($package in $packages) {
         $metadataUri = "https://pypi.org/pypi/$($package.Name)/$($package.Version)/json"
         Write-Host "Lade $($package.Name)-Metadaten von PyPI ..."
-        $metadata = Invoke-RestMethod -Uri $metadataUri -Headers @{ 'User-Agent' = 'DA6IT-Wavelog-Offline-Logger-Build' }
+        $metadata = Invoke-RestMethod -Uri $metadataUri -Headers @{ 'User-Agent' = 'DA6IT-QSODesk-Build' }
         $asset = @($metadata.urls) | Where-Object {
             $_.packagetype -eq 'bdist_wheel' -and ([string]$_.filename) -eq $package.FileName
         } | Select-Object -First 1
@@ -62,7 +62,7 @@ try {
             throw "PyPI-Pruefsumme fuer $($package.Name) weicht ab: $publishedHash"
         }
         $archivePath = Join-Path $workDirectory ($package.Name + '.zip')
-        Invoke-WebRequest -Uri ([string]$asset.url) -OutFile $archivePath -UseBasicParsing -Headers @{ 'User-Agent' = 'DA6IT-Wavelog-Offline-Logger-Build' }
+        Invoke-WebRequest -Uri ([string]$asset.url) -OutFile $archivePath -UseBasicParsing -Headers @{ 'User-Agent' = 'DA6IT-QSODesk-Build' }
         $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($actualHash -ne $package.Sha256) {
             throw "Download-Pruefsumme fuer $($package.Name) stimmt nicht: $actualHash"

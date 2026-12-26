@@ -155,7 +155,7 @@ class QslAssetCache:
             url,
             headers={
                 "Accept": "image/avif,image/webp,image/png,image/jpeg,*/*;q=0.5",
-                "User-Agent": "DA6IT-Wavelog-Offline-Logger-QSL/0.20",
+                "User-Agent": "DA6IT-QSODesk-QSL/0.20",
             },
             method="GET",
         )

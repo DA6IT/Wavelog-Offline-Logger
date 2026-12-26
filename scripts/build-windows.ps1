@@ -119,7 +119,7 @@ try {
     }
 
     New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
-    $fileName = "DA6IT.de-Wavelog-Offline-Logger-v$version-windows-$Arch.exe"
+    $fileName = "DA6IT-QSODesk-v$version-windows-$Arch.exe"
     $outputPath = Join-Path $OutputDirectory $fileName
 
     $env:GOOS = 'windows'
@@ -163,10 +163,10 @@ try {
         OriginalFilename = [string]$versionInfo.OriginalFilename
     }
     $expectedMetadata = @{
-        ProductName = 'DA6IT.de Wavelog Offline Logger'
+        ProductName = 'DA6IT QSODesk'
         ProductVersion = $version
         FileVersion = $version
-        FileDescription = 'DA6IT.de Wavelog Offline Logger'
+        FileDescription = 'DA6IT QSODesk'
         OriginalFilename = $expectedOriginalFilename
     }
     foreach ($key in $expectedMetadata.Keys) {

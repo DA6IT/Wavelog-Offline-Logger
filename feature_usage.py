@@ -31,9 +31,9 @@ class UsageStatsFeatureMixin:
         dialog = tk.Toplevel(self)
         self.usage_stats_notice_dialog = dialog
         dialog.title(
-            "Hilf uns, den Offline Logger besser zu machen"
+            "Hilf uns, QSODesk besser zu machen"
             if self.language != "en"
-            else "Help us improve the Offline Logger"
+            else "Help us improve QSODesk"
         )
         dialog.transient(self)
         dialog.configure(bg=theme.BG)
@@ -44,15 +44,15 @@ class UsageStatsFeatureMixin:
         body.pack(fill="both", expand=True)
 
         title = (
-            "Hilf uns, den Offline Logger besser zu machen"
+            "Hilf uns, QSODesk besser zu machen"
             if self.language != "en"
-            else "Help us improve the Offline Logger"
+            else "Help us improve QSODesk"
         )
         ttk.Label(body, text=title, style="PageTitle.TLabel").pack(anchor="w")
 
         if self.language == "en":
             text = (
-                "We would like to know whether the Wavelog Offline Logger is actually being used "
+                "We would like to know whether QSODesk is actually being used "
                 "and which versions are still active.\n\n"
                 "For this purpose the app sends, at most once per day, a randomly generated "
                 "installation ID, the app version and the operating system to DA6IT.de. The "
@@ -69,7 +69,7 @@ class UsageStatsFeatureMixin:
             disable_text = "Disable usage statistics"
         else:
             text = (
-                "Wir würden gerne wissen, ob der Wavelog Offline Logger tatsächlich genutzt wird "
+                "Wir würden gerne wissen, ob QSODesk tatsächlich genutzt wird "
                 "und welche Versionen noch im Einsatz sind.\n\n"
                 "Dafür sendet die App höchstens einmal pro Tag eine zufällig erzeugte "
                 "Installations-ID, die App-Version und das verwendete Betriebssystem an DA6IT.de. "

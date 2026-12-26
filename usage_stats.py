@@ -214,7 +214,7 @@ class UsageStatsService:
             headers={
                 "Content-Type": "application/json",
                 "Accept": "application/json",
-                "User-Agent": f"DA6IT-Wavelog-Offline-Logger/{version}",
+                "User-Agent": f"DA6IT-QSODesk/{version}",
             },
         )
         opener = urllib.request.build_opener(

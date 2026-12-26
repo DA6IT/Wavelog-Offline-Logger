@@ -1,8 +1,8 @@
-# DA6IT.de Wavelog Offline Logger
+# DA6IT QSODesk
 
 **Deutsch** · [English](README.en.md)
 
-Ein Offline-first Desktop-Logger für Funkamateure: unterwegs loggen, auch wenn Wavelog oder das Internet nicht erreichbar ist. Jedes QSO wird zuerst sicher lokal als ADI gespeichert und später manuell oder automatisch mit Wavelog synchronisiert.
+Offline-Logbuch für Windows, macOS und Linux mit Wavelog-Sync, **früher „DA6IT.de Wavelog Offline Logger“**. Ein Offline-first Desktop-Logger für Funkamateure: unterwegs loggen, auch wenn Wavelog oder das Internet nicht erreichbar ist. Jedes QSO wird zuerst sicher lokal als ADI gespeichert und später manuell oder automatisch mit Wavelog synchronisiert.
 
 **Download:** [Aktuelles Release für Windows, macOS und Linux](https://github.com/DA6IT/Wavelog-Offline-Logger/releases/latest)
 
@@ -53,11 +53,11 @@ Der integrierte QSL Card Manager zeigt QSL-Sync, aktives Motiv und lokale eQSL-b
 
 ## WSJT-X Sync
 
-Neben dem bestehenden UDP-Live-Logging kann der Logger jetzt die von WSJT-X verwendete `wsjtx_log.adi` direkt abgleichen. Der Offline Logger ist dabei der lokale Merge-Hub:
+Neben dem bestehenden UDP-Live-Logging kann der Logger jetzt die von WSJT-X verwendete `wsjtx_log.adi` direkt abgleichen. QSODesk ist dabei der lokale Merge-Hub:
 
 ```text
-Wavelog  → Offline Logger ← WSJT-X
-Wavelog  ← Offline Logger → WSJT-X
+Wavelog  → QSODesk ← WSJT-X
+Wavelog  ← QSODesk → WSJT-X
 ```
 
 Der Abgleich ergänzt fehlende QSOs, führt aber keine automatischen Löschungen durch. Vor Änderungen an der WSJT-X-Datei wird eine Sicherung angelegt. Standardinstallationen und mit `--rig-name` getrennte WSJT-X-Profile werden erkannt; alternativ kann der Pfad manuell gewählt werden. Start-, Beenden- und manueller Sync sind pro Logger-Profil getrennt konfigurierbar.
@@ -90,7 +90,7 @@ Beim ersten Windows-Start lädt der Bootstrapper einmalig eine verifizierte priv
 Programm und Benutzerdaten werden bewusst getrennt entfernt:
 
 - **Windows:** App schließen und die heruntergeladene EXE beziehungsweise den entpackten Programmordner und eigene Verknüpfungen löschen. Optional anschließend `%LOCALAPPDATA%\AFU-Tools\WavelogOfflineLogger\` entfernen. Dieser Ordner enthält die private Python-Laufzeit, Profile, Einstellungen, Tokens, Caches und Sync-Metadaten.
-- **macOS:** App schließen und **DA6IT.de Wavelog Offline Logger.app** aus **Programme** in den Papierkorb verschieben. Optional `~/Library/Application Support/AFU-Tools/WavelogOfflineLogger/` löschen.
+- **macOS:** App schließen und **DA6IT QSODesk.app** aus **Programme** in den Papierkorb verschieben. Optional `~/Library/Application Support/AFU-Tools/WavelogOfflineLogger/` löschen.
 - **Debian/Ubuntu:** `sudo apt remove wavelog-offline-logger`; optional danach `~/.local/share/AFU-Tools/WavelogOfflineLogger/` löschen.
 - **Arch Linux:** `sudo pacman -R wavelog-offline-logger`; optional danach denselben lokalen Datenordner löschen.
 - **AppImage:** App schließen und die AppImage-Datei löschen; optional den genannten Linux-Datenordner entfernen.

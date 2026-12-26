@@ -77,7 +77,7 @@ def find_latest_windows_release(
         HAMLIB_RELEASES_API,
         headers={
             "Accept": "application/vnd.github+json",
-            "User-Agent": "DA6IT-Wavelog-Offline-Logger",
+            "User-Agent": "DA6IT-QSODesk",
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
@@ -234,7 +234,7 @@ def install_windows_release(
         raise HamlibUpdateError("Der direkte Hamlib-Download ist nur unter Windows verfügbar")
     request = urllib.request.Request(
         release.asset_url,
-        headers={"Accept": "application/octet-stream", "User-Agent": "DA6IT-Wavelog-Offline-Logger"},
+        headers={"Accept": "application/octet-stream", "User-Agent": "DA6IT-QSODesk"},
     )
     try:
         with opener(request, timeout=180) as response:

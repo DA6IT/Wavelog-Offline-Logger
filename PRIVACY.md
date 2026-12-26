@@ -2,7 +2,7 @@
 
 Effective date: 25 December 2026
 
-The DA6IT.de Wavelog Offline Logger is an open-source, offline-first desktop application. Local logging does not require a DA6IT.de account and the application does not contain advertising or a crash-reporting service.
+DA6IT QSODesk is an open-source, offline-first desktop application. Local logging does not require a DA6IT.de account and the application does not contain advertising or a crash-reporting service.
 
 Beginning with version 0.21.0, the application includes a small pseudonymous usage-statistics feature. It is enabled by default only after a first-start notice has been shown and acknowledged. No usage-statistics request is sent before that notice has been acknowledged. The feature can be disabled at any time under Settings, and the stored project-side statistics for the current installation can be deleted from the application.
 

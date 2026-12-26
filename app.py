@@ -265,7 +265,7 @@ def main() -> None:
             root = tk.Tk()
             root.withdraw()
             messagebox.showerror(
-                "DA6IT.de Logger – Startfehler",
+                "DA6IT QSODesk – Startfehler",
                 "Die Anwendung konnte nicht gestartet werden.\n\n"
                 "Details stehen in:\n"
                 + str(app_data_dir() / "startup.log"),

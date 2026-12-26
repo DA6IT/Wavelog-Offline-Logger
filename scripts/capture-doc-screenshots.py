@@ -23,7 +23,7 @@ from datetime import datetime, timedelta, timezone
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Wavelog Offline Logger documentation screenshots")
+    parser = argparse.ArgumentParser(description="QSODesk documentation screenshots")
     parser.add_argument("--output", type=Path, required=True, help="Target directory for PNG files")
     parser.add_argument("--warn-clipped", action="store_true", help="Report clipped buttons instead of stopping")
     parser.add_argument("--keep-demo-data", action="store_true", help="Keep and print the isolated demo directory")

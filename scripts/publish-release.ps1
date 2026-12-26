@@ -15,7 +15,7 @@ if (-not $coreVersionMatch.Success) {
 $version = $coreVersionMatch.Groups[1].Value
 $tag = "v$version"
 $branch = "agent/v$version"
-$expectedExe = Join-Path $projectRoot "dist\DA6IT.de-Wavelog-Offline-Logger-v$version-windows-x64.exe"
+$expectedExe = Join-Path $projectRoot "dist\DA6IT-QSODesk-v$version-windows-x64.exe"
 $publishScriptRelativePath = "scripts/$(Split-Path -Leaf $PSCommandPath)"
 
 function Find-Tool {
@@ -576,7 +576,7 @@ try {
     if ($localTag) {
         Invoke-Checked $git @("tag", "-d", $tag)
     }
-    Invoke-Checked $git @("tag", "-a", $tag, $mergeCommit, "-m", "DA6IT.de Wavelog Offline Logger $tag")
+    Invoke-Checked $git @("tag", "-a", $tag, $mergeCommit, "-m", "DA6IT QSODesk $tag")
     Invoke-Checked $git @("push", "origin", $tag)
     }
 
@@ -625,16 +625,16 @@ try {
     }
     $assetNames = @($releaseInfo.assets | ForEach-Object { [string]$_.name })
     $requiredAssetPatterns = @(
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-windows-x64.exe",
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-windows-x64.zip",
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-windows-x86.exe",
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-windows-x86.zip",
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-macos-arm64.zip",
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-macos-x64.zip",
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-linux-x64.deb",
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-linux-arm64.deb",
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-linux-x64.AppImage",
-        "DA6IT.de-Wavelog-Offline-Logger-v$version-linux-arm64.AppImage",
+        "DA6IT-QSODesk-v$version-windows-x64.exe",
+        "DA6IT-QSODesk-v$version-windows-x64.zip",
+        "DA6IT-QSODesk-v$version-windows-x86.exe",
+        "DA6IT-QSODesk-v$version-windows-x86.zip",
+        "DA6IT-QSODesk-v$version-macos-arm64.zip",
+        "DA6IT-QSODesk-v$version-macos-x64.zip",
+        "DA6IT-QSODesk-v$version-linux-x64.deb",
+        "DA6IT-QSODesk-v$version-linux-arm64.deb",
+        "DA6IT-QSODesk-v$version-linux-x64.AppImage",
+        "DA6IT-QSODesk-v$version-linux-arm64.AppImage",
         "wavelog-offline-logger-$version-1-x86_64.pkg.tar.zst",
         "wavelog-offline-logger-$version-1-aarch64.pkg.tar.zst",
         "SHA256SUMS.txt"

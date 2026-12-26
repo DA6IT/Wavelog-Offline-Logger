@@ -13,7 +13,7 @@ from ctypes import wintypes
 from pathlib import Path
 from xml.sax.saxutils import escape as _xml_escape
 
-APP_DISPLAY_NAME = "DA6IT.de Wavelog Offline Logger"
+APP_DISPLAY_NAME = "DA6IT QSODesk"
 # Stable Windows identity (AppUserModelID).  Windows names a notification after
 # the AUMID of its sender; without one the logger runs as pythonw.exe and every
 # notification said "Python".  Never change this value: Windows keeps the

@@ -1,8 +1,10 @@
-# DA6IT.de Wavelog Offline Logger
+# DA6IT QSODesk
 
 [Deutsch](README.md) · **English**
 
 An offline-first desktop logger for amateur radio: log contacts in the field even when Wavelog or the internet is unavailable. Every QSO is written to a local ADI logbook first and can later be synchronized with Wavelog manually or automatically.
+
+*Offline logbook for Windows, macOS and Linux with Wavelog sync, formerly "DA6IT.de Wavelog Offline Logger".*
 
 **Download:** [Latest release for Windows, macOS and Linux](https://github.com/DA6IT/Wavelog-Offline-Logger/releases/latest)
 
@@ -51,11 +53,11 @@ The integrated QSL Card Manager combines QSL synchronization, the active motif a
 
 ## WSJT-X Sync
 
-In addition to the existing UDP live integration, the logger can synchronize WSJT-X's `wsjtx_log.adi` directly. The Offline Logger acts as the local merge hub:
+In addition to the existing UDP live integration, the logger can synchronize WSJT-X's `wsjtx_log.adi` directly. QSODesk acts as the local merge hub:
 
 ```text
-Wavelog  → Offline Logger ← WSJT-X
-Wavelog  ← Offline Logger → WSJT-X
+Wavelog  → QSODesk ← WSJT-X
+Wavelog  ← QSODesk → WSJT-X
 ```
 
 Synchronization adds missing QSOs but never performs automatic deletions. The WSJT-X log is backed up before it is changed. Standard installations and `--rig-name` WSJT-X profiles can be selected, or the log path can be chosen manually. Startup, shutdown and manual synchronization are configured independently per Logger profile.

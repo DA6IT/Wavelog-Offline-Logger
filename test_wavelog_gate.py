@@ -200,7 +200,7 @@ class GateServerTests(TestCase):
         self.assertEqual(client.recv_json()["type"], "welcome")
         last = client.recv_json()
         self.assertEqual((last["type"], last["frequency"], last["mode"], last["radio"]),
-                         ("radio_status", 14250000, "USB", "Offline Logger"))
+                         ("radio_status", 14250000, "USB", "QSODesk"))
         self.gate.update_radio(RadioState(frequency_hz=7_074_000, mode="PKTUSB"))
         self.assertEqual(client.recv_json()["frequency"], 7074000)
         client.send_json({"type": "lookup_result", "payload": {"callsign": "K1ABC", "azimuth": 293}})
@@ -230,7 +230,7 @@ class GateServerTests(TestCase):
             self.gate.update_radio(state)
         self.assertTrue(wait_for(lambda: len(self.pushed) == 1))
         time.sleep(0.3)
-        self.assertEqual(self.pushed, [{"radio": "Offline Logger", "frequency": 14250000, "mode": "USB"}])
+        self.assertEqual(self.pushed, [{"radio": "QSODesk", "frequency": 14250000, "mode": "USB"}])
         self.gate.update_radio(RadioState(frequency_hz=7_010_000, mode="CW"))
         self.assertTrue(wait_for(lambda: len(self.pushed) == 2, timeout=4))
         self.assertEqual(self.pushed[-1]["mode"], "CW")

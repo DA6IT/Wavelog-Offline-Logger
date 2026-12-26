@@ -1,5 +1,5 @@
 @echo off
-rem DA6IT.de Wavelog Offline Logger: Screenshots fuer Doku und Website.
+rem DA6IT QSODesk: Screenshots fuer Doku und Website.
 rem Doppelklick genuegt. Es werden nur Demo-Daten in einem eigenen Ordner benutzt.
 setlocal
 set "SHOTS_SELF=%~f0"

@@ -494,7 +494,7 @@ class UiShellFeatureMixin:
         self.brand_label = brand
         brand.pack(anchor="w", padx=16, pady=(16, 0))
         brand.bind("<Button-1>", self._open_da6it_website)
-        tk.Label(side, text="Wavelog Offline Logger", bg=theme.SIDEBAR, fg=theme.MUTED, font=("Segoe UI", 9)).pack(anchor="w", padx=16, pady=(0, 17))
+        tk.Label(side, text="QSODesk", bg=theme.SIDEBAR, fg=theme.TEXT, font=("Segoe UI Semibold", 13)).pack(anchor="w", padx=16, pady=(0, 17))
         self.nav_buttons: dict[str, ttk.Button] = {}
         nav_items = (
             ("log", "▣   Logbuch"),

@@ -45,12 +45,12 @@ jobs:
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $assets.FullName --clobber
-            gh release edit $tag --title "DA6IT.de Wavelog Offline Logger $tag" --notes-file docs/RELEASE_NOTES.md
+            gh release edit $tag --title "DA6IT QSODesk $tag" --notes-file docs/RELEASE_NOTES.md
             exit $LASTEXITCODE
           }
           $arguments = @(
             'release', 'create', $tag,
-            '--title', "DA6IT.de Wavelog Offline Logger $tag",
+            '--title', "DA6IT QSODesk $tag",
             '--notes-file', 'docs/RELEASE_NOTES.md'
           )
           if ($tag.Contains('-')) {

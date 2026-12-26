@@ -14,7 +14,7 @@ Dieses Dokument ist die Maintainer-Checkliste für die Bewerbung und spätere CI
 
 Antragsdaten:
 
-- Project: `DA6IT.de Wavelog Offline Logger`
+- Project: `DA6IT QSODesk`
 - Repository: `https://github.com/DA6IT/Wavelog-Offline-Logger`
 - Download: `https://github.com/DA6IT/Wavelog-Offline-Logger/releases/latest`
 - License: `MIT`
@@ -29,7 +29,7 @@ Antrag: https://signpath.org/apply.html
 1. SignPath-Organisation, Projekt, Artifact Configuration und Signing Policy mit den von SignPath vergebenen Werten anlegen beziehungsweise prüfen.
 2. Das öffentliche GitHub-Repository als vertrauenswürdige Quelle verbinden.
 3. Den Windows-Build aus `.github/workflows/release.yml` als vertrauenswürdigen Build konfigurieren.
-4. Produktname `DA6IT.de Wavelog Offline Logger` und die zum Tag passende Produktversion als Metadatenrestriktionen erzwingen.
+4. Produktname `DA6IT QSODesk` und die zum Tag passende Produktversion als Metadatenrestriktionen erzwingen.
 5. Einen getrennten Signing-Schritt mit manueller Freigabe einrichten; Geheimnisse ausschließlich als GitHub Actions Secrets speichern.
 6. Erst die von SignPath zurückgegebene Datei veröffentlichen, danach deren SHA-256 erzeugen und `Get-AuthenticodeSignature` auf `Valid` prüfen.
 7. Einen Test-Tag verwenden und anschließend README, Release Notes sowie diese Anleitung auf den tatsächlich aktiven Ablauf aktualisieren.

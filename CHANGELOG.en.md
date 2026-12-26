@@ -18,6 +18,7 @@
 
 ### Changed
 
+- **New name: DA6IT QSODesk**, formerly "DA6IT.de Wavelog Offline Logger". Data folder, profiles, settings and updates stay the same. On Linux the package is still called `wavelog-offline-logger`. On macOS the app is now **DA6IT QSODesk.app**; delete the old app afterwards.
 - Confirmations from the direct connections count in the logbook, filters and statistics like those from Wavelog.
 - **New menu entry "Interfaces":** Wavelog, online logbooks, callbook, QSL Card Manager, WSJT-X/WS sync, DX spotter and xOTA sources are configured there. "Settings" keeps General, Station & log files and DX alert. All saved values are kept.
 

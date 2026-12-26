@@ -1,4 +1,4 @@
-# Wavelog Offline Logger — architecture and developer notes
+# QSODesk — architecture and developer notes
 
 > Version: 1.0.0
 > Goal: keep large functional areas independently maintainable without growing `app.py` back into a monolith.
@@ -192,11 +192,11 @@ New/empty log files, editing, deletion, ADIF import and migration retain the ful
 
 ## Synchronization model
 
-The Offline Logger remains the local merge hub:
+QSODesk remains the local merge hub:
 
 ```text
-Wavelog  → Offline Logger ← WSJT-X
-Wavelog  ← Offline Logger → WSJT-X
+Wavelog  → QSODesk ← WSJT-X
+Wavelog  ← QSODesk → WSJT-X
 ```
 
 Core rules:

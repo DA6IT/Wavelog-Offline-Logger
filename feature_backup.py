@@ -16,7 +16,7 @@ class BackupFeatureMixin:
             parent=self,
             title="Logger-Backup speichern",
             defaultextension=".zip",
-            initialfile=f"Wavelog-Offline-Logger-Backup_{stamp}.zip",
+            initialfile=f"QSODesk-Backup_{stamp}.zip",
             filetypes=(("ZIP-Backup", "*.zip"), ("Alle Dateien", "*.*")),
         )
         if not destination:

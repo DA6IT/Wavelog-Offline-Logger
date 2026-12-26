@@ -9,8 +9,8 @@ from update_check import ReleaseAsset, ReleaseInfo, select_update_asset
 
 def _release(version="9.9.9"):
     names = [
-        f"DA6IT.de-Wavelog-Offline-Logger-v{version}-windows-x64.exe",
-        f"DA6IT.de-Wavelog-Offline-Logger-v{version}-windows-x86.exe",
+        f"DA6IT-QSODesk-v{version}-windows-x64.exe",
+        f"DA6IT-QSODesk-v{version}-windows-x86.exe",
     ]
     assets = tuple(ReleaseAsset(n, "https://example.invalid/" + n, 1) for n in names)
     return ReleaseInfo(version=version, name=f"v{version}", url="https://example.invalid", prerelease=False, assets=assets)

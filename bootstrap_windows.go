@@ -314,7 +314,7 @@ func ensurePython(runtimeDir string) error {
 		return nil
 	}
 
-	messageBox("DA6IT.de Wavelog Offline Logger",
+	messageBox("DA6IT QSODesk",
 		"Beim ersten Start wird einmalig die offizielle Python-Laufzeit von python.org geladen.\n\n"+
 			"Sie wird ausschließlich privat unter deinem Windows-Benutzerprofil fuer DA6IT.de eingerichtet. "+
 			"Es wird nichts in PATH eingetragen und kein systemweites Python benoetigt.\n\n"+
@@ -744,11 +744,11 @@ func main() {
 	appDir := filepath.Join(base, "app-v"+strings.ReplaceAll(appVersion, ".", "")+archSuffix)
 
 	if err := writeAppFiles(appDir); err != nil {
-		messageBox("DA6IT.de Logger - Startfehler", "Programmdateien konnten nicht vorbereitet werden:\n"+err.Error(), 0x10)
+		messageBox("DA6IT QSODesk - Startfehler", "Programmdateien konnten nicht vorbereitet werden:\n"+err.Error(), 0x10)
 		return
 	}
 	if err := ensurePython(runtimeDir); err != nil {
-		messageBox("DA6IT.de Logger - Startfehler", err.Error()+"\n\nBeim naechsten Start wird erneut versucht.", 0x10)
+		messageBox("DA6IT QSODesk - Startfehler", err.Error()+"\n\nBeim naechsten Start wird erneut versucht.", 0x10)
 		return
 	}
 
@@ -756,12 +756,12 @@ func main() {
 	appPath := filepath.Join(appDir, "app.py")
 	launcherPath, err := os.Executable()
 	if err != nil {
-		messageBox("DA6IT.de Logger - Startfehler", "Pfad der gestarteten Programmdatei konnte nicht bestimmt werden:\n"+err.Error(), 0x10)
+		messageBox("DA6IT QSODesk - Startfehler", "Pfad der gestarteten Programmdatei konnte nicht bestimmt werden:\n"+err.Error(), 0x10)
 		return
 	}
 	launcherPath, err = filepath.Abs(launcherPath)
 	if err != nil {
-		messageBox("DA6IT.de Logger - Startfehler", "Pfad der gestarteten Programmdatei konnte nicht normalisiert werden:\n"+err.Error(), 0x10)
+		messageBox("DA6IT QSODesk - Startfehler", "Pfad der gestarteten Programmdatei konnte nicht normalisiert werden:\n"+err.Error(), 0x10)
 		return
 	}
 	cmd := exec.Command(pythonw, appPath)
@@ -781,7 +781,7 @@ func main() {
 		if job != 0 {
 			procCloseHandle.Call(job)
 		}
-		messageBox("DA6IT.de Logger - Startfehler", "Desktop-App konnte nicht gestartet werden:\n"+err.Error(), 0x10)
+		messageBox("DA6IT QSODesk - Startfehler", "Desktop-App konnte nicht gestartet werden:\n"+err.Error(), 0x10)
 		return
 	}
 
@@ -817,17 +817,17 @@ func main() {
 		_ = os.Remove(pendingPath)
 
 		if packagePath == "" {
-			messageBox("DA6IT.de Logger - Updatefehler", "Das vorbereitete Update-Paket ist leer.", 0x10)
+			messageBox("DA6IT QSODesk - Updatefehler", "Das vorbereitete Update-Paket ist leer.", 0x10)
 			return
 		}
 		if info, statErr := os.Stat(packagePath); statErr != nil || info.IsDir() || info.Size() <= 0 {
-			messageBox("DA6IT.de Logger - Updatefehler", "Das vorbereitete Update-Paket fehlt:\n"+packagePath, 0x10)
+			messageBox("DA6IT QSODesk - Updatefehler", "Das vorbereitete Update-Paket fehlt:\n"+packagePath, 0x10)
 			return
 		}
 
 		helperPath := filepath.Join(updatesDir, "apply-update.ps1")
 		if info, statErr := os.Stat(helperPath); statErr != nil || info.IsDir() || info.Size() <= 0 {
-			messageBox("DA6IT.de Logger - Updatefehler", "Der Update-Helper fehlt:\n"+helperPath, 0x10)
+			messageBox("DA6IT QSODesk - Updatefehler", "Der Update-Helper fehlt:\n"+helperPath, 0x10)
 			return
 		}
 
@@ -846,7 +846,7 @@ func main() {
 			"powershell.exe",
 		)
 		if info, statErr := os.Stat(powershellPath); statErr != nil || info.IsDir() {
-			messageBox("DA6IT.de Logger - Updatefehler", "Windows PowerShell wurde nicht gefunden:\n"+powershellPath, 0x10)
+			messageBox("DA6IT QSODesk - Updatefehler", "Windows PowerShell wurde nicht gefunden:\n"+powershellPath, 0x10)
 			return
 		}
 
@@ -876,7 +876,7 @@ func main() {
 		updateCmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 
 		if startErr := updateCmd.Start(); startErr != nil {
-			messageBox("DA6IT.de Logger - Updatefehler", "Der Update-Helper konnte nicht gestartet werden:\n"+startErr.Error(), 0x10)
+			messageBox("DA6IT QSODesk - Updatefehler", "Der Update-Helper konnte nicht gestartet werden:\n"+startErr.Error(), 0x10)
 			return
 		}
 
@@ -892,12 +892,12 @@ func main() {
 
 		return
 	} else if !os.IsNotExist(readErr) {
-		messageBox("DA6IT.de Logger - Updatefehler", "Update-Uebergabe konnte nicht gelesen werden:\n"+readErr.Error(), 0x10)
+		messageBox("DA6IT QSODesk - Updatefehler", "Update-Uebergabe konnte nicht gelesen werden:\n"+readErr.Error(), 0x10)
 		return
 	}
 
 	if err != nil {
 		logPath := filepath.Join(base, "startup.log")
-		messageBox("DA6IT.de Logger", "Die Anwendung wurde unerwartet beendet.\n\nDetails stehen ggf. in:\n"+logPath, 0x10)
+		messageBox("DA6IT QSODesk", "Die Anwendung wurde unerwartet beendet.\n\nDetails stehen ggf. in:\n"+logPath, 0x10)
 	}
 }

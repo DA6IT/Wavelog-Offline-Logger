@@ -277,7 +277,7 @@ def create_backup(data_dir: Path, destination: Path, *, app_version: str) -> dic
 
         manifest = {
             "format": BACKUP_FORMAT,
-            "application": "DA6IT.de Wavelog Offline Logger",
+            "application": "DA6IT QSODesk",
             "app_version": str(app_version),
             "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "active_profile_id": str(registry.get("active_id") or ""),

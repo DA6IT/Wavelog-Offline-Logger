@@ -514,8 +514,8 @@ def _record(fields: dict[str, str]) -> str:
 
 
 def _document(records: Iterable[dict[str, str]]) -> bytes:
-    head = (f"Wavelog Offline Logger {VERSION}\n" + adif_field("ADIF_VER", "3.1.4")
-            + adif_field("PROGRAMID", "WavelogOfflineLogger") + adif_field("PROGRAMVERSION", VERSION) + "<EOH>\n")
+    head = (f"QSODesk {VERSION}\n" + adif_field("ADIF_VER", "3.1.4")
+            + adif_field("PROGRAMID", "DA6IT QSODesk") + adif_field("PROGRAMVERSION", VERSION) + "<EOH>\n")
     return (head + "".join(_record(r) for r in records)).encode("ascii")
 
 

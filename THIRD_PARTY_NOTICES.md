@@ -2,7 +2,7 @@
 
 ## Hamlib
 
-The Windows build of DA6IT.de Wavelog Offline Logger contains unmodified
+The Windows build of DA6IT QSODesk contains unmodified
 Windows x64 binaries from the Hamlib project, currently Hamlib 4.7.2. The
 macOS and Linux builds contain `rigctld` and `rotctld` compiled from the corresponding
 official source archive for the target architecture.
@@ -23,7 +23,7 @@ with the Hamlib binaries in the application's `hamlib` folder. The reproducible
 macOS/Linux build commands and the pinned source archive checksum are provided
 in `scripts/prepare-hamlib-macos.sh` and `scripts/prepare-hamlib-linux.sh`.
 
-The main DA6IT.de Wavelog Offline Logger source remains licensed under the MIT
+The main DA6IT QSODesk source remains licensed under the MIT
 License. Hamlib runs as separate `rigctld` and `rotctld` processes and is accessed through
 their documented local TCP protocols.
 

@@ -1,4 +1,4 @@
-# User guide — DA6IT.de Wavelog Offline Logger 0.22.0
+# User guide — DA6IT QSODesk 0.22.0
 
 [Deutsch](../USER_GUIDE.md) · **English**
 
@@ -117,7 +117,7 @@ Profile changes, Hamlib replacement and application shutdown stop the app-manage
 
 Under **CAT → Wavelog radio connection** the Logger takes over WaveLogGate's tasks. **Close WaveLogGate first**, because both use the same ports.
 
-- **Send frequency and mode to Wavelog:** after every change the Logger reports frequency, mode and – if entered in the QSO form – TX power to Wavelog. The radio appears in Wavelog's radio selection under the configured name (default “Offline Logger”). The API v2 token needs the **radio:write** permission (for example create it with Wavelog's “WaveLogGate” preset).
+- **Send frequency and mode to Wavelog:** after every change the Logger reports frequency, mode and – if entered in the QSO form – TX power to Wavelog. The radio appears in Wavelog's radio selection under the configured name (default “QSODesk”). The API v2 token needs the **radio:write** permission (for example create it with Wavelog's “WaveLogGate” preset).
 - **Accept QSY from Wavelog:** a click on a DX spot or the bandmap in Wavelog tunes the radio via CAT (port 54321). Optionally the mode reported by Wavelog is set as well (e.g. LSB/USB, CW, RTTY, data).
 - **Live connection (WebSocket):** select **“Live - WebSocket”** as radio in Wavelog to see frequency and mode without delay (port 54322).
 - **Rotor follows Wavelog's bearing:** a callsign lookup or satellite tracking in Wavelog turns the rotor to the reported direction. Requires a connected rotor and the live connection.
@@ -183,7 +183,7 @@ The dedicated **WSJT-X / WS Sync** settings tab links the active Logger profile 
 
 Synchronize at any time with **Synchronize with WSJT-X / WS now** in the tab or **Sync WSJT-X / WS** on **Logbook & Sync**. With Wavelog configured and reachable this runs the full three-way sync, otherwise only the local file merge. The time and result of the last sync are shown below the button. Startup, shutdown and manual full sync triggers can additionally be enabled per Logger profile.
 
-The Offline Logger remains the local merge hub. Missing QSOs are added between the Offline Logger and WSJT-X; with Wavelog configured, the normal full synchronization can combine this into a controlled three-way workflow. A missing record is never treated as an automatic deletion request.
+QSODesk remains the local merge hub. Missing QSOs are added between QSODesk and WSJT-X; with Wavelog configured, the normal full synchronization can combine this into a controlled three-way workflow. A missing record is never treated as an automatic deletion request.
 
 Before `wsjtx_log.adi` is changed, the logger creates a timestamped backup. Duplicate matching uses callsign, band, mode and a small time tolerance. A clearly foreign `STATION_CALLSIGN` is not imported into the active Logger profile. When the WSJT-X record has no station callsign, the active Logger identity and available station defaults can be filled in.
 
