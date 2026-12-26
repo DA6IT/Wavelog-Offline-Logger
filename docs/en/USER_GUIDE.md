@@ -1,4 +1,4 @@
-# User guide — DA6IT QSODesk 0.22.0
+# User guide — DA6IT QSODesk 1.0.0
 
 [Deutsch](../USER_GUIDE.md) · **English**
 
@@ -65,6 +65,8 @@ ADIF import validates records, creates a ZIP backup, skips duplicates and verifi
 
 ### Online logbooks (LoTW, eQSL.cc, Club Log, QRZ.com, QRZCQ)
 
+![Online logbooks under Interfaces](../screenshots/en/interfaces-online-logbooks.png)
+
 **Interfaces → Online logbooks** connects the logger directly to your online logbooks, even without Wavelog. Every service is switched on separately per profile and is off by default.
 
 | Service | Upload QSOs | Fetch confirmations | You need |
@@ -90,9 +92,13 @@ ADIF import validates records, creates a ZIP backup, skips duplicates and verifi
 
 **QSL album:** this menu entry shows all received cards as a picture wall, newest first. Cards not loaded yet wait as envelopes; a click opens them. eQSL.cc allows at most six cards per minute and no download of whole inboxes, so the logger only loads cards you select. Each card is loaded once and stays available offline. Cards are not part of the backup; they can be loaded again.
 
+![QSL album](../screenshots/en/qsl-album.png)
+
 ## 7. Statistics
 
 ![Statistics](../screenshots/en/statistics.png)
+
+![Statistics with world map](../screenshots/en/statistics-map.png)
 
 Statistics are calculated only from the local ADI log. Filter by period and operator; under **Confirmed by** choose which services count as a confirmation (LoTW, QRZ, eQSL, ClubLog, optionally DCL), saved per profile. Tabs: **Overview** (QSO count, entities, bands, modes, countries, callsigns, sync and QSL status), **Distance** (ODX overall/per band/per mode group, distance classes, average and median per band, longest QSOs), **DXCC & awards** (DXCC worked/confirmed per band as a sortable table, continents, CQ and ITU zones, grid squares, US states, IOTA, missing zones), **Time** (QSOs per month and year, by weekday, time (UTC) × band), **Signal** (distribution of sent and received dB reports of digital modes, average per band) and **Map** (all grid squares on a world map or a great-circle map centred on your QTH with distance rings; colour = band, filled = confirmed; hover for details). The DXCC entity is derived from the callsign (CTY.DAT) so different spellings in imported QSOs do not split one entity.
 
@@ -159,6 +165,8 @@ Connect manually to receive live spots. Filter by band, mode, time and spotter r
 
 ### DX alert
 
+![Set up the DX alert](../screenshots/en/settings-dx-alarm.png)
+
 The **DX alert** shows a desktop notification when a spot brings something new for the logbook of the active profile. It is **off** by default; switch it on under **Settings → DX alert** or with the **DX alert** switch below the spot table (DX Cluster) or below the Live DXpeditions table. Settings are per profile and apply immediately. Triggers: **New DXCC** (on; entity never worked), **New band** (on; entity worked, but not on this band) and **New mode** (off; entity worked on this band, but not in this mode – SSB/USB/LSB count as one mode, FT8 and FT4 separately). The entity comes from the callsign via CTY.DAT, as in the **Worked** column (also for `EA8/DL1ABC`). Sources are your own DX Cluster spots as they arrive (no extra network) and Live DXpeditions: while the alert is on, the DA6IT.de spot summary is fetched in the background every 5 minutes, even when the page is closed. Both sources, the bands (160 m – 6 m) and the mode groups (CW, SSB, FT8/FT4, other digital) can be switched individually. The same call on the same band and mode alerts at most every 30 minutes; cluster spots older than 10 minutes, your own callsign and spots while the logbook is still loading are ignored. Offline, with a disconnected cluster or when DA6IT.de does not answer there is no error message – just no alerts; the status line of the DX alert card shows the last check and the last alert.
 
 ### Space weather (HamQSL)
@@ -178,6 +186,8 @@ The receiver supports native WSJT-X status/logged-QSO packets and complete ADIF 
 External QSOs are saved locally first, deduplicated and optionally enriched from the selected callbook source. Existing received values are never overwritten. Autostart is profile-specific and applies at app startup and profile changes.
 
 ### WSJT-X file synchronization
+
+![WSJT-X / WS sync](../screenshots/en/interfaces-wsjtx.png)
 
 The dedicated **WSJT-X / WS Sync** settings tab links the active Logger profile to one log file of WSJT-X or **WS** (WS – Digital Mode Suite, formerly WSJT-X Improved). It supports `%LOCALAPPDATA%\WS\wsjtx_log.adi` and `%LOCALAPPDATA%\WS - <rig-name>\wsjtx_log.adi`, the WSJT-X folders `%LOCALAPPDATA%\WSJT-X[ - <rig-name>]\wsjtx_log.adi`, a log file chosen in WS/WSJT-X itself (read-only from `WS.ini` / `WS - <rig-name>.ini`, together with your callsign for display), and a manually selected path. WS profiles are listed first; WS copies the WSJT-X log once and then only writes to its own folder, so the tab warns when an old WSJT-X folder with a WS counterpart is still selected.
 

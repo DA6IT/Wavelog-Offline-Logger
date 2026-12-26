@@ -124,13 +124,13 @@ class XotaFeatureMixin:
         full = {
             self.xota_wavelog_button: "Mit Wavelog verbinden & synchronisieren",
             self.xota_finish_button: "Aktivierung beenden",
-            self.xota_gps_button: "Aktuellen Standort verwenden",
-            self.xota_geocode_button: "Standortdaten online ergänzen",
-            self.xota_find_button: "Mögliche Referenzen suchen",
+            self.xota_gps_button: "GPS übernehmen",
+            self.xota_geocode_button: "Standort ergänzen",
+            self.xota_find_button: "Referenzen suchen",
             self.xota_start_button: "Aktivierung starten",
-            self.xota_accept_button: "Ausgewählte Treffer übernehmen",
+            self.xota_accept_button: "Treffer übernehmen",
             self.xota_map_button: "POTA-Grenze prüfen",
-            self.xota_update_button: "Referenzdaten aktualisieren",
+            self.xota_update_button: "Daten aktualisieren",
             self.xota_repeat_button: "Ausgewählte Aktivierung wiederholen",
         }
         short = {

@@ -107,6 +107,8 @@ Beim ersten Start von v0.21.0 erscheint vor der ersten Statistikübertragung ein
 
 ### 4.2 Station & Logdateien
 
+![Station und Logdateien](screenshots/settings-station.png)
+
 Unter **Einstellungen → Station & Logdateien** stehen:
 
 - Operator- und Stationsrufzeichen
@@ -157,6 +159,8 @@ Die Zugangsdaten für eQSL.cc stehen seit v1.0.0 unter **Schnittstellen → Onli
 - Das Login-Rufzeichen wird automatisch aus dem aktiven Stationsprofil übernommen.
 
 ### 4.4 WSJT-X / WS Sync
+
+![WSJT-X / WS Sync](screenshots/interfaces-wsjtx.png)
 
 Unter **Schnittstellen** der Reiter **WSJT-X / WS Sync** verbindet das lokale Logger-Profil mit genau einer Logdatei von WSJT-X oder **WS** (WS – Digital Mode Suite, früher WSJT-X Improved). Unterstützt werden:
 
@@ -297,6 +301,8 @@ Nach Abschluss zeigt das Fenster die Zusammenfassung. Erst **OK** gibt die App f
 
 ### 9.3 Online-Logbücher (LoTW, eQSL.cc, Club Log, QRZ.com, QRZCQ)
 
+![Online-Logbücher unter Schnittstellen](screenshots/interfaces-online-logbooks.png)
+
 Unter **Schnittstellen → Online-Logbücher** verbindest du den Logger direkt mit deinen Online-Logbüchern, auch ganz ohne Wavelog. Jeder Dienst wird einzeln eingeschaltet, je Profil, und ist standardmäßig aus.
 
 | Dienst | QSOs hochladen | Bestätigungen abholen | Du brauchst |
@@ -322,6 +328,8 @@ Unter **Schnittstellen → Online-Logbücher** verbindest du den Logger direkt m
 
 **QSL-Album:** Der Menüpunkt zeigt alle empfangenen Karten als Bilderwand, neueste zuerst. Noch nicht geladene liegen als Umschlag bereit; ein Klick öffnet sie. eQSL.cc erlaubt höchstens sechs Karten pro Minute und keinen Abruf ganzer Eingänge, deshalb lädt der Logger nur Karten, die du auswählst. Jede Karte wird einmal geladen und bleibt offline verfügbar. Im Backup sind die Karten nicht enthalten, sie lassen sich neu laden.
 
+![QSL-Album](screenshots/qsl-album.png)
+
 ### ADIF importieren und exportieren
 
 Unter **Logbuch & Sync** kann ein ADIF-Log importiert oder das aktuelle Profil-Log exportiert werden. Vor einem Import legt die App eine Sicherung an, prüft Pflichtfelder, überspringt natürliche Dubletten und verifiziert die neu geschriebene Datei durch erneutes Einlesen.
@@ -331,6 +339,8 @@ Ab Version 0.17.0 verwendet jedes Profil genau eine fortlaufende ADI-Datei. Beim
 ## 10. Statistiken
 
 ![Lokale Statistiken](screenshots/statistics.png)
+
+![Statistik mit Weltkarte](screenshots/statistics-map.png)
 
 Statistiken werden ausschließlich aus dem lokalen Logbuch berechnet. Filterbar sind Zeitraum und Operator. Unter **Bestätigt durch** legst du fest, welche Dienste als Bestätigung zählen (LoTW, QRZ, eQSL, ClubLog, optional DCL); die Auswahl gilt je Profil. Die Reiter:
 
@@ -447,6 +457,8 @@ Die Spalte **Status** vergleicht mit dem lokalen Logbuch (Rufzeichen samt Varian
 **Gearbeitet** listet alle Bänder/Modes, auf denen die DXpedition schon im Log steht. **Nur noch nicht gearbeitete** blendet grüne Zeilen aus. Standardmäßig steht der aktuellste Spot oben; ein Klick auf eine Spaltenüberschrift sortiert danach, ein zweiter Klick dreht die Reihenfolge um. Doppelklick oder Enter stimmt den TRX per CAT ab, **QSO übernehmen** füllt das QSO-Formular, **QRZ.com öffnen** zeigt die QRZ-Seite. Unter der Tabelle stehen Zeitraum, IOTA, QSL-Weg und Infos der ausgewählten DXpedition.
 
 ### 12.2 DX-Alarm
+
+![DX-Alarm einrichten](screenshots/settings-dx-alarm.png)
 
 Der **DX-Alarm** meldet per Systemhinweis, wenn ein Spot etwas Neues für das Logbuch des aktiven Profils bringt. Er ist standardmäßig **aus** und wird unter **Einstellungen → DX-Alarm** oder direkt mit dem Schalter **DX-Alarm** unter der Spot-Tabelle (DX Cluster) bzw. unter der Tabelle der Live DXpeditionen eingeschaltet. Die Einstellungen gelten pro Profil und sofort.
 
